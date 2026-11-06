@@ -1,0 +1,32 @@
+"use client";
+
+import { Fragment, useState } from "react";
+import { Activity } from "lucide-react";
+import { SafeMarkdown } from "./safe-markdown";
+import { reportMarkdown } from "./report";
+import { getTaskPresentation } from "@/services/task-state";
+import type { WorkspaceTurn } from "@/hooks/use-task-stream";
+import { ProposalPreview } from "./proposal-preview";
+
+function ResultActions({ text, id }: { text: string; id: string }) {
+  const [feedback, setFeedback] = useState("");
+  return <div className="result-actions"><button type="button" className="text-link" onClick={async () => {
+    try { await navigator.clipboard.writeText(text); setFeedback("已复制"); } catch { setFeedback("复制失败，请手动选择文本"); }
+  }}>复制报告</button><button type="button" className="text-link" onClick={() => {
+    const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
+    const link = document.createElement("a"); link.href = url; link.download = `devpilot-${id.replace(/[^a-zA-Z0-9_-]/g, "_")}.md`; link.click(); URL.revokeObjectURL(url);
+  }}>导出 Markdown</button><span role="status">{feedback}</span></div>;
+}
+
+export function ChatThread({ turns, proposalScope, onProposalAccessDenied }: { turns: WorkspaceTurn[]; proposalScope?: { userId: string; projectId: string; canPropose: boolean }; onProposalAccessDenied?: (message: string) => void }) {
+  return <div className="message-list" aria-label="对话记录" aria-live="polite">
+    {!turns.length && <div className="chat-empty"><div className="empty-mark"><Activity size={22} /></div><h2>从一个研发问题开始</h2><p>分析结果、执行阶段和来源均由后端返回。</p></div>}
+    {turns.map((turn) => <Fragment key={turn.id}>
+      {turn.prompt && <article className="message-row message-user"><span className="message-avatar">你</span><div className="message-content"><span className="message-author">你</span><p className="user-prompt">{turn.prompt}</p></div></article>}
+      {!turn.prompt && turn.task && <p className="inspector-empty">原始输入暂不可用</p>}
+      {turn.task && <article className="message-row message-assistant"><span className="message-avatar">DP</span><div className="message-content"><span className="message-author">DevPilot · {getTaskPresentation(turn.task).label}</span>
+        {turn.task.content ? <><SafeMarkdown text={reportMarkdown(turn.task.content)} /><ResultActions text={reportMarkdown(turn.task.content)} id={turn.task.task_id} /><details><summary>查看结构化结果</summary><pre className="report-text">{JSON.stringify(turn.task.content, null, 2)}</pre></details>{proposalScope?.canPropose && <ProposalPreview task={turn.task} userId={proposalScope.userId} projectId={proposalScope.projectId} onAccessDenied={onProposalAccessDenied} />}</> : <p className="inspector-empty">后端尚无最终报告。状态：{getTaskPresentation(turn.task).label}</p>}
+      </div></article>}
+    </Fragment>)}
+  </div>;
+}

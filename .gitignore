@@ -1,0 +1,32 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+.env
+.env.*
+!.env.example
+data/vectors/
+data/*.db*
+backend/data/vectors/
+backend/data/*.db*
+artifacts/
+.pytest_cache/
+.ruff_cache/
+
+# Frontend-generated files
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# others files
+INTERVIEW_NOTES.md

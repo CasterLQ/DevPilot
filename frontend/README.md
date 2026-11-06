@@ -1,0 +1,90 @@
+# DevPilot Frontend
+
+前端内部设计和实施计划位于 `docs/`；前后端契约、联调和进度同步从 [项目共享 docs](../docs/README.md) 进入。
+
+独立的 Next.js App Router + React + TypeScript 前端，通过同源 BFF 连接 `../backend/` 的 Python + Agno + AgentOS。需求为工作区根目录 `DevPilot_Frontend_Codex_Spec.md`，参考图位于 `docs/picture_reference/`。
+
+## 当前状态
+
+2026-11-06，P4.2第二批已接工作台分析报告的提案入口、同键恢复和完整固定快照。GitHub模式且首项问题证据合法的已完成报告提供入口，已有提案优先读取。验证和恢复限制见 [第二批执行记录](docs/P42_BATCH2_EXECUTION.md)。下一批为审批与执行结果闭环。
+
+2026-11-06，P4.2第一批契约与统一请求层已完成。MCP资源子批次已接真实清单、工具发现、主动检查与本人调用历史，支持角色/项目隔离、筛选分页及390px布局。当次测试和真实stdio联调范围见 [MCP前端执行记录](docs/P43_MCP_EXECUTION.md)，后端适配问题见 [MCP共享同步](../docs/P43_MCP_FRONTEND_SYNC.md)。
+
+2026-11-05，**P4.1及B2/F0工作台工程范围验收通过**。服务器历史、搜索分页、刷新/重新登录恢复、继续多轮和授权拒绝清理已接真实后端+BFF。71项前端测试、11个Chromium场景、lint/build/typecheck通过。验收使用Mock与隔离夹具，P3冻结质量状态为未通过。详见 [P4.1执行记录](docs/P41_EXECUTION.md)。
+
+后端 P2.0–P2.6 当前约定范围已整体验收通过，治理 writer/worker、恢复/取消/核对、持久 SSE 和审计可直接复用。B1 已完成类型与生命周期适配；下一批接续P4.2/B3治理与任务管理。见 [后续实施计划](docs/superpowers/plans/2026-11-04-frontend-p2-integration.md) 和 [API 契约](docs/API_INTEGRATION.md)。
+
+Dashboard、Knowledge、Observability当前使用能力说明页。MCP页面已完成本批真实只读管理接入。任务中心分页/操作、其余资源管理、生产身份和部署由后续批次推进。工作台历史由服务器授权会话读取，支持GET事件补读、手动恢复与真实多轮续接。Zustand用于身份/项目UI状态，流协议沿用业务SSE。
+
+详见 [实施状态](docs/IMPLEMENTATION_STATUS.md)、[接口核查](docs/BACKEND_AUDIT.md)、[产品设计](docs/superpowers/specs/2026-11-04-frontend-design.md) 和 [实施计划](docs/superpowers/plans/2026-11-04-frontend-product.md)。
+
+## 本地开发
+
+本轮使用 Node 24.18.0 / pnpm 11.25.0，依赖以 package.json、pnpm-lock.yaml 为准。
+
+```powershell
+Set-Location frontend
+pnpm install --frozen-lockfile
+Copy-Item .env.example .env.local
+```
+
+编辑 `.env.local`，开发时删除模板中的 `NODE_ENV=production`，由 Next.js 设置开发模式：
+
+```dotenv
+BACKEND_INTERNAL_URL=http://127.0.0.1:7777
+APP_ORIGIN=http://localhost:3000
+AUTH_SECRET=<32 字节随机值的 64 位十六进制编码>
+```
+
+使用下面命令生成 AUTH_SECRET，将输出保存在本地环境文件，不提交或粘贴到问题报告：
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+后端初始化、启动和业务访问令牌发放按 [后端 README](../backend/README.md) 操作。只输入当前用户的业务令牌登录，不要输入 AgentOS 管理密钥或模型 API Key。当前不是密码注册或企业 SSO。
+
+```powershell
+pnpm dev
+```
+
+访问 `http://localhost:3000`。后端、认证数据库和授权项目必须就绪；只启动前端不能产生 Agent 结果。现阶段配置不作为公网部署验收结果。
+
+## 检查与构建
+
+```powershell
+pnpm exec next typegen
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+```
+
+已交付隔离浏览器测试，首次先在 `backend/` 执行 `uv sync --locked`，再在 `frontend/` 执行：
+
+```powershell
+pnpm exec playwright install chromium
+pnpm test:e2e -- workspace.spec.ts
+```
+
+测试自动在 `127.0.0.1:7791` 启动真实后端、`127.0.0.1:3100` 启动独立 BFF，端口被占用会停止而不复用未知服务。使用临时用户/数据库/向量库、明确 Mock 模型和测试专用持久事件夹具，不读取用户 `.env` 或运行外部写入。浏览器 trace 关闭以避免记录登录表单凭据，结果/截图位于 `test-results/`，运行日志见项目根 `artifacts/`。
+
+`pnpm start` 启动生产构建；生产 Cookie 要求 HTTPS。尚无经过验收的 Compose 一键部署。请串行执行 build、typecheck 与 E2E，以免 Next 自动生成的路由类型互相覆盖。
+
+## 代码组织与能力来源
+
+- `src/app/`：页面、布局、登录及 BFF。
+- `src/lib/server/`：加密 Cookie、代理白名单。
+- `src/services/`：任务请求、SSE adapter。
+- `src/features/`：工作台、任务、审批、记忆。
+- `src/components/`、`src/styles/`：共享 Shell、状态和样式。
+- `src/types/`：手工维护的接口类型，尚未自动从 OpenAPI 生成。
+- `tests/`：已有单元/组件测试。
+
+Agent、模型、MCP、检索和运行持久化复用后端 Agno/AgentOS；身份、项目授权、任务事件及治理审批复用 DevPilot 业务 API。当前协议是业务 SSE，未启用 AG-UI，不向浏览器开放 AgentOS 原生管理接口。
+
+## 安全与功能边界
+
+业务令牌由服务端校验并加密封装到 HttpOnly Cookie，不存 localStorage；AUTH_SECRET、BACKEND_INTERNAL_URL 仅供服务端。Cookie 是有时限的加密令牌封装，退出清除 Cookie 不等于服务端撤销令牌。BFF 错误脱敏和任务跨用户浏览器拒绝已验证；生产可撤销会话、限流、CSP 和构建产物秘密扫描仍待 B8。
+
+断开事件连接不等于取消后端任务；批准不等于外部工具执行成功。任务状态、业务完成与执行结果分别展示。自动 GET 重连已通过隔离后端+BFF测试；完整历史/真实在线模型和生产验收仍待后续。

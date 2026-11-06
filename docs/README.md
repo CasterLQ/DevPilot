@@ -1,0 +1,25 @@
+# 前后端同步文档
+
+- [总览与观测 API 契约](INSIGHTS_API_CONTRACT.md)，Dashboard 单快照计数、最新 attempt 跨任务事件汇总、Token 覆盖、独立耗时与 UTC 趋势。接入状态见 [同步请求](INSIGHTS_FRONTEND_BACKEND_SYNC.md)。
+- [P4.2前端第二批同步](P42_FRONTEND_BATCH2_SYNC.md)，提案/快照联调、恢复边界和可选源任务过滤适配建议。
+- [P4.3 MCP前端同步](P43_MCP_FRONTEND_SYNC.md)，页面/BFF/运行时契约和真实stdio联调，后端适配问题统一入口。
+- [P4.3 MCP契约](P43_MCP_API_CONTRACT.md)，固定服务器、真实发现/检查与授权历史查询，供独立前端对话接续。
+- [P4.3 Knowledge契约](P43_KNOWLEDGE_API_CONTRACT.md)，受控MD/TXT管理、索引作业和检索接口已交付，前端独立对话接续。
+- [P4.3 Memory契约](P43_MEMORY_API_CONTRACT.md)，Memory后端子批次已交付，前端独立对话接续资源交互。
+- [P4.2后端与前端契约](P42_BACKEND_FRONTEND_CONTRACT.md)，后端适配已交付，前端独立对话接续治理与任务中心。
+
+此目录保存前后端需要共同维护的信息：API 契约变更、联调状态、共同里程碑、部署约定和待协调事项。
+
+- [P4 阶段计划](P4_PHASE_PLAN.md)：产品闭环、单机部署范围、分批验收和取舍。
+- [P4 下一批入口](P4_NEXT_HANDOFF.md)：P4.0/P4.1已完成，接续P4.2治理与任务管理。
+- [P4.1工程验收](../frontend/docs/P41_EXECUTION.md)，服务器历史、续聊、分页和授权拒绝的实际证据。
+- [P4.0 前端交接](P40_FRONTEND_HANDOFF.md)：已实现历史API、实际样例、前端接入与验收步骤。
+- [本机前后端完整联调教程](LOCAL_STARTUP.md)，环境配置、角色令牌、工作台与历史、Memory、MCP、Knowledge API、DeepSeek 切换和选做的审批写入。
+- [B2 历史 API 契约](B2_HISTORY_API_REQUEST.md)：任务/会话历史查询的已实现契约、权限与文件所有权。
+
+- [前后端同步状态](FRONTEND_BACKEND_SYNC.md)：当前对接基线、联调入口和更新约定。
+- [前端下一批交接](FRONTEND_NEXT_HANDOFF.md)：可交给独立前端对话的 B1/B2 任务、接口依赖与验收边界。
+- [后端文档](../backend/docs/README.md)：后端长期目标、设计、实施计划、验收与交接。
+- [前端文档](../frontend/docs/IMPLEMENTATION_STATUS.md)：前端实施状态、产品设计和对接计划。
+
+后端内部开发记录放在 `backend/docs/`，前端内部开发记录放在 `frontend/docs/`。跨端信息在此归纳并链接到各端维护的详细文档，避免复制多份会失去同步的开发记录。
