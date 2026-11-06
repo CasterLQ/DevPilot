@@ -1,0 +1,44 @@
+[project]
+name = "devpilot"
+version = "0.1.0"
+description = "Enterprise development analysis workflow built on Agno and AgentOS"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "httpx>=0.28.1,<1",
+    "jsonschema>=4.26.0,<5",
+    "agno[mcp,os]>=3.1.12",
+    "fastembed>=0.9.1",
+    "lancedb>=0.41.0",
+    "openai>=3.42.1",
+    "pydantic-settings>=2.16.2",
+    "python-dotenv>=1.2.4",
+    "sqlalchemy>=2.1.6",
+]
+
+[project.scripts]
+devpilot = "devpilot.main:main"
+devpilot-mcp = "devpilot.mcp_server:main"
+devpilot-writer-mcp = "devpilot.mcp_writer:main"
+
+[build-system]
+requires = ["uv_build>=0.12.15,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.4.1.post1",
+    "ruff>=0.17.3",
+]
+
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"
+markers = ["integration: local vector model and real framework integration (no model API key)"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

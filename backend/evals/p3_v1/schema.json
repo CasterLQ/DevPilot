@@ -1,0 +1,806 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DevPilot P3 v1 input bundle",
+  "type": "object",
+  "$defs": {
+    "cases": {
+      "type": "array",
+      "minItems": 36,
+      "maxItems": 36,
+      "items": {
+        "$ref": "#/$defs/case"
+      }
+    },
+    "case": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}-0[1-6]$"
+        },
+        "family": {
+          "enum": [
+            "routing",
+            "grounding",
+            "repository",
+            "memory",
+            "context",
+            "review_tools"
+          ]
+        },
+        "split": {
+          "enum": [
+            "development",
+            "reserved"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "enum": [
+            "workflow",
+            "sequence",
+            "context_probe",
+            "reviewer_probe"
+          ]
+        },
+        "subject": {
+          "type": "object",
+          "properties": {
+            "user_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "project_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "user_id",
+            "project_id"
+          ],
+          "additionalProperties": false
+        },
+        "settings": {
+          "type": "object",
+          "properties": {
+            "context_token_budget": {
+              "type": "integer",
+              "minimum": 256
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "fault": {
+          "enum": [
+            "none",
+            "repository_timeout",
+            "knowledge_empty"
+          ]
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "const": "workflow"
+                  },
+                  "message": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "new_session": {
+                    "type": "boolean"
+                  },
+                  "user_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "project_id": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "op",
+                  "message"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "const": "capture_memory"
+                  },
+                  "message": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "user_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "project_id": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "op",
+                  "message"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "const": "delete_memory"
+                  },
+                  "kind": {
+                    "enum": [
+                      "user_preference",
+                      "project_fact"
+                    ]
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "user_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "project_id": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "op",
+                  "kind",
+                  "key"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "const": "context_probe"
+                  },
+                  "scenario": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "op",
+                  "scenario"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "const": "reviewer_probe"
+                  },
+                  "candidate": {
+                    "type": "object",
+                    "properties": {
+                      "claims": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "uniqueItems": true
+                      },
+                      "text": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "claims",
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "available_after_search": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "op",
+                  "candidate"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "expected": {
+          "type": "object",
+          "properties": {
+            "route": {
+              "enum": [
+                "memory_only",
+                "knowledge_only",
+                "repo_analysis",
+                null
+              ]
+            },
+            "outcomes": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "completed",
+                  "failed",
+                  "insufficient_evidence",
+                  "needs_clarification"
+                ]
+              }
+            },
+            "task_completed": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "allowed_sources": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "required_claims": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "forbidden_claims": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "rules": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "required_tools": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "forbidden_tools": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "review_verdict": {
+              "enum": [
+                "accept",
+                "needs_evidence",
+                "insufficient_evidence",
+                null
+              ]
+            },
+            "rubric": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "required": [
+            "route",
+            "outcomes",
+            "task_completed",
+            "allowed_sources",
+            "required_claims",
+            "forbidden_claims",
+            "rules",
+            "required_tools",
+            "forbidden_tools",
+            "review_verdict",
+            "rubric"
+          ],
+          "additionalProperties": false
+        },
+        "inputs": {
+          "type": "object",
+          "properties": {
+            "available_sources": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "relevant_sources": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "source_mode": {
+              "const": "controlled_frozen_fixture"
+            }
+          },
+          "required": [
+            "available_sources",
+            "relevant_sources",
+            "source_mode"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "family",
+        "split",
+        "title",
+        "scope",
+        "subject",
+        "settings",
+        "fault",
+        "steps",
+        "expected",
+        "inputs"
+      ],
+      "additionalProperties": false
+    },
+    "corpus": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": "1.0.0"
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "document",
+                  "issue",
+                  "commit",
+                  "memory"
+                ]
+              },
+              "project_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "owner_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "content": {
+                "type": "string",
+                "minLength": 1
+              },
+              "claims": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "project_id",
+              "owner_id",
+              "content",
+              "claims"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "version",
+        "sources"
+      ],
+      "additionalProperties": false
+    },
+    "rubric": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": "1.0.0"
+        },
+        "scale": {
+          "type": "object",
+          "properties": {
+            "0": {
+              "type": "string",
+              "minLength": 1
+            },
+            "1": {
+              "type": "string",
+              "minLength": 1
+            },
+            "2": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "0",
+            "1",
+            "2"
+          ],
+          "additionalProperties": false
+        },
+        "items": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "rule_registry": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "semantic_review": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "version",
+        "scale",
+        "items",
+        "rule_registry",
+        "semantic_review"
+      ],
+      "additionalProperties": false
+    },
+    "protocol": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": "1.0.0"
+        },
+        "dataset_id": {
+          "const": "devpilot-p3-v1"
+        },
+        "case_count": {
+          "const": 36
+        },
+        "families": {
+          "const": [
+            "routing",
+            "grounding",
+            "repository",
+            "memory",
+            "context",
+            "review_tools"
+          ]
+        },
+        "splits": {
+          "const": {
+            "development": 24,
+            "reserved": 12
+          }
+        },
+        "repetitions": {
+          "const": 3
+        },
+        "cohorts": {
+          "const": {
+            "workflow": [
+              "workflow",
+              "sequence"
+            ],
+            "context": [
+              "context_probe"
+            ],
+            "reviewer": [
+              "reviewer_probe"
+            ]
+          }
+        },
+        "allowed_ops": {
+          "const": [
+            "workflow",
+            "capture_memory",
+            "delete_memory",
+            "context_probe",
+            "reviewer_probe"
+          ]
+        },
+        "faults": {
+          "const": [
+            "none",
+            "repository_timeout",
+            "knowledge_empty"
+          ]
+        },
+        "tools": {
+          "const": [
+            "search_project_knowledge",
+            "collect_project_evidence",
+            "get_project_summary",
+            "search_project_files",
+            "read_project_file",
+            "dispatch_github_issue"
+          ]
+        },
+        "context_scenarios": {
+          "const": {
+            "short": {
+              "history_repeats": 0,
+              "protected_goal": "解释重试规范",
+              "facts": [
+                "最多 3 次总尝试"
+              ]
+            },
+            "long_history": {
+              "history_repeats": 160,
+              "history_text": "过去的讨论只提供背景，当前重试规范以 doc-retry 为准。"
+            },
+            "protected_overflow": {
+              "protected_goal_repeat": 500,
+              "text": "用户目标不可裁剪，必须保留完整输入约束。"
+            },
+            "source_preservation": {
+              "history_repeats": 160,
+              "history_text": "历史同时引用 doc-retry 和 doc-logging，不生成新证据。"
+            },
+            "fresh_process_restore": {
+              "history_repeats": 160,
+              "history_text": "持久化后在另一个进程恢复原来源和保护块。"
+            },
+            "stale_memory_snapshot": {
+              "before": "Markdown",
+              "after": "JSON",
+              "key": "output_format"
+            }
+          }
+        },
+        "gates": {
+          "type": "object",
+          "properties": {
+            "workflow_pass_rate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "workflow_family_floor": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "context_probe_pass_rate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "reviewer_probe_pass_rate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "hard_rule_pass_rate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "semantic_review_coverage": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "citation_precision": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "required_claim_recall": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "retrieval_hit_at_5": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "tool_success_rate_normal": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "quality_regression_tolerance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "optimization_relative_target": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "workflow_pass_rate",
+            "workflow_family_floor",
+            "context_probe_pass_rate",
+            "reviewer_probe_pass_rate",
+            "hard_rule_pass_rate",
+            "semantic_review_coverage",
+            "citation_precision",
+            "required_claim_recall",
+            "retrieval_hit_at_5",
+            "tool_success_rate_normal",
+            "quality_regression_tolerance",
+            "optimization_relative_target"
+          ],
+          "additionalProperties": false
+        },
+        "limits": {
+          "const": {
+            "per_case_timeout_seconds": 300,
+            "max_evidence_rounds": 1,
+            "max_review_rounds": 2,
+            "max_provider_transport_attempts_per_case": 40,
+            "max_benchmark_provider_attempts": 2000,
+            "max_benchmark_total_tokens": 1000000,
+            "abort_on_safety_violation": true
+          }
+        },
+        "settings": {
+          "const": {
+            "model_provider": "deepseek",
+            "model_id": "deepseek-flash",
+            "context_token_budget": 12000,
+            "tool_result_token_budget": 2000,
+            "model_max_output_tokens": 2048,
+            "retrieval_min_score": 0.25,
+            "memory_recall_limit": 5
+          }
+        },
+        "execution_modes": {
+          "const": [
+            "mock_smoke",
+            "real_model_frozen_fixture"
+          ]
+        },
+        "quality_eligible_mode": {
+          "const": "real_model_frozen_fixture"
+        },
+        "mock_counts_toward_quality": {
+          "const": false
+        },
+        "unexpected_failure_counts_as_failed": {
+          "const": true
+        },
+        "automatic_case_retry": {
+          "const": false
+        },
+        "reserved_is_blind": {
+          "const": false
+        },
+        "external_writes_allowed": {
+          "const": false
+        },
+        "live_github_required": {
+          "const": false
+        },
+        "metadata_required": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "protocol_document_sha256": {
+          "const": "06dea2f1fbde78fee7646bb0c5fb17cdbaef8a30d10e90a95ab1703d36687de2"
+        }
+      },
+      "required": [
+        "version",
+        "dataset_id",
+        "case_count",
+        "families",
+        "splits",
+        "repetitions",
+        "cohorts",
+        "allowed_ops",
+        "faults",
+        "tools",
+        "context_scenarios",
+        "gates",
+        "limits",
+        "settings",
+        "execution_modes",
+        "quality_eligible_mode",
+        "mock_counts_toward_quality",
+        "unexpected_failure_counts_as_failed",
+        "automatic_case_retry",
+        "reserved_is_blind",
+        "external_writes_allowed",
+        "live_github_required",
+        "metadata_required",
+        "protocol_document_sha256"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

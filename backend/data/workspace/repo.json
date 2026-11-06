@@ -1,0 +1,15 @@
+{
+  "mode": "mock",
+  "repository": "demo/python-service",
+  "commits": [
+    {"id": "mock-a1", "message": "add retry loop", "issue": 101},
+    {"id": "mock-b2", "message": "enable debug logging", "issue": 102},
+    {"id": "mock-c3", "message": "batch database import", "issue": 103}
+  ],
+  "issues": [
+    {"id": 101, "title": "请求无限重试", "severity": 9, "state": "open", "evidence": "retry loop has no maximum attempts", "recommendation": "增加最多三次重试与超时，并补回归测试"},
+    {"id": 102, "title": "调试日志泄漏 token", "severity": 10, "state": "open", "evidence": "debug logging includes Authorization header", "recommendation": "移除敏感字段并测试日志脱敏"},
+    {"id": 103, "title": "导入失败未回滚事务", "severity": 8, "state": "open", "evidence": "import failure leaves transaction open", "recommendation": "增加异常回滚并验证连接释放"},
+    {"id": 104, "title": "README 排版", "severity": 1, "state": "open", "evidence": "heading spacing", "recommendation": "统一排版"}
+  ]
+}

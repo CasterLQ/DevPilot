@@ -1,0 +1,16 @@
+{
+  "dataset_id": "devpilot-p3-v1",
+  "version": "1.0.0",
+  "frozen_at": "2026-11-04",
+  "quality_status": "not_evaluated",
+  "source_mode": "synthetic_frozen_research_tasks",
+  "reserved_is_blind": false,
+  "files": {
+    "cases.json": "e5558125f0e62b2638be2d353aaa31f642e52cd81ce859fff527fbcd75c30f90",
+    "corpus.json": "2395819d7f54f32536a1afe1f00484e8af8382c90d12859c1d93761fedf09d1e",
+    "rubric.json": "0a39fc38a3fe83106b74190b28f529dc9b7f2fbe8ec28f864fc6c78631ae5857",
+    "protocol.json": "eaf0ad111e974325dafe267cdb76d88d235cbbfaed827b2800c04a66b4cff17c",
+    "schema.json": "0ffb67f6bce2d03fb76647a5ee3dcf2debb1f074d04777d6d70bcabdaf1e4b3c",
+    "README.md": "4b31cb4e83e49d840d732169ce72870ebf81435c3f8455c286e6448f757b1309"
+  }
+}
