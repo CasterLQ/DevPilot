@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-16-control-plane-engine-design.md`；文件映射：`docs/architecture/2026-11-16-migration-map.md`。
 
-状态：2026-11-16 M0与M1 Task2–4已完成，见 `docs/architecture/execution/M1_ACCEPTANCE.md`。下一步M2 Task5执行面持久接管。M3–M7在前一批退出后展开详细实施计划。
+状态：2026-11-16 M0与M1 Task2–4已完成，见 `docs/architecture/execution/M1_ACCEPTANCE.md`。M2 Task5–8已完成，见 `docs/architecture/execution/M2_ACCEPTANCE.md`；下一步按M3实施计划抽取真实Agent。M3–M7在前一批退出后展开详细实施计划。
 
 ## Global Constraints
 
@@ -152,11 +152,11 @@ M2使用明确标记的可控替身执行器，只验证跨语言基础链路，
 - Produces: `ExecutionRepository.accept(command: AnalysisCommand) -> Acceptance`、`claim(execution_id: str, worker_id: str) -> Lease | None`。
 - Produces: `StubExecutor.execute(context: ExecutionContext) -> ExecutionResult`；结果事件持久写outbox。
 
-- [ ] 编写失败测试：同message重复、新message同execution重复均只有一个execution_job；同execution不同payload/hash拒绝；未授权scope拒绝。
-- [ ] 在MySQL事务内写inbox/job后ACK；ACK后尚未开始的job可被另worker接管，租约过期只更换该未开始execution的lease_epoch。
-- [ ] 实现可控替身（成功、证据不足、失败、可阻塞），产生持久started/finished事件；不加载模型Key。
-- [ ] 对更新状态、发布最终结果和提交长期数据检查有效lease_epoch；仅未开始的job可换worker执行；RUNNING失联标LOST、不自动重放模型；旧worker晚到不能覆盖新代次。
-- [ ] 真实子进程退出与双worker竞争测试通过；运行 `uv run --locked pytest tests/integration/test_execution_acceptance.py -q` 后提交。
+- [x] 编写失败测试：同message重复、新message同execution重复均只有一个execution_job；同execution不同payload/hash拒绝；未授权scope拒绝。
+- [x] 在MySQL事务内写inbox/job后ACK；ACK后尚未开始的job可被另worker接管，租约过期只更换该未开始execution的lease_epoch。
+- [x] 实现可控替身（成功、证据不足、失败、可阻塞），产生持久started/finished事件；不加载模型Key。
+- [x] 对更新状态、发布最终结果和提交长期数据检查有效lease_epoch；仅未开始的job可换worker执行；RUNNING失联标LOST、不自动重放模型；旧worker晚到不能覆盖新代次。
+- [x] 真实子进程退出与双worker竞争测试通过；运行 镜像内 `python test_execution_acceptance.py` 与 `python3 tests/acceptance/m2_runtime.py --project devpilot-m1-20261116` 后提交。
 
 ### Task 6：控制面接收结果、报告与授权投影
 
@@ -172,11 +172,11 @@ M2使用明确标记的可控替身执行器，只验证跨语言基础链路，
 - Produces: `GET /internal/v1/artifacts/{artifact_id}`（服务认证、execution作用域、大小/hash校验）。
 - Produces: `GET /api/v1/tasks/{task_id}`，业务完成只来自已接收报告和明确outcome。
 
-- [ ] 失败测试覆盖重复event_id、新event_id重复终态、terminal先到started后到、旧attempt结果以及跨tenant相同ID。
-- [ ] 先从受信任内部API核对artifact，不在数据库事务内执行长网络请求；按不可变hash暂存后，在事务内复核active attempt并保存报告/终态/事件。
-- [ ] inbox去重、状态投影和可见事件同事务完成后ACK；缺失sequence触发补取并标记覆盖状态。
-- [ ] 验证执行正常结束但outcome=insufficient_evidence时task_completed=false；未知终态不得默认成功。
-- [ ] 控制面落库后ACK丢失再投递不产生第二份业务结果；运行集成测试后提交。
+- [x] 失败测试覆盖重复event_id、新event_id重复终态、terminal先到started后到、旧attempt结果以及跨tenant相同ID。
+- [x] 先从受信任内部API核对artifact，不在数据库事务内执行长网络请求；按不可变hash暂存后，在事务内复核active attempt并保存报告/终态/事件。
+- [x] inbox去重、状态投影和可见事件同事务完成后ACK；缺失sequence触发补取并标记覆盖状态。
+- [x] 验证执行正常结束但outcome=insufficient_evidence时task_completed=false；未知终态不得默认成功。
+- [x] 控制面落库后ACK丢失再投递不产生第二份业务结果；运行集成测试后提交。
 
 ### Task 7：持久SSE与连接权限
 
@@ -189,11 +189,11 @@ M2使用明确标记的可控替身执行器，只验证跨语言基础链路，
 - Produces: `GET /api/v1/tasks/{task_id}/stream`，支持Last-Event-ID与heartbeat。
 - Consumes: Task 6持久事件/授权服务；不得依赖单个进程内事件缓冲。
 
-- [ ] 测试事件发送前断开、跨Java实例重连、重复游标、未知游标、跨任务游标和流中撤权。
-- [ ] 按task_sequence增量读持久事件，校验归属并持续复核权限；终态查询与终止事件视图一致。
-- [ ] 限制每连接读取批次和发送缓冲；慢客户端可断开后补读，不能无界占内存。
-- [ ] 在反向代理配置中关闭SSE缓冲，真实HTTP验证重连；结果入库与Redis故障时的读取边界写入记录。
-- [ ] 通过定向测试并提交。
+- [x] 测试事件发送前断开、跨Java实例重连、重复游标、未知游标、跨任务游标和流中撤权。
+- [x] 按task_sequence增量读持久事件，校验归属并持续复核权限；终态查询与终止事件视图一致。
+- [x] 限制每连接读取批次和发送缓冲；慢客户端可断开后补读，不能无界占内存。
+- [x] 在反向代理配置中关闭SSE缓冲，真实HTTP验证重连；结果入库与Redis故障时的读取边界写入记录。
+- [x] 通过定向测试并提交。
 
 ### Task 8：跨服务M2故障验收
 
@@ -206,11 +206,11 @@ M2使用明确标记的可控替身执行器，只验证跨语言基础链路，
 - Consumes: M0–M2的真实MySQL/RabbitMQ/Redis/HTTP服务，替身仅限模型执行。
 - Produces: 各故障窗口明确计数、任务/attempt/事件ID与脱敏证据。
 
-- [ ] 实测数据库提交后未发送、发布确认丢失、引擎持久接管后退出、完成后outbox未发、Java落库后ACK丢失。
-- [ ] 每个成功execution只产生一次有效终态；被重复投递的消息不产生第二execution；ACK后未执行的job不会遗失。
-- [ ] 实测相同idempotency key跨tenant互不影响、同tenant不同内容409、跨任务SSE游标拒绝。
-- [ ] 运行M2端到端门禁并保存所有失败与成功记录；验收只写实际覆盖范围。
-- [ ] M2通过后再详细规划M3；提交记录与下一入口。
+- [x] 实测数据库提交后未发送、发布确认丢失、引擎持久接管后退出、完成后outbox未发、Java落库后ACK丢失。
+- [x] 每个成功execution只产生一次有效终态；被重复投递的消息不产生第二execution；ACK后未执行的job不会遗失。
+- [x] 实测相同idempotency key跨tenant互不影响、同tenant不同内容409、跨任务SSE游标拒绝。
+- [x] 运行M2端到端门禁并保存所有失败与成功记录；验收只写实际覆盖范围。
+- [x] M2通过后再详细规划M3；提交记录与下一入口。
 
 ## M3–M7 后续批次展开约定
 

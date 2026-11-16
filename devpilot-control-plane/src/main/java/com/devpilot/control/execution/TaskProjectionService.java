@@ -28,9 +28,10 @@ public class TaskProjectionService {
         var current=db.queryForList("SELECT tenant_id,project_id,task_id,execution_id,attempt_no,generation FROM analysis_task WHERE execution_id=?",execution);
         if (current.isEmpty()) return "STALE";
         contracts.validate("execution-event",wire,json.valueToTree(current.getFirst()));
-        long count=db.queryForObject("SELECT COUNT(*) FROM execution_event WHERE execution_id=?",Long.class,execution);
+        var coverage=db.queryForMap("SELECT COUNT(*) AS received,COALESCE(MAX(sequence),0) AS highest FROM execution_event WHERE execution_id=?",execution);
+        long count=((Number)coverage.get("received")).longValue(), highest=((Number)coverage.get("highest")).longValue();
         // Backfill outside the projection transaction. Missing source history remains visible as a gap.
-        if (event.path("sequence").asLong()>count+1) {
+        if (highest>count || event.path("sequence").asLong()>highest+1) {
             try {
                 JsonNode history=engine.events(event);
                 if (history.isArray()) for (JsonNode previous:history) {
@@ -78,6 +79,7 @@ public class TaskProjectionService {
             db.update("INSERT INTO execution_event(execution_id,sequence,payload) VALUES (?,?,?)",execution,event.path("sequence").asLong(),content);
             db.update("UPDATE task_attempt SET lease_epoch=GREATEST(lease_epoch,?) WHERE execution_id=?",epoch,execution);
             String lifecycle=task.get("lifecycle").toString();
+            JsonNode visibleEvent=event;
             if (TERMINAL.contains(lifecycle) && terminal) return "DUPLICATE";
             if (!TERMINAL.contains(lifecycle)) {
                 if (type.equals("execution.accepted.v1") && lifecycle.equals("QUEUED")) {
@@ -89,7 +91,13 @@ public class TaskProjectionService {
                 } else if (terminal) {
                     String outcome=type.equals("execution.finished.v1")?event.path("payload").path("outcome").asString():"execution_error";
                     String state=type.equals("execution.finished.v1")?"SUCCEEDED":type.equals("execution.cancelled.v1")?"CANCELLED":"FAILED";
-                    if (lifecycle.equals("CANCEL_REQUESTED") && state.equals("SUCCEEDED")) { state="CANCELLED"; outcome="execution_error"; }
+                    if (lifecycle.equals("CANCEL_REQUESTED") && state.equals("SUCCEEDED")) {
+                        state="CANCELLED"; outcome="execution_error";
+                        ObjectNode cancelled=(ObjectNode)event.deepCopy();
+                        cancelled.put("message_type","execution.cancelled.v1");
+                        cancelled.set("payload",json.valueToTree(Map.of("reason","user_requested","task_completed",false)));
+                        visibleEvent=cancelled;
+                    }
                     boolean completed=state.equals("SUCCEEDED") && outcome.equals("completed");
                     if (report!=null && state.equals("SUCCEEDED")) db.update("INSERT INTO analysis_report VALUES (?,?,?)",execution,json.writeValueAsString(event.path("payload").path("report_ref")),report);
                     db.update("UPDATE analysis_task SET lifecycle=?,outcome=?,task_completed=? WHERE task_id=?",state,outcome,completed,taskId);
@@ -99,9 +107,9 @@ public class TaskProjectionService {
             long sequence=((Number)task.get("event_sequence")).longValue()+1;
             String eventId="task-event-"+UUID.randomUUID();
             var visible=json.createObjectNode().put("event_id",eventId).put("task_id",taskId).put("task_sequence",sequence);
-            visible.set("event",event);
+            visible.set("event",visibleEvent);
             db.update("INSERT INTO task_event(event_id,tenant_id,project_id,task_id,task_sequence,event_type,payload) VALUES (?,?,?,?,?,?,?)",
-                eventId,event.path("tenant_id").asString(),event.path("project_id").asString(),taskId,sequence,type,json.writeValueAsString(visible));
+                eventId,event.path("tenant_id").asString(),event.path("project_id").asString(),taskId,sequence,visibleEvent.path("message_type").asString(),json.writeValueAsString(visible));
             db.update("UPDATE analysis_task SET event_sequence=? WHERE task_id=?",sequence,taskId);
             return "APPLIED";
         });

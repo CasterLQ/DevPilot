@@ -138,3 +138,10 @@ GitHub Webhook使用独立投递身份（可信安装/仓库/事件范围+X-GitH
 Python与Java独立解析/验证同一批输入，并各验证请求指纹、缺包失败及Schema加载。结果见 [M1契约批次验收](execution/M1_CONTRACT_ACCEPTANCE.md)。
 
 下一入口是M1 Task3（控制面骨架、授权与任务受理），随后Task4（Outbox/RabbitMQ/Compose）。本批不声称这些业务已运行，也不启动M0容器或新增真实模型/Issue写入。
+
+
+## M2实现更新
+
+2026-11-16新增task-view与task-event，合计8份Schema、99个共享案例。task-view包含event_coverage和report_ref。task-event包含持久event_id/task_sequence和可见投影事件。取消竞争时可见事件使用cancelled/false，原始消息保留在execution_event。
+
+M2已实现执行接管、结果投影和持久SSE，详见[M2验收](execution/M2_ACCEPTANCE.md)。引擎历史API按绑定作用域读取，每次最多100条，缺口保持gap并定时补取。

@@ -1,5 +1,7 @@
 # 前后端同步文档
 
+- **2026-11-16 M2**：[验收记录](architecture/execution/M2_ACCEPTANCE.md)、[运行与SSE](../deploy/m2/README.md)、[M3实施计划](superpowers/plans/2026-11-16-m3-agent-extraction.md)。
+
 - **2026-11-16 M1契约批次**：[跨语言v1通信契约](architecture/communication-v1.md)、[验收记录](architecture/execution/M1_CONTRACT_ACCEPTANCE.md)、[共享Schema与测试入口](../contracts/README.md)。Task3/4已完成，见[M1验收](architecture/execution/M1_ACCEPTANCE.md)与[虚拟机部署](../deploy/m1/README.md)。
 
 - **2026-11-16 新架构M0完成**：[技术预检记录](architecture/execution/M0_ACCEPTANCE.md)、[运行基线ADR](architecture/adr/0001-runtime-and-storage-baseline.md)、[审查修正](architecture/execution/M0_REVIEW.md)。双平台技术门禁与环境收尾完成。
