@@ -26,6 +26,9 @@ class EventSink:
         self.repository, self.lease, self.settings = repository, lease, settings
 
     def emit(self, scope, stage, event, **values):
+        if event in ("tool_completed", "tool_failed"):
+            # Persist safe terminal metadata for the product MCP history, under the same lease.
+            self.repository.record_tool(self.lease, scope, stage, event, values)
         if event == "context_prepared":
             self.repository.emit(
                 self.lease,

@@ -35,6 +35,7 @@ public class TaskApplicationService {
             """,actor.credentialId(),actor.tenantId(),actor.userId());
         if (credential.isEmpty()) throw new ApiException(401,"UNAUTHENTICATED");
         var project=authorization.project(actor,actor.tenantId(),projectId,"task:submit",true);
+        if (Boolean.TRUE.equals(project.get("knowledge_blocked"))) throw new ApiException(409,"RESOURCE_CHANGE_PENDING");
         String fingerprint=contracts.requestFingerprint(command.raw());
         var existing=db.queryForList("""
             SELECT payload_hash,receipt_json FROM analysis_task

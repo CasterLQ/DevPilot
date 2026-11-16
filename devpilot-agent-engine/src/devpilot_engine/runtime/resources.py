@@ -31,6 +31,18 @@ class RuntimeKnowledge(ProjectKnowledge):
         if not super()._current(entry):
             return False
         with database() as connection, connection.cursor() as cursor:
+            if self.record.get("resource_managed"):
+                cursor.execute(
+                    "SELECT content_hash FROM m4_document_version WHERE tenant_id=%s AND project_id=%s AND config_version=%s AND filename=%s",
+                    (
+                        self.tenant_id,
+                        self.resource_project_id,
+                        self.record["config_version"],
+                        entry["source"],
+                    ),
+                )
+                row = cursor.fetchone()
+                return row is not None and row["content_hash"] == entry["content_hash"]
             cursor.execute(
                 "SELECT content_hash FROM m3_document WHERE tenant_id=%s AND project_id=%s AND source=%s AND enabled",
                 (self.tenant_id, self.resource_project_id, entry["source"]),

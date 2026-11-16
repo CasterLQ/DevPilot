@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 import pika
 import pymysql
 import redis
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 
 from devpilot_engine.storage.database import database as execution_database
 from devpilot_engine.storage.database import migrate
@@ -48,6 +48,21 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
 )
+
+
+@app.post("/internal/v1/resources/{operation}")
+async def resources(operation: str, request: Request, authorization: str = Header(default="")):
+    from starlette.concurrency import run_in_threadpool
+
+    from devpilot_engine.api.resources import dispatch
+
+    identity(authorization)
+    raw = bytearray()
+    async for chunk in request.stream():
+        raw.extend(chunk)
+        if len(raw) > 262144:
+            raise HTTPException(413, "TOO_LARGE")
+    return await run_in_threadpool(dispatch, operation, bytes(raw))
 
 
 @app.get("/health/live")

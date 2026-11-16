@@ -1,6 +1,6 @@
 # M4 产品与资源适配计划
 
-前置为 [M3 验收](../../architecture/execution/M3_ACCEPTANCE.md)。本文件是下一批计划，本轮不启动 M4。前端改造继续由独立对话负责，本对话提供后端接口和交接。
+前置为 [M3 验收](../../architecture/execution/M3_ACCEPTANCE.md)。2026-11-16：本文件后端两批实施和六组定向门禁已完成，见 [M4 验收](../../architecture/execution/M4_ACCEPTANCE.md)。前端改造继续由独立对话负责，本对话提供后端接口和 [前端交接](../../architecture/M4_FRONTEND_HANDOFF.md)；整体浏览器门禁待该对话验收，不以本次HTTP门禁替代。
 
 ## 第一批 Java 资源权威
 
@@ -21,3 +21,9 @@
 - 前端独立会话验收项目切换/退出清理、跨实例 SSE 补读、任务与报告真实 API、一项资源完整生命周期。不得用静态内容标记能力完成。
 - 不新增计费模型调用作为默认门禁；需要真实调用另行确认预算。M5 前不开启 GitHub writer。
 - 更新 M4_ACCEPTANCE、机器证据与前端交接，验收后细化 M5 治理迁移。
+
+## 实际交付
+
+Java `resource/` 统一资源/产品接口，Python `api/` 与 `runtime/resource_jobs.py` 管理原生内容和不可变索引。资源作业采用MySQL Outbox + 受认证HTTP持久投递，分析仍使用RabbitMQ；没有新增broker拓扑。记忆复用原生记录和版本/tombstone，MCP限定既有六只读工具。新目录与实际行为以验收和接口契约为准，不要求逐项复制规划占位类名。
+
+下一后端批次为 [M5规划](2026-11-16-m5-governance.md)，本轮未启动。

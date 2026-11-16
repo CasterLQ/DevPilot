@@ -293,3 +293,28 @@ class ExecutionRepository:
 
     def _event(self, cursor, row, name, payload):
         append_event(cursor, row, name, payload, self.validator)
+
+    def record_tool(self, lease, scope, stage, event, values):
+        with database() as connection, connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT execution_id FROM execution_job WHERE execution_id=%s AND worker_id=%s AND lease_epoch=%s AND state='RUNNING' AND lease_until>CURRENT_TIMESTAMP(6) FOR UPDATE",
+                (lease["execution_id"], lease["worker_id"], lease["lease_epoch"]),
+            )
+            if cursor.fetchone() is None:
+                raise ValueError("STALE_EXECUTION_LEASE")
+            cursor.execute(
+                "INSERT INTO m4_tool_call(event_id,execution_id,tenant_id,project_id,user_id,task_id,stage,tool,status,duration_ms) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                (
+                    "call-" + str(uuid.uuid4()),
+                    lease["execution_id"],
+                    scope.tenant_id,
+                    scope.project_id,
+                    scope.user_id,
+                    lease["task_id"],
+                    stage,
+                    values.get("summary", {}).get("tool", "readonly_tool"),
+                    "succeeded" if event == "tool_completed" else "failed",
+                    max(0, int(values.get("duration_ms", 0))),
+                ),
+            )
+            connection.commit()

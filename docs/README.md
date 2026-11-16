@@ -1,5 +1,7 @@
 # 前后端同步文档
 
+- **2026-11-16 M4后端**：[验收](architecture/execution/M4_ACCEPTANCE.md)、[前端契约与独立浏览器门禁](architecture/M4_FRONTEND_HANDOFF.md)、[部署](../deploy/m4/README.md)、[M5规划](superpowers/plans/2026-11-16-m5-governance.md)。六组真实服务定向验收通过，前端未改，writer关闭。
+
 - **2026-11-16 M2**：[验收记录](architecture/execution/M2_ACCEPTANCE.md)、[运行与SSE](../deploy/m2/README.md)、[M3实施计划](superpowers/plans/2026-11-16-m3-agent-extraction.md)。
 
 - **2026-11-16 M1契约批次**：[跨语言v1通信契约](architecture/communication-v1.md)、[验收记录](architecture/execution/M1_CONTRACT_ACCEPTANCE.md)、[共享Schema与测试入口](../contracts/README.md)。Task3/4已完成，见[M1验收](architecture/execution/M1_ACCEPTANCE.md)与[虚拟机部署](../deploy/m1/README.md)。

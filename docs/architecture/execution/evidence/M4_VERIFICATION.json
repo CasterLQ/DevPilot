@@ -1,0 +1,156 @@
+{
+  "stage": "M4 backend product resources",
+  "date": "2026-11-16",
+  "base_commit": "9363bb17b8e1b051223125149a9c61a7311d3be6",
+  "acceptance": {
+    "checks": {
+      "immutable_upload_publish_retrieve_idempotency_and_tenant_isolation": true,
+      "memory_request_replay_owner_scope_version_update_and_tombstone": true,
+      "real_stdio_discovery_persisted_checks_product_queries_and_unknown_usage": true,
+      "failed_index_build_keeps_old_published_generation": true,
+      "committed_delete_revokes_old_execution_blocks_new_then_publishes_and_revocation": true,
+      "real_agno_task_projects_terminal_mcp_history_and_conversation_queries": true
+    },
+    "project_id": "m4-4240eba9c9",
+    "foreign_tenant": "m4-tenant-4240eba9c9"
+  },
+  "focused_final_check": {
+    "task_episode_delete_rejected_and_unchanged": true,
+    "note": "Six service groups passed before the final read-only task-episode guard. Guard verified against existing real native memory after rebuilding and redeploying; no full rerun or paid model requests."
+  },
+  "checks": {
+    "java_package_skip_tests": true,
+    "python_wheel_build": true,
+    "ruff_check_backend_config": true,
+    "ruff_format_backend_line_100": true,
+    "uv_lock_check": true,
+    "resource_schema_matches_model": true,
+    "diff_check": true
+  },
+  "deployment": {
+    "services": [
+      {
+        "Service": "agent-consumer",
+        "State": "running",
+        "Health": "",
+        "Image": "devpilot-agent-engine:m4"
+      },
+      {
+        "Service": "agent-engine",
+        "State": "running",
+        "Health": "healthy",
+        "Image": "devpilot-agent-engine:m4"
+      },
+      {
+        "Service": "agent-publisher",
+        "State": "running",
+        "Health": "",
+        "Image": "devpilot-agent-engine:m4"
+      },
+      {
+        "Service": "agent-reaper",
+        "State": "running",
+        "Health": "",
+        "Image": "devpilot-agent-engine:m4"
+      },
+      {
+        "Service": "agent-worker",
+        "State": "running",
+        "Health": "",
+        "Image": "devpilot-agent-engine:m4"
+      },
+      {
+        "Service": "control-plane",
+        "State": "running",
+        "Health": "healthy",
+        "Image": "devpilot-control-plane:m4"
+      },
+      {
+        "Service": "mysql",
+        "State": "running",
+        "Health": "healthy",
+        "Image": "mysql@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902"
+      },
+      {
+        "Service": "rabbitmq",
+        "State": "running",
+        "Health": "healthy",
+        "Image": "rabbitmq@sha256:753099a19b577c322117f793f864b3129cbba96d40317221a69d73976e3c843c"
+      },
+      {
+        "Service": "redis",
+        "State": "running",
+        "Health": "healthy",
+        "Image": "redis@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3"
+      },
+      {
+        "Service": "resource-worker",
+        "State": "running",
+        "Health": "",
+        "Image": "devpilot-agent-engine:m4"
+      }
+    ],
+    "published_ports": [
+      {
+        "service": "agent-engine",
+        "address": "127.0.0.1",
+        "port": 38081
+      },
+      {
+        "service": "control-plane",
+        "address": "127.0.0.1",
+        "port": 38080
+      }
+    ],
+    "images": {
+      "devpilot-control-plane:m4": "sha256:9cec049c8cb26584989087014a22c91f1a4310fe6a2340cb8e3c479b097d02de",
+      "devpilot-agent-engine:m4": "sha256:d22aa031c73c67efa8a13c465d697e269b92280c74f77296d059acd7a86e7eda"
+    },
+    "artifacts": {
+      "devpilot-control-plane/target/devpilot-control-plane-0.1.0.jar": "fff25f5f2c1b354636eac0ce65df53c868199b84a4f3d8b560e1ef2d077efa5e",
+      "devpilot-agent-engine/dist/wheels/devpilot_agent_engine-0.1.0-py3-none-any.whl": "259ce79409bd4b467db79e80cfbad24d94a5e772d815820cf5815431f203fb80"
+    }
+  },
+  "source_sha256": {
+    "contracts/resources/v1/resource-command.schema.json": "886699cae2153e527ed9706a6c15a70d2835e8631ac6a2b078a2ec15337bff50",
+    "deploy/m4/prepare.py": "7d0e3e00989d8bef8c64885960923d621acc0283e2e84fc3065286a630a89016",
+    "devpilot-agent-engine/src/devpilot_engine/api/__init__.py": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "devpilot-agent-engine/src/devpilot_engine/api/resource_contracts.py": "e75fa08bf7a0d0e3a6e186c340194f49a6feb00c42500ef3bbc02f31bd00fd4c",
+    "devpilot-agent-engine/src/devpilot_engine/api/resource_mcp.py": "24e65d09ec5192fe8678dfb456376dcce07d545f1f016d30ead5fee4c49cf076",
+    "devpilot-agent-engine/src/devpilot_engine/api/resource_memory.py": "1d61ac6657806333322fe60fc89485ed203fec310a069416b6befd922be74209",
+    "devpilot-agent-engine/src/devpilot_engine/api/resources.py": "0e1d04cfeb011fd9baa5d340da260224b74c6ded0e973f23cf867ec8d3dd2ca8",
+    "devpilot-agent-engine/src/devpilot_engine/migrations/0004_resources.sql": "07d330ea9c085f57774883ff3cdd96e2d73248470c7b768669c8e26bb547b44d",
+    "devpilot-agent-engine/src/devpilot_engine/runtime/resource_jobs.py": "51d62b2a8bf09bdd6bbc04648fc88ca0c5f02c8a8a86dd0f96779f4723b4c6b0",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/resource/IndexJobService.java": "3506aad615cc5bfb5daee126010ebc53ea973ed1d7e6a20fc53c2106840be717",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/resource/KnowledgeController.java": "0f7bcc6294d7a2946bc209eb733fce470edb14e5ab0f894260d6f9945cb55577",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/resource/McpController.java": "08a5f19122274e3f5b9528f6a53e90556c8b6de78a71280cef8f73d525fb30ef",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/resource/MemoryController.java": "6d98924b26258170d5bb789b80efe6ba20027ddf55c7785c70d0170000757746",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/resource/ProductQueryController.java": "cfe513f5475439f3325206fbb165feb360b18461d30a2f30b2069bf95696758d",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/resource/ResourceAuthorizationController.java": "a1f4bbf08393bf7144cc50881ad63da1c385bd07d54828d3e0b3eeaee67505d9",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/resource/ResourceEngineClient.java": "68bb3ee236b5f82a01c4d727e0614b1d8280b14f7ea9ef8d61ce77940fcbe899",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/resource/ResourceInput.java": "69e23f6fbff0db7e02f1f9e7313cb0bb7deeecc990ddd23a1ab3d9ce0d7cfde3",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/resource/ResourceJobDispatcher.java": "8bced2c2222302989a6ca80c50adcea9d21132e1f9d75dcd74cd93f309dd31dc",
+    "devpilot-control-plane/src/main/resources/db/migration/V7__product_resources.sql": "ebab991255c634d449c2db2c5260e904f7a1060eff1310b15937d2e0ee02a610",
+    "deploy/docker-compose.yml": "4837cd0490340a83060d9c124dfed73787698be15b596d469173d24c64c0f013",
+    "devpilot-agent-engine/src/devpilot_engine/app.py": "0b26ec43c8345e5d042b18acbe71ba98ab782315091017e91b2e74ab210d3370",
+    "devpilot-agent-engine/src/devpilot_engine/runtime/analysis.py": "d7f81f0fde7edb89a26123c03f64eb9bb03531acd50343cd2ebe2a4c61fbbd7b",
+    "devpilot-agent-engine/src/devpilot_engine/runtime/resources.py": "e313ab66d256fa21c48a0857929b9d4f8f0a8adc319b75b4339d212af083919b",
+    "devpilot-agent-engine/src/devpilot_engine/storage/analysis.py": "819a3c63db176b44010ac729de54e47a27eb10d5dbe40827ea952a745559cdba",
+    "devpilot-agent-engine/src/devpilot_engine/storage/execution_repository.py": "5a33cabc5cb8e856c0c4741c18d4ad3f628a421a2be5e8dc8e572e1b2059571a",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/project/AuthorizationService.java": "8c6581e3ef5453e50e6a188d3236443c78bff764e91e07c952c29bebdbff0371",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/task/TaskApplicationService.java": "2ddfb3cecb4fae7a1ef62334ed56102aab89a56c2a567d9f5f6df60f317fb3bd"
+  },
+  "logs_sha256": {
+    "acceptance": "677608b5a38307071c027ac9c765380d094a175522740c71254ef51a1132df16",
+    "java_package": "a3d5816fd3eac360365624ed6c6bdd122a67a4e65f5646f9af380522d46ed36a",
+    "final_image_build": "afec6bd0dfa32b37fda061a001ecde679b588cecd95bef110683cbd1eb129b3e"
+  },
+  "boundaries": {
+    "paid_model_calls": 0,
+    "github_writes": 0,
+    "frontend_changed": false,
+    "browser_acceptance": "separate frontend conversation",
+    "github_writer_enabled": false,
+    "model_and_repository": "explicit mock; real Agno, MCP stdio and FastEmbed/LanceDB"
+  }
+}

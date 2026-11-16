@@ -25,7 +25,8 @@ public class AuthorizationService {
         if (rows.isEmpty()) throw new ApiException(404,"NOT_FOUND");
         var row=rows.getFirst();
         if (permission.equals("task:submit") && row.get("role").equals("READER")) throw new ApiException(403,"FORBIDDEN");
-        if (!permission.equals("task:submit") && !permission.equals("task:read")) throw new ApiException(403,"FORBIDDEN");
+        if (java.util.Set.of("resource:write","mcp:check").contains(permission) && row.get("role").equals("READER")) throw new ApiException(403,"FORBIDDEN");
+        if (!java.util.Set.of("task:submit","task:read","resource:read","resource:write","mcp:check").contains(permission)) throw new ApiException(403,"FORBIDDEN");
         return row;
     }
 }

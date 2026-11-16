@@ -91,6 +91,16 @@ class MemoryStore:
         owner = self.owner(scope, candidate.scope)
         memory_id = digest([owner, candidate.kind, candidate.key])
         old = next((item for item in self.list(scope) if item.id == memory_id), None)
+        if old is None:
+            # Resource deletion retains a versioned tombstone so in-flight writes cannot resurrect it.
+            with database() as connection, connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT memory FROM m3_memories WHERE memory_id=%s AND user_id=%s",
+                    (memory_id, owner),
+                )
+                raw = cursor.fetchone()
+            if raw:
+                old = MemoryRecord.model_validate(json.loads(json.loads(raw["memory"])))
         now = time.time()
         item = MemoryRecord(
             **candidate.model_dump(),
