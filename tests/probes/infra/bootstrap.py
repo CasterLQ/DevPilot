@@ -9,6 +9,7 @@ from pathlib import Path
 def main():
     runtime = Path(__file__).resolve().parent / "runtime"
     runtime.mkdir(mode=0o700, exist_ok=True)
+    runtime.chmod(0o700)
     credential_file = runtime / "connection.json"
     os.umask(0o077)
     credentials = (

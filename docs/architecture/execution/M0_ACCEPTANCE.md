@@ -1,6 +1,6 @@
 # M0 技术基线与隔离环境验收
 
-日期：2026-11-16（Asia/Shanghai）。状态：双平台技术门禁通过，独立审查与环境收尾进行中。
+日期：2026-11-16（Asia/Shanghai）。状态：**M0完成**。双平台技术门禁、独立审查修正与隔离环境收尾均已完成，M1尚未开始。
 
 ## 交付范围
 
@@ -26,15 +26,19 @@
 
 | 门禁 | 结果 | 证据位置 |
 |---|---|---|
-| Windows完整Python probe suite | 11 passed，83.26秒，退出0 | 本机 `artifacts/m0-20261116/python-windows-final2.log` |
-| Linux完整Python probe suite | 11 passed，50.88秒，退出0 | VM `evidence/linux-probes-final2.log` 和 `.exit`；日志已取回本机同目录 |
+| Windows完整Python probe suite | 11 passed、1 skipped，77.71秒，退出0 | 本机 `artifacts/m0-20261116/python-windows-final3.log` |
+| Linux完整Python probe suite | 12 passed，37.56秒，退出0 | VM `evidence/linux-probes-final3.log` 和 `.exit`；日志已取回本机同目录 |
 | Java完整测试工程 | 4 tests，0失败/错误/跳过；BUILD SUCCESS | 本机 `artifacts/m0-20261116/java-final.log` |
 | Maven固定依赖树 | 成功，Boot BOM与驱动版本已提取 | 本机 `artifacts/m0-20261116/java-dependency-tree.log` |
 | Python共享依赖比对 | 与旧backend共享包无版本漂移；仅新增PyMySQL/probe项目 | 新 `tests/probes/uv.lock` 与旧 `backend/uv.lock` 对比 |
 | Ruff/format/lock | 检查通过，提交前再核对最终文件 | 本轮实际命令/交付说明 |
-| VM容器隔离 | 原9个容器ID一致且运行；临时Linux/Testcontainers容器已退出 | VM before/after inventory；M0服务最终stop待收尾 |
+| VM容器隔离与收尾 | 原9个容器ID一致且运行；M0三个服务已停止，临时容器无残留；保留卷和证据 | VM `evidence/cleanup.json`，已取回本机 |
+| 独立代码审查 | 无原始Critical/Important阻断；一项权限建议提升定级后RED→GREEN修复；一项非阻断待办保留 | [审查记录](M0_REVIEW.md) |
+| Windows shell检出 | autocrlf=true时由17行CRLF修正为0行CRLF/17行LF | `.gitattributes`及实际Git过滤检查 |
 
 本机与VM复制完整性核对：模型缓存tar SHA256为`4f7c1a7bfebe0245dff39a2a607c5561c46de3ee46d6334dd9e8d9be3b9b5c40`；两份关键Python测试和uv.lock的文件hash在两端一致。本地hash仅关联本次测试版本，不是防篡改签名。
+
+审查修正后的bootstrap与权限测试文件hash也已在本机/VM核对一致。机器可读结果与最终探针文件hash见 [验证清单](evidence/M0_VERIFICATION.json)。唯一跳过是Windows无法验证Unix目录权限，Linux对应测试已执行通过。上述耗时仅为本轮复现记录，不是跨平台性能对照。
 
 Python完整套件包含：
 
@@ -49,6 +53,7 @@ Python完整套件包含：
 9. 发布新版后旧索引仍可读。
 10. 两个独立读进程在打开同一不可变索引后通过屏障会合并查询。
 11. bootstrap重复执行不轮换凭据且正确处理只读init脚本。
+12. Linux下预先存在0755 runtime目录时，写秘密前强制收紧为0700，生成凭据文件600、init脚本444。
 
 Java四项检查分别覆盖：Security/JDBC/Flyway/中文读写、Redis会话保存与撤销、RabbitMQ发布确认/中文收取、远程Testcontainers创建/exec/清理。
 
@@ -64,8 +69,9 @@ Java四项检查分别覆盖：Security/JDBC/Flyway/中文读写、Redis会话�
 | RabbitMQ4.4拒绝旧式临时队列 | 实测deprecated transient_nonexcl_queues错误；改为持久队列并显式清理，不开启弃用功能 |
 | Linux1536MiB不足 | Docker记录OOM事件，probe返回247；隔离额度改为2560MiB再运行，旧服务配置不变 |
 | MySQL CHECK名称需库内唯一 | 双平台共用M0库时重复固定约束名失败；改为由唯一测试表名前缀生成，不删除其他测试数据 |
+| 预先存在的目录权限 | 独立审查后以真实Linux0755反例复现；显式chmod0700，再跑完整双平台套件通过 |
 
-所有旧失败日志继续保留。`.final2`表示真实最终复验版本，不把前序失败记成通过。
+所有旧失败日志继续保留。`.final3`表示包含审查修正的真实最终复验版本，不把前序失败记成通过。M0三个数据服务已正常停止，SSH临时转发已关闭；旧项目运行不受替换或停止操作影响。
 
 ## 验收边界与下一入口
 
@@ -75,6 +81,7 @@ Java四项检查分别覆盖：Security/JDBC/Flyway/中文读写、Redis会话�
 - 索引测试未移植完整混合检索/删除失效策略，也未证明跨机器共享文件正确。
 - 快照测试未完成ContextManager迁移；原生SDK事务与应用Outbox事务分离，M3必须测试对应崩溃窗口。
 - Java日志保留Ryuk禁用、公有镜像无本地Docker认证配置、纯测试工程空JAR的提示；本阶段不把这些提示改成产品安全保证。
+- 非阻断待办：reader超时后增加finally强制回收；正常通过路径的两个reader均退出，本轮无残留，详见审查记录。
 - Python原backend/frontend完整套件未重跑：本轮无其产品实现变更，执行的是完整新增probe工程及Java测试工程。
 - P2历史通过与P3冻结语义验收未通过的边界保持不变。
 

@@ -6,7 +6,7 @@
 |---|---|
 | `test_agno_mysql_probe.py` | Agno session/run/memory、独立进程读取、更新删除、跨库账号拒绝、JSON快照事务、失败传播、无模型Workflow持久化 |
 | `test_index_generation_probe.py` | 真实embedding/LanceDB、新版本构建、失败保留旧版、旧版可读、两个独立读进程屏障 |
-| `test_bootstrap_probe.py` | 私有配置生成可重复运行且不轮换已有凭据 |
+| `test_bootstrap_probe.py` | 私有配置生成可重复运行、不轮换已有凭据；Linux下收紧已存在宽权限目录 |
 | `java/` | Spring Boot4.1.2 + Java21 的JDBC/Flyway/Security/Redis Session/AMQP/Testcontainers真实集成 |
 | `infra/` | 仅M0使用的隔离Compose、凭据初始化和Linux运行入口 |
 

@@ -67,7 +67,7 @@ Compose project：`devpilot-m0-20261116`；远端目录：`/home/lqtoday/devpilo
 - MySQL1GiB、RabbitMQ768MiB、Redis128MiB；Linuxprobe容器最多2560MiB/2CPU。
 - 初始Linuxprobe1536MiB限制触发真实Docker OOM，不能据此声称该内存额度足够。上调只作用于新建probe容器，不调整旧服务。
 - Testcontainers本轮禁用Ryuk，通过try-with-resources清理其单个临时容器；最终检查无测试残留。正式CI需要恢复自动清理或配置等价的监督清理。
-- `runtime/connection.json`等生成凭据只存在VM私有目录（0700）；init.sql为容器mysql UID只读，父目录仍阻止其他宿主用户访问。SSH登录密码不写文件/仓库。
+- `runtime/connection.json`等生成凭据只存在VM私有目录（0700）；写入前显式收紧已有目录权限，Linux0755反例已修复验证；init.sql为容器mysql UID只读。SSH登录密码不写文件/仓库。
 - M0账号在各自M0库上有DDL/CRUD权限，验证的是跨库拒绝，并非生产最小权限账号方案。
 
 ## 兼容性修正
@@ -75,6 +75,8 @@ Compose project：`devpilot-m0-20261116`；远端目录：`/home/lqtoday/devpilo
 RabbitMQ4.4拒绝已弃用的“非持久且非exclusive”队列。探针改用持久队列并显式删除；M1正式拓扑必须声明持久队列，不能通过启用弃用开关绕过。Spring AMQP Confirm为record，使用`ack()`而非已弃用`isAck()`。
 
 MySQL首次因init.sql的宿主0600权限失败，修正为私有目录内的只读挂载文件，并修复bootstrap重复执行。失败初始化留下的容器socket通过仅重建该M0容器处理，数据卷保留，初始化SQL幂等补齐。未删除或操作其他项目资源。
+
+收尾已正常停止M0三个数据服务并关闭临时SSH转发，卷和证据保留；Linux/Testcontainers临时容器无残留，原9个容器ID一致且运行。shell入口以窄范围.gitattributes固定LF，支持Windows检出后上传Linux复现。
 
 ## 证据与后续
 
