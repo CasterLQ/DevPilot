@@ -35,5 +35,5 @@ CREATE TABLE IF NOT EXISTS m3_native_binding (
  verified BOOLEAN NOT NULL DEFAULT false,application_committed BOOLEAN NOT NULL DEFAULT false,
  reconciliation_state VARCHAR(32) NOT NULL DEFAULT 'PENDING'
 );
-INSERT IGNORE INTO engine_schema_version VALUES (3);
 ALTER TABLE engine_artifact MODIFY body LONGBLOB NOT NULL;
+INSERT IGNORE INTO engine_schema_version VALUES (3);

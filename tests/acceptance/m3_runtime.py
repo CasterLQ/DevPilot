@@ -209,7 +209,7 @@ event=json.load(sys.stdin);c=pika.BlockingConnection(pika.ConnectionParameters(h
         )
         == "1"
     )
-    assert api("/api/v1/tasks/" + orphan["task_id"])["lifecycle"] == "RUNNING"
+    wait(lambda: api("/api/v1/tasks/" + orphan["task_id"])["lifecycle"] == "RUNNING")
     count = sql(
         f"SELECT COUNT(*) FROM devpilot_engine.m3_model_call WHERE execution_id='{orphan['execution_id']}'"
     )

@@ -13,10 +13,11 @@ from devpilot_engine.analysis.history import HistoryService
 from devpilot_engine.analysis.memory.service import MemoryService
 from devpilot_engine.analysis.scope import digest
 from devpilot_engine.analysis.workflow import build_workflow
-from devpilot_engine.execution import database, encode
 from devpilot_engine.runtime.guard import ExecutionGuard
 from devpilot_engine.runtime.resources import RuntimeKnowledge, resolve
+from devpilot_engine.serialization import encode
 from devpilot_engine.storage.analysis import MemoryStore, NativeDatabase, Snapshots
+from devpilot_engine.storage.database import database
 from devpilot_engine.storage.json_values import equivalent
 
 

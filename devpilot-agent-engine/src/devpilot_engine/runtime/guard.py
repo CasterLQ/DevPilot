@@ -1,7 +1,7 @@
 import json
 import uuid
 
-from devpilot_engine.execution import database
+from devpilot_engine.storage.database import database
 
 
 class CallBudgetExceeded(RuntimeError):

@@ -7,7 +7,7 @@ M2退出后接续，旧源码路径以backend/src/devpilot为根，新引擎路�
 - [x] 阅读workflow.py、config.py、models.py和scope.py的构造点，冻结`AnalysisRuntime.execute(command, lease, dependencies)`入口。
 - [x] 将执行、命令接管、事件发布和LOST监测作为独立运行角色部署，验证阻塞执行期间started/heartbeat可见，保留M2替身作为离线fixture。
 - [x] 复用M0固定的Python3.13与Agno3.1.12，定向增加必需依赖并核对锁文件差异。
-- [ ] 将当前execution.py/worker.py按职责抽取storage/runtime/messaging，保持任务、消息和lease接口兼容。本批新增storage/runtime适配层并分离运行角色，纯文件搬迁延期，见验收取舍。
+- [x] 将execution.py/worker.py按职责抽取storage/runtime/messaging，保持任务、消息和lease接口兼容。execution.py保留兼容导出，worker.py保留CLI及既有角色入口；数据库/执行仓储/Outbox存储、授权/执行器/离线替身、消费/发布/事件组装已独立。
 
 ## 第二批持久化与上下文
 
@@ -29,4 +29,4 @@ M2退出后接续，旧源码路径以backend/src/devpilot为根，新引擎路�
 - [x] 真实模型只读联调形成具体配置、调用预算与证据记录，经用户明确授权后执行。
 - [x] M3验收完成后细化M4前端/资源适配。P3冻结语义验收结论继续按原记录维护。
 
-实际结果与剩余边界见 [M3验收](../../architecture/execution/M3_ACCEPTANCE.md)。下一批 [M4计划](2026-11-16-m4-product-resources.md) 已细化，本轮不启动。
+M3实施项已全部完成，实际结果及阶段边界见 [M3验收](../../architecture/execution/M3_ACCEPTANCE.md)。下一批 [M4计划](2026-11-16-m4-product-resources.md) 已细化，本轮不启动。

@@ -12,7 +12,7 @@ from sqlalchemy import URL, create_engine
 from devpilot_engine.analysis.contracts import MemoryRecord
 from devpilot_engine.analysis.memory.policies import reject_sensitive
 from devpilot_engine.analysis.scope import digest
-from devpilot_engine.execution import database
+from devpilot_engine.storage.database import database
 from devpilot_engine.storage.json_values import same_memory
 
 

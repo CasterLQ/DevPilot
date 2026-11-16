@@ -13,7 +13,7 @@ from agno.vectordb.lancedb import LanceDb
 
 from devpilot_engine.analysis.knowledge import ProjectKnowledge
 from devpilot_engine.analysis.scope import digest
-from devpilot_engine.execution import database, migrate
+from devpilot_engine.storage.database import database, migrate
 
 
 class RuntimeKnowledge(ProjectKnowledge):

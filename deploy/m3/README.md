@@ -20,6 +20,8 @@ python3 deploy/m3/initialize.py --project devpilot-m1-20261116
 
 默认 `DEVPILOT_EXECUTOR_MODE=agno`、`MODEL_PROVIDER=mock`，通过真实 Agno 图运行离线模型。consume/execute/publish/reap 四个角色分开部署；execute 限制为 2560 MiB 和 2 CPU。数据服务不发布宿主端口，HTTP 只绑定虚拟机 loopback 38080/38081。
 
+实现已按职责拆分到 `storage/`、`runtime/`、`messaging/`。原 `devpilot_engine.execution` 导入与 `python -m devpilot_engine.worker --role ...` 命令保持兼容，Compose 角色参数不变。
+
 已有验收命令如下，会创建隔离任务和故障夹具，不应作为生产健康探针。
 
 ```bash
