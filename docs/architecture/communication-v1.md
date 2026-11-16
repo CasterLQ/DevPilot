@@ -27,6 +27,7 @@
 - UTC时间为公元0001–9999年、`YYYY-MM-DDTHH:MM:SS[.1至6位小数]Z`；不接受时区偏移、无效日期、闰秒或尾随空白。
 - `schema_version`当前只接受`"1.0"`，message_type以`.v1`结尾。未知major/minor/type均不静默降级；升级须同步契约与消费者。
 - 所有业务对象拒绝未知字段。goal/message保留原文、Unicode与CRLF；不做trim、NFC或换行替换。空白目标拒绝。
+- 非空文本使用显式Unicode White_Space集合：U+0009–000D、0020、0085、00A0、1680、2000–200A、2028、2029、202F、205F、3000；不能依赖Java/Python各自的`\s`。合法文字前后的空白保留；ID、错误代码和UTC字段禁止该集合中的字符。
 - **命令与HTTP body最大262144字节；事件最大65536字节**，按原始UTF-8 bytes计算，包含JSON空白及字段。不能用Java字符数替代字节数。
 - 时长以非负整数毫秒传输，原生小数毫秒向下取整；原始精度可留在引擎run。此整数profile不适用于另行读取的原生报告/指标artifact正文。
 
@@ -130,7 +131,9 @@ GitHub Webhook使用独立投递身份（可信安装/仓库/事件范围+X-GitH
 
 ## 8. 测试与交付边界
 
-`contracts/v1/cases.json`为两端共同的76个有效/无效样例，包括UTF-8字节上限、日期、错误类型、缺grant、格式合法但绑定不匹配、未知字段、业务完成/usage约束。examples目录的JSON与所有错误码均使用合成数据，无密钥。
+`contracts/v1/cases.json`为两端共同的93个有效/无效样例，包括UTF-8字节上限、Unicode空白、日期、错误类型、缺grant、格式合法但绑定不匹配、未知字段、业务完成/usage约束。examples目录的JSON与所有错误码均使用合成数据，无密钥。
+
+已知非阻断限制：1001–4300位的超长整数两端都拒绝，但Java归类为INVALID_JSON、Python归类为SCHEMA_INVALID。Task3接入HTTP前需统一数字token长度限制及400/422映射；本批不声称所有非法输入的错误分类完全一致。
 
 Python与Java独立解析/验证同一批输入，并各验证请求指纹、缺包失败及Schema加载。结果见 [M1契约批次验收](execution/M1_CONTRACT_ACCEPTANCE.md)。
 

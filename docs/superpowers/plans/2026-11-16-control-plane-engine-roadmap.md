@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-16-control-plane-engine-design.md`；文件映射：`docs/architecture/2026-11-16-migration-map.md`。
 
-状态：2026-11-16 M0已完成；M1 Task2契约冻结技术门禁通过，见 `docs/architecture/execution/M1_CONTRACT_ACCEPTANCE.md`。M1 Task3/4及后续未开始。M3–M7在前一批退出后展开详细实施计划。
+状态：2026-11-16 M0与M1 Task2契约冻结批次已完成，见 `docs/architecture/execution/M1_CONTRACT_ACCEPTANCE.md`。M1 Task3/4及后续未开始。M3–M7在前一批退出后展开详细实施计划。
 
 ## Global Constraints
 

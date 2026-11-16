@@ -189,11 +189,13 @@
                 "allOf": [
                   {
                     "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/text"
+                  },
+                  {
+                    "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonblank_text"
                   }
                 ],
                 "maxLength": 1024,
-                "minLength": 1,
-                "pattern": "\\S"
+                "minLength": 1
               }
             }
           },
@@ -234,11 +236,13 @@
               "allOf": [
                 {
                   "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/text"
+                },
+                {
+                  "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonblank_text"
                 }
               ],
               "maxLength": 128,
-              "minLength": 1,
-              "pattern": "\\S"
+              "minLength": 1
             },
             "usage_status": {
               "enum": [
@@ -431,18 +435,20 @@
               "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
               "maxLength": 64,
               "not": {
-                "pattern": "\\s"
+                "pattern": "[\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]"
               }
             },
             "message": {
               "allOf": [
                 {
                   "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/text"
+                },
+                {
+                  "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonblank_text"
                 }
               ],
               "maxLength": 1024,
-              "minLength": 1,
-              "pattern": "\\S"
+              "minLength": 1
             }
           },
           "required": [
@@ -506,11 +512,13 @@
               "allOf": [
                 {
                   "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/text"
+                },
+                {
+                  "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonblank_text"
                 }
               ],
               "maxLength": 1024,
-              "minLength": 1,
-              "pattern": "\\S"
+              "minLength": 1
             }
           },
           "required": [

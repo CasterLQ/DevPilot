@@ -23,11 +23,13 @@
           "allOf": [
             {
               "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/text"
+            },
+            {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonblank_text"
             }
           ],
           "maxLength": 16384,
-          "minLength": 1,
-          "pattern": "\\S"
+          "minLength": 1
         },
         "repository_ref": {
           "anyOf": [

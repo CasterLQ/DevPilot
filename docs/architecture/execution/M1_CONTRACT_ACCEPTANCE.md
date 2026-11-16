@@ -1,10 +1,10 @@
 # M1 契约冻结批次验收
 
-日期：2026-11-16。范围：M1 Task 2；状态：技术门禁通过，独立审查收口中。M0已经完成，本批不重复环境预检。
+日期：2026-11-16。范围：M1 Task 2；状态：完成，独立审查Important已修正并通过回归。M0已经完成，本批不重复环境预检。
 
 ## 交付
 
-- `contracts/v1/`：六份JSON Schema、23个静态合成JSON示例、76个共享有效/无效案例。
+- `contracts/v1/`：六份JSON Schema、23个静态合成JSON示例、93个共享有效/无效案例。
 - Python/Java校验库：UTF-8/整数JSONprofile、字节上限、格式与语义、可信绑定比较、HTTP请求指纹。
 - Java JAR包含同一组Schema，并测试默认classpath加载；Python缺失Schema包在接收消息前失败。
 - [通信契约](../communication-v1.md)：命令/事件、状态接收、去重保留、DLQ重放和HTTP202/409语义。
@@ -15,14 +15,14 @@
 
 | 检查 | 实际结果 | 证据 |
 |---|---|---|
-| Python完整契约工程 | 80 passed，0 skipped | `artifacts/m1-contract-python-final.log` |
-| Java完整契约工程 | 81 tests，0失败/错误/跳过；BUILD SUCCESS | `artifacts/m1-contract-java-final.log` |
-| 共同输入/错误语义 | 两端均通过同一76个cases，包含有效、无效及边界值 | `contracts/v1/cases.json`及Java/Python测试 |
+| Python完整契约工程 | 97 passed，0 skipped | `artifacts/m1-contract-python-final.log` |
+| Java完整契约工程 | 98 tests，0失败/错误/跳过；BUILD SUCCESS | `artifacts/m1-contract-java-final.log` |
+| 共同输入/错误语义 | 两端均通过同一93个cases，包含有效、无效及边界值 | `contracts/v1/cases.json`及Java/Python测试 |
 | 请求指纹 | 中文/Unicode转义/顺序/null规范化一致；emoji为相同原始UTF-8；CRLF内容保持区别 | 双端独立字节字面量与SHA256断言 |
 | Java JDBC类型 | LongNode绑定与消息IntNode按数学整数值一致，Boolean不冒充数字 | JDBC long反例先失败后通过 |
 | 格式/锁文件/本地链接 | 提交前实际检查 | 本轮记录及交付说明 |
 
-测试数字不同是因为Java额外覆盖JDBC数值节点；两端共享输入数量仍是76。此处不涉及P3的108次运行或72次检索评估，不能混用指标。
+测试数字不同是因为Java额外覆盖JDBC数值节点；两端共享输入数量仍是93。此处不涉及P3的108次运行或72次检索评估，不能混用指标。
 
 ## 关键失败反例
 
@@ -32,8 +32,11 @@
 4. Python的True==1会误匹配可信代次；增加精确类型检查，Boolean反例通过。
 5. Java IntNode与JDBC LongNode的equals不相同；真实typed binding反例修正为整数值比较，仍拒绝Boolean/浮点。
 6. 缺少Schema包不能静默初始化；以空目录反例固定启动失败。
+7. 独立审查发现Unicode空白判断不同；先加入17个共享反例/正例，Java出现11项失败，再以显式Unicode集合统一全部非空文本及标识符规则，双端全套通过。
 
 JSON Schema校验之外的检查均有双端约定；错误正文只保留稳定code，不转发底层输入片段。
+
+审查与非阻断限制见[M1契约审查记录](M1_CONTRACT_REVIEW.md)；可提交的测试计数和源文件hash见[验证证据](evidence/M1_CONTRACT_VERIFICATION.json)。超长非法整数的错误分类差异已记录，Task3接入HTTP前统一。
 
 ## 复现
 
