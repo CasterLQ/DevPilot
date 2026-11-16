@@ -1,0 +1,810 @@
+import asyncio
+import json
+import re
+from copy import deepcopy
+from hashlib import sha256
+from time import perf_counter
+
+from agno.tools import tool
+from agno.workflow import Loop, Parallel, Router, Step, StepInput, StepOutput, Steps, Workflow
+from agno.workflow.types import HumanReview, OnError
+from pydantic import BaseModel, Field
+
+from devpilot_engine.analysis.agents import role_agent
+from devpilot_engine.analysis.context.contracts import ProtectedContext
+from devpilot_engine.analysis.contracts import TaskResult, TaskScope
+from devpilot_engine.analysis.mcp_client import PROJECT_MCP_SERVER_ID, call_tool, project_mcp
+from devpilot_engine.analysis.mcp_server import WorkspaceFiles
+from devpilot_engine.analysis.memory.policies import reject_sensitive
+from devpilot_engine.analysis.models import make_model
+from devpilot_engine.analysis.planning import (
+    BranchResult,
+    Report,
+    ReviewDecision,
+    TaskPlan,
+    merge_evidence,
+    presentation_contract,
+    pure_memory_request,
+    requested_route,
+    validate_plan,
+)
+from devpilot_engine.analysis.review_guard import (
+    enforce_check,
+    validate_delivery_context,
+    verify_review,
+)
+from devpilot_engine.analysis.structured_output import validated_response
+
+
+class EvidenceSummary(BaseModel):
+    summary: str = Field(min_length=1, max_length=500)
+
+
+def validate_report(report: dict, sources: list[str]) -> dict:
+    parsed = Report.model_validate(report)
+    for issue in parsed.issues:
+        if not set(issue.evidence) <= set(sources):
+            raise ValueError("Reviewer rejected unknown source")
+    return parsed.model_dump()
+
+
+def validate_review_decision(
+    decision: ReviewDecision, sources: list[str], *, candidate=None, local_search_available=False
+):
+    """Validate source membership in both production generation and candidate review."""
+    validate_report(decision.report.model_dump(), sources)
+    if candidate is not None and decision.candidate_supported is None:
+        raise ValueError("Candidate support assessment is required")
+    if (
+        decision.verdict == "insufficient_evidence"
+        and local_search_available
+        and decision.missing_evidence
+        and decision.retrieval_queries
+    ):
+        raise ValueError("Actionable evidence gap requires a supplement decision")
+    if decision.verdict == "accept" and candidate is not None:
+        references = re.findall(r"\[(?:source|citation|evidence):([^\]]+)\]", candidate, re.I)
+        if any(reference.strip() not in sources for reference in references):
+            raise ValueError("Reviewer accepted an unknown candidate citation")
+    return decision
+
+
+def build_workflow(settings, *, dependencies):
+    db = dependencies.db
+    project_id = dependencies.project_id
+    project = dependencies.project
+    memory = dependencies.memory
+    history = dependencies.history
+    contexts = dependencies.contexts
+    sink = dependencies.sink
+    kb = dependencies.knowledge
+
+    def scope_of(state):
+        return TaskScope.model_validate(state["scope"])
+
+    def sources(data):
+        if isinstance(data, list):
+            return [
+                item.get("evidence_id", item.get("source", ""))
+                for item in data
+                if isinstance(item, dict) and (item.get("evidence_id") or item.get("source"))
+            ]
+        if isinstance(data, dict):
+            if "items" in data:
+                return sources(data["items"])
+            return (
+                [data["path"]]
+                if "path" in data
+                else [item["path"] for item in data.get("matches", [])]
+            )
+        return []
+
+    async def traced_tool(scope, stage, name, operation, *, mcp=False):
+        dependencies.guard.check()
+        start = perf_counter()
+        summary = {"tool": name}
+        if mcp:
+            summary.update(transport="mcp", server_id=PROJECT_MCP_SERVER_ID)
+        sink.emit(scope, stage, "tool_started", status="running", summary=summary)
+        try:
+            result = await operation()
+            if isinstance(result, dict) and "error" in result:
+                raise ValueError("Read-only tool unavailable")
+        except Exception:
+            sink.emit(
+                scope,
+                stage,
+                "tool_failed",
+                status="failed",
+                duration_ms=(perf_counter() - start) * 1000,
+                summary={**summary, "error": "Read-only tool failed"},
+            )
+            raise ValueError("Read-only tool failed") from None
+        sink.emit(
+            scope,
+            stage,
+            "tool_completed",
+            duration_ms=(perf_counter() - start) * 1000,
+            source_refs=sources(result),
+            summary=summary,
+        )
+        return result
+
+    async def execute(role: str, step_input: StepInput, run_context=None) -> StepOutput:
+        if role == "Planner":
+            message = step_input.get_input_as_string()
+            reject_sensitive(message)
+            scope = TaskScope(
+                tenant_id=dependencies.tenant_id,
+                user_id=dependencies.user_id,
+                project_id=project_id,
+                session_id=run_context.session_id,
+                task_id=run_context.run_id,
+            )
+            resolved = history.resolve_goal(scope, message)
+            if resolved.needs_clarification:
+                return StepOutput(
+                    content={
+                        "outcome": "needs_clarification",
+                        "task_completed": False,
+                        "route": requested_route(message),
+                        "task_id": scope.task_id,
+                        "project_id": project_id,
+                        "review_rounds": 0,
+                        "issues": [],
+                        "message": "当前项目没有可续接的历史任务，请指定分析目标。",
+                    },
+                    stop=True,
+                )
+            state = {
+                "goal": resolved.goal,
+                "trace": [],
+                "tools": [],
+                "scope": scope.model_dump(),
+                "continuation_of": resolved.continuation_of,
+            }
+            # Capture is explicit, only from this new user turn; never re-extract history.
+            if any(word in message for word in ("记住", "我负责", "报告使用", "项目使用")):
+                captured = await traced_tool(
+                    scope,
+                    "Memory",
+                    "capture_memory",
+                    lambda: memory.capture_explicit(scope, message),
+                )
+                if pure_memory_request(message, captured):
+                    return StepOutput(
+                        content={
+                            "outcome": "completed",
+                            "task_completed": True,
+                            "route": "memory_only",
+                            "task_id": scope.task_id,
+                            "project_id": project_id,
+                            "review_rounds": 0,
+                            "supplemental_rounds": 0,
+                            "trace": [],
+                            "tools": [],
+                            "memory_refs": [m.id for m in captured],
+                            "issues": [],
+                        },
+                        stop=True,
+                    )
+            recalled = await traced_tool(
+                scope, "Memory", "recall_memory", lambda: memory.recall(scope, state["goal"])
+            )
+            sink.emit(
+                scope,
+                "Memory",
+                "memory_selected",
+                source_refs=[item.id for item in recalled],
+                summary={"count": len(recalled)},
+            )
+            preferences = [item for item in recalled if item.kind == "user_preference"]
+            state["preferences"] = [{"key": x.key, "value": x.value} for x in preferences]
+            state["memory_refs"] = [x.id for x in recalled]
+            state["project_facts"] = [
+                {"key": x.key, "value": x.value} for x in recalled if x.kind == "project_fact"
+            ]
+            state["context_manifest"] = {}
+            state.update(
+                documents=[],
+                snapshot={"mode": "none", "commits": [], "issues": []},
+                file_evidence={},
+                review_rounds=0,
+                supplemental_rounds=0,
+            )
+        else:
+            state = deepcopy(step_input.previous_step_content)
+        documents = []
+        snapshot = {}
+        collected_evidence = None
+        if role == "Reviewer":
+            state["allowed_sources"] = [
+                d.get("evidence_id", d["source"]) for d in state["documents"]
+            ] + [i.get("source", f"mock:issue:{i['id']}") for i in state["snapshot"]["issues"]]
+            state["allowed_sources"] += [
+                c["source"] for c in state["snapshot"]["commits"] if "source" in c
+            ]
+            state["allowed_sources"] += state.get("memory_refs", [])
+
+        async def search_project_knowledge(query: str) -> str:
+            """Search real local project documents. Return exact text with source names."""
+            nonlocal documents
+            # Keep the original topic when a model shortens its query too far.
+            # This is task context, never an evaluator label or a source hint.
+            if state["goal"].casefold() not in query.casefold():
+                query = state["goal"] + "\n" + query
+            hits = await traced_tool(
+                scope_of(state),
+                role,
+                "search_project_knowledge",
+                lambda: asyncio.to_thread(kb.search, query),
+            )
+            combined = {(doc["source"], doc["content"]): doc for doc in documents}
+            combined.update({(doc["source"], doc["content"]): doc for doc in hits})
+            documents = list(combined.values())
+            bounded = []
+            for hit in hits:
+                entry = {
+                    **hit,
+                    "content": hit["content"][
+                        : settings.tool_result_token_budget // max(1, len(hits))
+                    ],
+                }
+                if entry["content"] != hit["content"]:
+                    entry["excerpt_only"] = True
+                bounded.append(entry)
+            return json.dumps(bounded, ensure_ascii=False)
+
+        def get_repository_snapshot() -> str:
+            """Read the explicitly mocked repository commits and issues snapshot."""
+            nonlocal snapshot
+            data = WorkspaceFiles(settings.workspace_root).read_project_file("repo.json")
+            if "error" in data:
+                raise ValueError("Repository snapshot unavailable")
+            snapshot = json.loads(data["content"])
+            return json.dumps(snapshot, ensure_ascii=False)
+
+        async def run(tools):
+            output_type = {
+                "Planner": TaskPlan,
+                "Research": EvidenceSummary,
+                "Developer": EvidenceSummary,
+                "Reviewer": ReviewDecision,
+            }[role]
+            current_scope = TaskScope.model_validate(state["scope"])
+            current_memories = [
+                item for item in memory.store.list(current_scope) if item.id in state["memory_refs"]
+            ]
+            refs = [d.get("evidence_id", d["source"]) for d in state.get("documents", [])]
+            if role == "Reviewer":
+                refs = state["allowed_sources"]
+            protected = ProtectedContext(
+                goal=state["goal"], constraints=["只读操作；不得编造来源"], evidence_refs=refs
+            )
+            extras = {
+                key: state[key]
+                for key in (
+                    "snapshot",
+                    "allowed_sources",
+                    "plan",
+                    "review_rounds",
+                    "missing_evidence",
+                )
+                if key in state and role == "Reviewer"
+            }
+            if role == "Planner":
+                extras["permitted_route"] = requested_route(state["goal"])
+            if role in {"Planner", "Research", "Reviewer"}:
+                extras["presentation_contract"] = presentation_contract(
+                    state.get("plan", {}).get("custom_template_request")
+                )
+            if role == "Reviewer":
+                extras["review_mode"] = "answer_generation"
+                extras["local_search_available"] = (
+                    state["supplemental_rounds"] < state["plan"]["max_evidence_rounds"]
+                )
+            bundle = await contexts.prepare(
+                current_scope,
+                role,
+                protected,
+                memories=current_memories,
+                history=history.load(current_scope) if state.get("continuation_of") else [],
+                evidence=state.get("documents", []) if role == "Reviewer" else [],
+                extras=extras,
+            )
+            sink.emit(
+                current_scope,
+                role,
+                "context_prepared",
+                estimated_tokens=bundle.estimated_tokens,
+                source_refs=bundle.manifest.source_refs,
+                summary={
+                    "manifest": bundle.manifest.model_dump(),
+                    "snapshot_ref": bundle.snapshot_ref,
+                },
+            )
+            model = make_model(settings, role)
+            model.context_validator = lambda: (
+                contexts.fingerprint(current_scope) == bundle.memory_fingerprint
+            )
+            compression_model = make_model(settings, "ToolCompression")
+            compression_model.context_validator = model.context_validator
+            agent = role_agent(settings, role, model, tools, output_type, compression_model)
+
+            async def invoke(payload):
+                started = perf_counter()
+                model_info = {
+                    "model_id": model.id,
+                    "provider": settings.model_provider,
+                    "measurement": "agent_run_including_tools",
+                }
+                sink.emit(
+                    current_scope, role, "model_started", status="running", summary=model_info
+                )
+                try:
+                    response = await asyncio.wait_for(
+                        agent.arun(json.dumps(payload, ensure_ascii=False)), timeout=120
+                    )
+                    if getattr(response.status, "value", response.status) == "ERROR":
+                        raise ValueError("Model execution failed") from None
+                except Exception:
+                    sink.emit(
+                        current_scope,
+                        role,
+                        "model_failed",
+                        status="failed",
+                        duration_ms=(perf_counter() - started) * 1000,
+                        summary=model_info,
+                    )
+                    raise
+                sink.emit(
+                    current_scope,
+                    role,
+                    "model_completed",
+                    duration_ms=(perf_counter() - started) * 1000,
+                    usage=response.metrics.to_dict() if response.metrics else {},
+                    summary=model_info,
+                )
+                state["context_manifest"][role] = {
+                    **bundle.manifest.model_dump(),
+                    "snapshot_ref": bundle.snapshot_ref,
+                    "provider_checks": getattr(model, "budget_checks", []),
+                    "provider_usage": response.metrics.to_dict() if response.metrics else {},
+                }
+                if role == "Reviewer":
+                    state["context_manifest"][f"ReviewerRound{state['review_rounds'] + 1}"] = (
+                        deepcopy(state["context_manifest"][role])
+                    )
+                if role == "Reviewer":
+                    state["preferences"] = bundle.payload["preferences"]
+                    state["memory_refs"] = bundle.manifest.memory_ids
+                return response
+
+            if role in {"Planner", "Reviewer"}:
+                verification_attempt = 0
+
+                async def validate_output(parsed):
+                    nonlocal verification_attempt
+                    if role == "Planner":
+                        validate_plan(parsed.model_dump(), state["goal"])
+                    else:
+                        validate_review_decision(
+                            parsed,
+                            state["allowed_sources"],
+                            local_search_available=extras["local_search_available"],
+                        )
+                        validate_delivery_context(parsed, bundle.payload)
+                        verification_attempt += 1
+                        delivered_memories = [
+                            item
+                            for item in current_memories
+                            if item.id in bundle.manifest.memory_ids
+                        ]
+                        check, manifest = await verify_review(
+                            settings,
+                            contexts,
+                            current_scope,
+                            bundle.payload,
+                            parsed,
+                            delivered_memories,
+                            sink=sink,
+                        )
+                        state["context_manifest"]["EvidenceVerifier"] = manifest
+                        state["context_manifest"][
+                            f"EvidenceVerifierRound{state['review_rounds'] + 1}Attempt{verification_attempt}"
+                        ] = deepcopy(manifest)
+                        enforce_check(check, parsed, goal=state["goal"])
+
+                return await validated_response(
+                    invoke, bundle.payload, output_type, validate=validate_output
+                )
+            response = await invoke(bundle.payload)
+            # Evidence already comes from the tool. Its optional model summary
+            # never determines facts or whether the collected branch succeeds.
+            output = (
+                collected_evidence
+                if role == "Developer"
+                else {"summary": f"Collected {len(documents)} knowledge documents."}
+            )
+            if isinstance(output, BaseModel):
+                output = output.model_dump()
+            if isinstance(output, str):
+                output = output.strip()
+                if output.startswith("```"):
+                    output = output.split("\n", 1)[1].rsplit("```", 1)[0]
+                output = json.loads(output)
+            for call in response.tools or []:
+                state["tools"].append(call.tool_name)
+                if call.tool_call_error:
+                    raise ValueError("Read-only tool execution failed")
+            return output_type.model_validate(output).model_dump()
+
+        if role == "Developer":
+            async with project_mcp(
+                settings.workspace_root,
+                repository=project.github_repository,
+                token=settings.github_token.get_secret_value() if project.github_repository else "",
+            ) as mcp:
+
+                async def collect_raw_evidence() -> str:
+                    """Collect the repository snapshot and independent MCP project summary together."""
+                    nonlocal collected_evidence
+                    nonlocal snapshot
+                    if project.github_repository:
+                        commits = await traced_tool(
+                            scope_of(state),
+                            role,
+                            "github_recent_commits",
+                            lambda: call_tool(mcp, "github_recent_commits", {"limit": 5}),
+                            mcp=True,
+                        )
+                        issues = await traced_tool(
+                            scope_of(state),
+                            role,
+                            "github_open_issues",
+                            lambda: call_tool(mcp, "github_open_issues", {"limit": 5}),
+                            mcp=True,
+                        )
+                        state["tools"].extend(["github_recent_commits", "github_open_issues"])
+                        if "error" in commits or "error" in issues:
+                            raise ValueError("GitHub evidence unavailable; no Mock fallback")
+                        snapshot = {
+                            "mode": "github",
+                            "repository": project.github_repository,
+                            "commits": commits["items"],
+                            "issues": issues["items"],
+                            "limited_sample": True,
+                        }
+                    else:
+                        await traced_tool(
+                            scope_of(state),
+                            role,
+                            "get_repository_snapshot",
+                            lambda: asyncio.to_thread(get_repository_snapshot),
+                        )
+                        state["tools"].append("get_repository_snapshot")
+                    summary = await traced_tool(
+                        scope_of(state),
+                        role,
+                        "get_project_summary",
+                        lambda: call_tool(mcp, "get_project_summary", {}),
+                        mcp=True,
+                    )
+                    if "error" in summary:
+                        raise ValueError("MCP project summary unavailable")
+                    state["tools"].append("get_project_summary")
+                    state["project_summary"] = summary
+                    search = await traced_tool(
+                        scope_of(state),
+                        role,
+                        "search_project_files",
+                        lambda: call_tool(mcp, "search_project_files", {"keyword": "retry"}),
+                        mcp=True,
+                    )
+                    files = summary.get("files", [])
+                    file_data = (
+                        await traced_tool(
+                            scope_of(state),
+                            role,
+                            "read_project_file",
+                            lambda: call_tool(mcp, "read_project_file", {"path": files[0]}),
+                            mcp=True,
+                        )
+                        if files
+                        else {"content": "", "no_files": True}
+                    )
+                    if "error" in search or "error" in file_data:
+                        raise ValueError("Workspace evidence unavailable")
+                    state["tools"].append("search_project_files")
+                    if files:
+                        state["tools"].append("read_project_file")
+                    state["file_evidence"] = {"search": search, "read": file_data}
+                    collected_evidence = {
+                        "summary": "仓库快照和 MCP 项目摘要已读取。",
+                        "repository": snapshot,
+                        "project": summary,
+                    }
+                    return json.dumps(collected_evidence, ensure_ascii=False)
+
+                @tool(stop_after_tool_call=True)
+                async def collect_project_evidence() -> str:
+                    """Collect read-only repository and local file evidence."""
+                    return await traced_tool(
+                        scope_of(state), role, "collect_project_evidence", collect_raw_evidence
+                    )
+
+                output = await run([collect_project_evidence])
+            if not snapshot or "get_project_summary" not in state["tools"]:
+                raise ValueError("Developer did not collect required evidence")
+            state["snapshot"] = snapshot
+        elif role == "Research":
+            output = await run([search_project_knowledge])
+            if "search_project_knowledge" not in state["tools"]:
+                raise ValueError("Research did not query knowledge")
+            state["documents"] = documents
+        else:
+            output = await run([])
+        state["trace"] = [*state["trace"], role]
+        if role == "Planner":
+            plan = validate_plan(output, state["goal"])
+            state["plan"] = plan.model_dump()
+            state["route"] = plan.route
+            sink.emit(scope_of(state), role, "plan_selected", summary={"plan": plan.model_dump()})
+        elif role in {"Research", "Developer"}:
+            branch = BranchResult(
+                scope=state["scope"],
+                documents=documents if role == "Research" else [],
+                repository=snapshot if role == "Developer" else {},
+                tool_events=state["tools"],
+                context_manifest={role: state["context_manifest"][role]},
+                details={"file_evidence": state["file_evidence"]} if role == "Developer" else {},
+            )
+            return StepOutput(content=branch.model_dump())
+        elif role == "Reviewer":
+            decision = validate_review_decision(
+                ReviewDecision.model_validate(output), state["allowed_sources"]
+            )
+            # Invalid citations are execution failures, not a reason to retry retrieval.
+            validate_report(decision.report.model_dump(), state["allowed_sources"])
+            state["review_rounds"] += 1
+            if decision.verdict == "accept" and (
+                not decision.report.issues or not state["allowed_sources"]
+            ):
+                decision.verdict = "insufficient_evidence"
+                decision.missing_evidence = ["No supported answer was produced"]
+            sink.emit(
+                scope_of(state),
+                role,
+                "review_decision",
+                source_refs=state["allowed_sources"],
+                summary={
+                    "verdict": decision.verdict,
+                    "review_round": state["review_rounds"],
+                    "missing_evidence": decision.missing_evidence,
+                },
+            )
+            state["decision"] = decision.model_dump()
+            state["missing_evidence"] = decision.missing_evidence
+        state[role.lower()] = output
+        return StepOutput(content=state)
+
+    async def planner(step_input: StepInput, run_context):
+        return await execute("Planner", step_input, run_context)
+
+    async def researcher(step_input: StepInput):
+        return await execute("Research", step_input)
+
+    async def developer(step_input: StepInput):
+        return await execute("Developer", step_input)
+
+    async def reviewer(step_input: StepInput):
+        # Loop reuses step-name keys. Agno's default last-dict-key selection may
+        # point to the previous Reviewer after Supplement updates an existing key.
+        step_input = deepcopy(step_input)
+        step_input.previous_step_content = step_input.get_step_output("Supplement").content
+        return await execute("Reviewer", step_input)
+
+    def strict_step(name, executor):
+        return Step(
+            name=name,
+            executor=executor,
+            max_retries=0,
+            human_review=HumanReview(on_error=OnError.fail),
+        )
+
+    def assert_success(output):
+        if not output or not output.success:
+            raise ValueError("Evidence branch failed; workflow stopped")
+        for child in output.steps or []:
+            assert_success(child)
+
+    async def combine(step_input: StepInput):
+        planned = step_input.get_step_output("Planner")
+        state = deepcopy(planned.content)
+        if state["route"] == "repo_analysis":
+            group = step_input.get_step_output("EvidenceParallel")
+            assert_success(group)
+            branches = [BranchResult.model_validate(child.content) for child in group.steps]
+        else:
+            research = step_input.get_step_output("Research")
+            assert_success(research)
+            branches = [BranchResult.model_validate(research.content)]
+        bundle = merge_evidence(branches)
+        if bundle.scope != TaskScope.model_validate(state["scope"]):
+            raise ValueError("Evidence scope differs from planned task")
+        state["documents"] = bundle.documents
+        sink.emit(
+            scope_of(state),
+            "Merge",
+            "evidence_merged",
+            source_refs=sources(bundle.documents) + sources(bundle.repository),
+            summary={"branches": len(branches), "documents": len(bundle.documents)},
+        )
+        if bundle.repository:
+            state["snapshot"] = bundle.repository
+        state["tools"].extend(bundle.tool_events)
+        state["context_manifest"].update(bundle.context_manifest)
+        state.update(bundle.details)
+        state["trace"] += ["Research"] + (
+            ["Developer"] if state["route"] == "repo_analysis" else []
+        )
+        return StepOutput(content=state)
+
+    knowledge_path = Steps(
+        name="KnowledgePath",
+        steps=[strict_step("Research", researcher), strict_step("MergeKnowledge", combine)],
+    )
+    repository_path = Steps(
+        name="RepositoryPath",
+        steps=[
+            Parallel(
+                strict_step("Research", researcher),
+                strict_step("Developer", developer),
+                name="EvidenceParallel",
+            ),
+            strict_step("MergeRepository", combine),
+        ],
+    )
+
+    def choose(step_input: StepInput):
+        route = step_input.previous_step_content["route"]
+        return [knowledge_path if route == "knowledge_only" else repository_path]
+
+    async def routed_state(step_input: StepInput):
+        result = step_input.get_step_output("TaskRouter")
+        assert_success(result)
+        # Native containers expose their deepest final child as previous_step_content.
+        state = deepcopy(step_input.previous_step_content)
+        if not isinstance(state, dict) or "plan" not in state or "scope" not in state:
+            raise ValueError("Route produced no task evidence")
+        return StepOutput(content=state)
+
+    async def supplement(step_input: StepInput):
+        state = deepcopy(step_input.previous_step_content)
+        if state["review_rounds"] == 0:
+            return StepOutput(content=state)
+        decision = ReviewDecision.model_validate(state["decision"])
+        if (
+            decision.verdict != "needs_evidence"
+            or state["supplemental_rounds"] >= state["plan"]["max_evidence_rounds"]
+        ):
+            raise ValueError("Supplement exceeds approved plan")
+        additions = []
+        for query in decision.retrieval_queries:
+            hits = await traced_tool(
+                scope_of(state),
+                "SupplementalResearch",
+                "search_project_knowledge",
+                lambda: asyncio.to_thread(kb.search, query),
+            )
+            additions.extend(hits)
+            state["tools"].append("search_project_knowledge")
+        bundle = merge_evidence(
+            [
+                BranchResult(scope=state["scope"], documents=state["documents"]),
+                BranchResult(scope=state["scope"], documents=additions),
+            ]
+        )
+        state["documents"] = bundle.documents
+        state["supplemental_rounds"] += 1
+        state["trace"].append("SupplementalResearch")
+        return StepOutput(content=state)
+
+    def review_finished(outputs):
+        state = outputs[-1].content
+        return (
+            state["decision"]["verdict"] != "needs_evidence"
+            or state["review_rounds"] >= 1 + state["plan"]["max_evidence_rounds"]
+        )
+
+    async def finalize(step_input: StepInput):
+        state = deepcopy(step_input.previous_step_content)
+        decision = ReviewDecision.model_validate(state["decision"])
+        completed = decision.verdict == "accept"
+        report = validate_report(decision.report.model_dump(), state["allowed_sources"])
+        report.update(
+            outcome="completed" if completed else "insufficient_evidence",
+            task_completed=completed,
+            route=state["route"],
+            plan=state["plan"],
+            review_rounds=state["review_rounds"],
+            supplemental_rounds=state["supplemental_rounds"],
+            missing_evidence=decision.missing_evidence,
+            missing_custom_template=decision.missing_custom_template,
+            presentation_contract=presentation_contract(
+                state["plan"].get("custom_template_request")
+            ),
+            mode=settings.model_provider,
+            repository_mode=state["snapshot"].get("mode", "none"),
+            repository=state["snapshot"].get("repository"),
+            file_evidence=state["file_evidence"],
+            trace=state["trace"],
+            tools=state["tools"],
+            documents=state["documents"],
+            evidence_catalog={
+                d.get("evidence_id", d["source"]): {
+                    k: d[k] for k in ("source", "project_id", "content_hash") if k in d
+                }
+                for d in state["documents"]
+            },
+            commits=state["snapshot"]["commits"],
+            task_id=state["scope"]["task_id"],
+            project_id=project_id,
+            memory_refs=state["memory_refs"],
+            continuation_of=state["continuation_of"],
+            applied_preferences=state["preferences"],
+            context_manifest=state["context_manifest"],
+        )
+        if not completed:
+            report["limitations"].append("证据不足，未完成业务目标；不会将框架正常返回视为完成。")
+        if not state["documents"]:
+            report["limitations"].append(
+                "未检索到相关项目文档；本轮未取得可用的仓库证据。"
+                if not state["snapshot"].get("issues") and not state["snapshot"].get("commits")
+                else "未检索到相关项目文档，结论仅依据当前仓库工具证据。"
+            )
+        if project.github_repository and state["route"] == "repo_analysis":
+            report["limitations"].append(
+                "仅分析最近最多5条提交及首批最多5条开放记录中的Issue（已过滤PR），不代表完整仓库评估；尚未读取远端代码验证。"
+            )
+        if any(
+            p["key"] == "output_format" and "markdown" in p["value"].lower()
+            for p in state["preferences"]
+        ):
+            report["markdown"] = "\n\n".join(
+                f"## {i['title']}\n\n{i['recommendation']}\n\n依据：{', '.join(i['evidence'])}"
+                for i in report["issues"]
+            )
+        history.save(
+            TaskScope.model_validate(state["scope"]),
+            state["goal"],
+            report,
+            state["scope"]["task_id"],
+            outcome=report["outcome"],
+        )
+        return StepOutput(content=TaskResult.model_validate(report).model_dump())
+
+    workflow = Workflow(
+        id="devpilot-analysis",
+        name="DevPilot Analysis",
+        db=db,
+        steps=[
+            strict_step("Planner", planner),
+            Router(name="TaskRouter", selector=choose, choices=[knowledge_path, repository_path]),
+            strict_step("RouteBoundary", routed_state),
+            Loop(
+                name="EvidenceReview",
+                steps=[strict_step("Supplement", supplement), strict_step("Reviewer", reviewer)],
+                max_iterations=2,
+                forward_iteration_output=True,
+                end_condition=review_finished,
+            ),
+            strict_step("Finalize", finalize),
+        ],
+        telemetry=False,
+    )
+    return workflow
+
+
+def scoped_session(user_id: str, session_id: str) -> str:
+    return sha256(json.dumps([user_id, session_id]).encode()).hexdigest()

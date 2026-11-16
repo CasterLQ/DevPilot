@@ -36,3 +36,4 @@ deploy/backups/
 INTERVIEW_NOTES.md
 devpilot-control-plane/target/
 deploy/m1/runtime/
+deploy/m3/model-cache/

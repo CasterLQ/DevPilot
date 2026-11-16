@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -116,6 +117,72 @@ def execute(repository, fault=None):
         return True
     if fault == "after_start":
         os._exit(72)
+    if os.getenv("DEVPILOT_EXECUTOR_MODE") == "agno":
+        stopped = threading.Event()
+
+        def heartbeat():
+            while not stopped.wait(3):
+                try:
+                    if not repository.heartbeat(lease):
+                        return
+                    from datetime import datetime, timedelta, timezone
+
+                    repository.emit(
+                        lease,
+                        "heartbeat",
+                        {
+                            "lease_expires_at": (
+                                datetime.now(timezone.utc)
+                                + timedelta(seconds=repository.lease_seconds)
+                            )
+                            .isoformat(timespec="microseconds")
+                            .replace("+00:00", "Z")
+                        },
+                    )
+                except Exception:
+                    return
+
+        monitor = threading.Thread(target=heartbeat, daemon=True)
+        monitor.start()
+        try:
+            from devpilot_engine.runtime.analysis import AnalysisRuntime
+
+            report = AnalysisRuntime.execute(command, lease, (repository, authorize))
+            if fault == "after_native":
+                os._exit(76)
+            authorize(command)
+            repository.finish(lease, report["outcome"], report_data=report)
+        except ValueError as error:
+            repository.finish(
+                lease,
+                "cancelled" if str(error) == "UNAUTHORIZED_EXECUTION" else "execution_error",
+                error_code="ANALYSIS_VALIDATION_FAILED",
+            )
+        except Exception as error:
+            import traceback
+
+            from devpilot_engine.analysis.redaction import redact
+
+            detail = redact(
+                traceback.format_exc(),
+                tuple(
+                    os.getenv(key, "")
+                    for key in (
+                        "MODEL_API_KEY",
+                        "GITHUB_READ_TOKEN",
+                        "DEVPILOT_CONTROL_TOKEN",
+                        "DEVPILOT_DB_PASSWORD",
+                    )
+                ),
+            )
+            print(
+                json.dumps({"analysis_error": type(error).__name__, "detail": detail}), flush=True
+            )
+            repository.finish(lease, "execution_error", error_code="ANALYSIS_RUNTIME_ERROR")
+        finally:
+            stopped.set()
+            monitor.join(timeout=4)
+        return True
     goal = command["payload"]["goal"]
     if "[stub:block]" in goal:
         for _ in range(30):
@@ -191,11 +258,12 @@ def main():
     )
     parser.add_argument("--once", action="store_true")
     parser.add_argument(
-        "--fault", choices=["after_ack", "after_start", "after_finish", "after_confirm"]
+        "--fault",
+        choices=["after_ack", "after_start", "after_finish", "after_confirm", "after_native"],
     )
     args = parser.parse_args()
-    if os.getenv("DEVPILOT_EXECUTOR_MODE") != "stub":
-        raise RuntimeError("M2 worker requires explicit stub mode")
+    if os.getenv("DEVPILOT_EXECUTOR_MODE") not in {"stub", "agno"}:
+        raise RuntimeError("Explicit stub or agno mode is required")
     migrate()
     repository = ExecutionRepository()
     while True:
@@ -207,6 +275,10 @@ def main():
                 execute(repository, args.fault)
             if args.role in ("all", "reap"):
                 repository.reap()
+                if os.getenv("DEVPILOT_EXECUTOR_MODE") == "agno":
+                    from devpilot_engine.storage.analysis import reconcile_native
+
+                    reconcile_native()
             if args.role in ("all", "publish"):
                 for _ in range(20):
                     if not publish(args.fault):

@@ -60,11 +60,14 @@ services:
       retries: 12
       start_period: 40s
   agent-engine:
-    image: devpilot-agent-engine:m2
+    image: devpilot-agent-engine:m3
     build:
       context: ..
       dockerfile: deploy/docker/agent-engine.Dockerfile
     env_file: ./m1/runtime/engine.env
+    volumes:
+      - m3_resources:/var/lib/devpilot:ro
+      - ./m3/model-cache:/models:ro
     ports: ["127.0.0.1:38081:8000"]
     mem_limit: 256m
     depends_on:
@@ -77,10 +80,41 @@ services:
       timeout: 6s
       retries: 10
   agent-worker:
-    image: devpilot-agent-engine:m2
+    image: devpilot-agent-engine:m3
     env_file: ./m1/runtime/engine.env
-    entrypoint: [python, -m, devpilot_engine.worker]
-    mem_limit: 256m
+    entrypoint: [python, -m, devpilot_engine.worker, --role, execute]
+    volumes:
+      - m3_resources:/var/lib/devpilot:ro
+      - ./m3/model-cache:/models:ro
+    mem_limit: 2560m
+    cpus: 2
+    depends_on:
+      agent-engine: {condition: service_healthy}
+      control-plane: {condition: service_healthy}
+    restart: unless-stopped
+  agent-consumer:
+    image: devpilot-agent-engine:m3
+    env_file: ./m1/runtime/engine.env
+    entrypoint: [python, -m, devpilot_engine.worker, --role, consume]
+    mem_limit: 128m
+    depends_on:
+      agent-engine: {condition: service_healthy}
+      control-plane: {condition: service_healthy}
+    restart: unless-stopped
+  agent-publisher:
+    image: devpilot-agent-engine:m3
+    env_file: ./m1/runtime/engine.env
+    entrypoint: [python, -m, devpilot_engine.worker, --role, publish]
+    mem_limit: 128m
+    depends_on:
+      agent-engine: {condition: service_healthy}
+      control-plane: {condition: service_healthy}
+    restart: unless-stopped
+  agent-reaper:
+    image: devpilot-agent-engine:m3
+    env_file: ./m1/runtime/engine.env
+    entrypoint: [python, -m, devpilot_engine.worker, --role, reap]
+    mem_limit: 384m
     depends_on:
       agent-engine: {condition: service_healthy}
       control-plane: {condition: service_healthy}
@@ -89,3 +123,4 @@ volumes:
   m1_mysql:
   m1_redis:
   m1_rabbitmq:
+  m3_resources:

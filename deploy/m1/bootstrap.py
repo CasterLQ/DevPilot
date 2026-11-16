@@ -193,7 +193,11 @@ def main():
         "DEVPILOT_RABBIT_PASSWORD": values["rabbit_engine"],
         "DEVPILOT_CONTROL_URL": "http://control-plane:8080",
         "DEVPILOT_CONTROL_TOKEN": values["engine_control_token"],
-        "DEVPILOT_EXECUTOR_MODE": "stub",
+        "DEVPILOT_EXECUTOR_MODE": "agno",
+        "MODEL_PROVIDER": "mock",
+        "DEVPILOT_DATA_ROOT": "/var/lib/devpilot",
+        "FASTEMBED_CACHE_PATH": "/models",
+        "OMP_NUM_THREADS": "1",
         "DEVPILOT_INTERNAL_TOKEN_SHA256": hashlib.sha256(
             values["internal_token"].encode()
         ).hexdigest(),

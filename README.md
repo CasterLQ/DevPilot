@@ -1,3 +1,5 @@
+> 2026-11-16 新架构开发分支已推进至 M3，Java 控制面与 Python Agno 执行面、MySQL、RabbitMQ、持久 SSE 已接通并部署验证。一次真实模型只读任务成功，5 次请求，上限 8 次；本次逐请求 Token 用量不可用。见 [M3 验收](docs/architecture/execution/M3_ACCEPTANCE.md) 和 [新架构运行](deploy/m3/README.md)。资源产品适配接续 M4，治理 writer 尚待迁移。下文及旧 `backend/` 保留历史版本能力，P3 冻结语义验收仍未通过。
+
 > 2026-11-06后端当前进度为P4.3 Memory、Knowledge、受信任MCP只读管理三个资源子批次已交付。MCP相关83项回归及静态检查通过，前端独立对话接续资源浏览器验收。当前接口见 [MCP契约](docs/P43_MCP_API_CONTRACT.md)，证据见 [MCP记录](backend/docs/P43_MCP_EXECUTION.md)，下一后端计划可进入P4.4单机Compose准备。P3冻结质量状态为未通过，下文保留历史记录。
 
 > 2026-11-06后端当前进度为P4.3 Memory及Knowledge子批次完成，下一子批次为受信任MCP只读管理。Knowledge相关回归88项通过，恢复后4项定向复验及静态检查通过。前端由独立对话接续资源浏览器验收，P3冻结质量状态为未通过。当前结果见 [Knowledge记录](backend/docs/P43_KNOWLEDGE_EXECUTION.md) 和 [接口契约](docs/P43_KNOWLEDGE_API_CONTRACT.md)。下文保留各阶段历史进度。

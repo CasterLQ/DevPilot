@@ -33,9 +33,23 @@ public class TaskProjectionService {
         // Backfill outside the projection transaction. Missing source history remains visible as a gap.
         if (highest>count || event.path("sequence").asLong()>highest+1) {
             try {
-                JsonNode history=engine.events(event);
-                if (history.isArray()) for (JsonNode previous:history) {
-                    if (previous.path("sequence").asLong()<event.path("sequence").asLong()) applyOne(contracts.validate("execution-event",json.writeValueAsBytes(previous),json.valueToTree(current.getFirst())));
+                long first=db.queryForObject("SELECT COALESCE(MIN(sequence),0) FROM execution_event WHERE execution_id=?",Long.class,execution);
+                long after=first==1?db.queryForObject("""
+                    SELECT MIN(e.sequence) FROM execution_event e LEFT JOIN execution_event n
+                    ON n.execution_id=e.execution_id AND n.sequence=e.sequence+1
+                    WHERE e.execution_id=? AND n.sequence IS NULL
+                    """,Long.class,execution):0;
+                for (int page=0;page<4;page++) {
+                    JsonNode history=engine.events(event,after);
+                    if (!history.isArray() || history.isEmpty()) break;
+                    long next=after;
+                    for (JsonNode previous:history) {
+                        if (previous.path("sequence").asLong()<event.path("sequence").asLong()) applyOne(contracts.validate("execution-event",json.writeValueAsBytes(previous),json.valueToTree(current.getFirst())));
+                        next=Math.max(next,previous.path("sequence").asLong());
+                    }
+                    if (next<=after) break;
+                    after=next;
+                    if (history.size()<100) break;
                 }
             } catch (ApiException e) { if (e.status()!=503) throw e; }
         }

@@ -40,11 +40,19 @@ def migrate():
         if cursor.fetchone()["acquired"] != 1:
             raise RuntimeError("Migration lock unavailable")
         try:
-            for statement in (
-                (Path(__file__).parent / "migrations/0002_execution.sql").read_text().split(";")
-            ):
-                if statement.strip():
-                    cursor.execute(statement)
+            cursor.execute(
+                "CREATE TABLE IF NOT EXISTS engine_schema_version(version INT PRIMARY KEY)"
+            )
+            for path in sorted((Path(__file__).parent / "migrations").glob("*.sql")):
+                version = int(path.name[:4])
+                cursor.execute(
+                    "SELECT version FROM engine_schema_version WHERE version=%s", (version,)
+                )
+                if cursor.fetchone():
+                    continue
+                for statement in path.read_text().split(";"):
+                    if statement.strip():
+                        cursor.execute(statement)
             connection.commit()
         finally:
             cursor.execute("SELECT RELEASE_LOCK('devpilot_engine_schema')")
@@ -190,7 +198,7 @@ class ExecutionRepository:
             connection.commit()
             return cursor.rowcount == 1
 
-    def finish(self, lease, outcome, error_code="STUB_EXECUTION_ERROR"):
+    def finish(self, lease, outcome, error_code="EXECUTION_ERROR", *, report_data=None):
         with database() as connection, connection.cursor() as cursor:
             cursor.execute(
                 """SELECT * FROM execution_job WHERE execution_id=%s AND state='RUNNING' AND worker_id=%s
@@ -213,6 +221,9 @@ class ExecutionRepository:
                         "message": "Controlled stub execution failed",
                     },
                 )
+                cursor.execute(
+                    "DELETE FROM m3_memory_stage WHERE execution_id=%s", (row["execution_id"],)
+                )
             elif outcome == "cancelled":
                 state = "CANCELLED"
                 self._event(
@@ -221,16 +232,33 @@ class ExecutionRepository:
                     "cancelled",
                     {"reason": "authorization_revoked", "task_completed": False},
                 )
+                cursor.execute(
+                    "DELETE FROM m3_memory_stage WHERE execution_id=%s", (row["execution_id"],)
+                )
             else:
                 state = "SUCCEEDED"
                 report = encode(
-                    {
+                    report_data
+                    if report_data is not None
+                    else {
                         "executor_mode": "stub",
                         "execution_id": row["execution_id"],
                         "outcome": outcome,
                         "summary": "Controlled M2 fixture result",
                     }
                 )
+                if len(report) > 16777216:
+                    raise ValueError("REPORT_TOO_LARGE")
+                if report_data is not None:
+                    from devpilot_engine.storage.analysis import promote_memory
+
+                    promote_memory(cursor, row["execution_id"])
+                    cursor.execute(
+                        "UPDATE m3_native_binding SET application_committed=true WHERE execution_id=%s AND verified=true",
+                        (row["execution_id"],),
+                    )
+                    if cursor.rowcount != 1:
+                        raise ValueError("NATIVE_RUN_NOT_VERIFIED")
                 artifact_id = "artifact-" + str(uuid.uuid4())
                 digest = hashlib.sha256(report).hexdigest()
                 cursor.execute(
@@ -261,6 +289,29 @@ class ExecutionRepository:
             connection.commit()
             return True
 
+    def check_lease(self, lease):
+        with database() as connection, connection.cursor() as cursor:
+            cursor.execute(
+                """SELECT execution_id FROM execution_job WHERE execution_id=%s AND worker_id=%s
+                AND lease_epoch=%s AND state='RUNNING' AND lease_until>CURRENT_TIMESTAMP(6)""",
+                (lease["execution_id"], lease["worker_id"], lease["lease_epoch"]),
+            )
+            if cursor.fetchone() is None:
+                raise ValueError("STALE_EXECUTION_LEASE")
+
+    def emit(self, lease, event_type, payload):
+        with database() as connection, connection.cursor() as cursor:
+            cursor.execute(
+                """SELECT * FROM execution_job WHERE execution_id=%s AND worker_id=%s
+                AND lease_epoch=%s AND state='RUNNING' AND lease_until>CURRENT_TIMESTAMP(6) FOR UPDATE""",
+                (lease["execution_id"], lease["worker_id"], lease["lease_epoch"]),
+            )
+            row = cursor.fetchone()
+            if row is None:
+                raise ValueError("STALE_EXECUTION_LEASE")
+            self._event(cursor, row, event_type, payload)
+            connection.commit()
+
     def reap(self):
         with database() as connection, connection.cursor() as cursor:
             cursor.execute(
@@ -280,6 +331,9 @@ class ExecutionRepository:
                         "message": "Running worker lease expired",
                         "task_completed": False,
                     },
+                )
+                cursor.execute(
+                    "DELETE FROM m3_memory_stage WHERE execution_id=%s", (row["execution_id"],)
                 )
             connection.commit()
 

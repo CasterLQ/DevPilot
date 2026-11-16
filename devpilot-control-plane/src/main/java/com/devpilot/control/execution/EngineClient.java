@@ -20,7 +20,7 @@ public class EngineClient {
         token=environment.getProperty("DEVPILOT_ENGINE_TOKEN","");
     }
     private byte[] read(String path,JsonNode event,int limit) {
-        String query="?tenant_id="+event.path("tenant_id").asString()+"&project_id="+event.path("project_id").asString()
+        String query=(path.contains("?")?"&":"?")+"tenant_id="+event.path("tenant_id").asString()+"&project_id="+event.path("project_id").asString()
             +"&task_id="+event.path("task_id").asString()+"&execution_id="+event.path("execution_id").asString()+"&generation="+event.path("generation").asLong();
         try {
             var connection=(HttpURLConnection)URI.create(base+path+query).toURL().openConnection();
@@ -46,7 +46,7 @@ public class EngineClient {
             return bytes;
         } catch (java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
     }
-    public JsonNode events(JsonNode event) {
-        return json.readTree(read("/internal/v1/executions/"+event.path("execution_id").asString()+"/events",event,8388608));
+    public JsonNode events(JsonNode event,long after) {
+        return json.readTree(read("/internal/v1/executions/"+event.path("execution_id").asString()+"/events?after_sequence="+after+"&limit=100",event,8388608));
     }
 }
