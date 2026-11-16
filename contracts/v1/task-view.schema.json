@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.devpilot.invalid/v1/task-view.schema.json",
+  "type": "object",
+  "properties": {
+    "task_id": {
+      "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+    },
+    "execution_id": {
+      "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+    },
+    "attempt_no": {
+      "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+    },
+    "generation": {
+      "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+    },
+    "project_id": {
+      "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+    },
+    "session_id": {
+      "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+    },
+    "lifecycle": {
+      "enum": [
+        "QUEUED",
+        "DISPATCHED",
+        "RUNNING",
+        "CANCEL_REQUESTED",
+        "SUCCEEDED",
+        "FAILED",
+        "CANCELLED"
+      ]
+    },
+    "outcome": {
+      "enum": [
+        null,
+        "completed",
+        "insufficient_evidence",
+        "needs_clarification",
+        "execution_error"
+      ]
+    },
+    "task_completed": {
+      "type": "boolean"
+    },
+    "event_coverage": {
+      "enum": [
+        "complete",
+        "gap"
+      ]
+    },
+    "report_ref": {
+      "anyOf": [
+        {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/artifact"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "task_id",
+    "execution_id",
+    "attempt_no",
+    "generation",
+    "project_id",
+    "session_id",
+    "lifecycle",
+    "outcome",
+    "task_completed",
+    "event_coverage",
+    "report_ref"
+  ],
+  "additionalProperties": false
+}

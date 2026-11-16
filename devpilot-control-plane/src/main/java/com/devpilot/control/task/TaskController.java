@@ -21,4 +21,8 @@ public class TaskController {
     }
     @GetMapping(value="/{taskId}",produces=MediaType.APPLICATION_JSON_VALUE)
     String get(@AuthenticationPrincipal Actor actor,@PathVariable String taskId) { return tasks.get(actor,taskId); }
+    @PostMapping(value="/{taskId}/cancel",produces=MediaType.APPLICATION_JSON_VALUE)
+    String cancel(@AuthenticationPrincipal Actor actor,@PathVariable String taskId) { return tasks.cancel(actor,taskId); }
+    @GetMapping(value="/{taskId}/report",produces=MediaType.APPLICATION_JSON_VALUE)
+    byte[] report(@AuthenticationPrincipal Actor actor,@PathVariable String taskId) { return tasks.report(actor,taskId); }
 }

@@ -2,6 +2,10 @@ package com.devpilot.control.security;
 
 import java.io.IOException;
 import java.util.List;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import org.springframework.core.env.Environment;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import org.springframework.context.annotation.Bean;
@@ -19,10 +23,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class SecurityConfiguration {
     @Bean HttpSessionSecurityContextRepository contextRepository() { return new HttpSessionSecurityContextRepository(); }
     @Bean SecurityFilterChain security(HttpSecurity http, CredentialService credentials,
-                                      HttpSessionSecurityContextRepository repository) throws Exception {
+                                      HttpSessionSecurityContextRepository repository,Environment environment) throws Exception {
         http.securityContext(context -> context.securityContextRepository(repository));
         http.csrf(csrf -> csrf.ignoringRequestMatchers(request -> request.getHeader("Authorization")!=null));
         http.authorizeHttpRequests(auth -> auth.requestMatchers("/actuator/health/**","/api/v1/auth/csrf").permitAll()
+            .requestMatchers("/internal/v1/**").hasRole("ENGINE")
             .anyRequest().authenticated());
         http.exceptionHandling(errors -> errors.authenticationEntryPoint((req,res,e)->error(res,401,"UNAUTHENTICATED"))
             .accessDeniedHandler((req,res,e)->error(res,403,"FORBIDDEN")));
@@ -31,7 +36,15 @@ public class SecurityConfiguration {
                     throws ServletException, IOException {
                 try {
                     String header=req.getHeader("Authorization");
-                    if (header!=null) {
+                    if (req.getRequestURI().startsWith("/internal/v1/")) {
+                        String expected=environment.getProperty("DEVPILOT_ENGINE_SERVICE_TOKEN_SHA256","");
+                        String token=header!=null && header.startsWith("Bearer ")?header.substring(7):"";
+                        if (expected.length()!=64 || !MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII),
+                                CredentialService.hash(token).getBytes(StandardCharsets.US_ASCII))) throw new ApiException(401,"UNAUTHENTICATED");
+                        var context=SecurityContextHolder.createEmptyContext();
+                        context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated("agent-engine",null,List.of(new SimpleGrantedAuthority("ROLE_ENGINE"))));
+                        SecurityContextHolder.setContext(context);
+                    } else if (header!=null) {
                         if (!header.startsWith("Bearer ")) throw new ApiException(401,"UNAUTHENTICATED");
                         Actor actor=credentials.authenticate(header.substring(7));
                         var context=SecurityContextHolder.createEmptyContext();

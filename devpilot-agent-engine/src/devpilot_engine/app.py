@@ -6,7 +6,10 @@ from contextlib import asynccontextmanager
 import pika
 import pymysql
 import redis
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
+
+from devpilot_engine.execution import database as execution_database
+from devpilot_engine.execution import migrate
 
 
 def database():
@@ -34,6 +37,7 @@ async def lifespan(app):
             )
             cursor.execute("INSERT IGNORE INTO engine_schema_version VALUES (1)")
         connection.commit()
+    migrate()
     yield
 
 
@@ -95,3 +99,60 @@ def identity(authorization: str = Header(default="")):
     ):
         raise HTTPException(401, detail="UNAUTHENTICATED")
     return {"service": "devpilot-agent-engine", "version": "0.1.0"}
+
+
+def service_auth(authorization: str = Header(default="")):
+    identity(authorization)
+
+
+def scope(execution_id, tenant_id, project_id, task_id, generation):
+    with execution_database() as connection, connection.cursor() as cursor:
+        cursor.execute(
+            """SELECT execution_id FROM execution_job WHERE execution_id=%s AND tenant_id=%s
+            AND project_id=%s AND task_id=%s AND generation=%s""",
+            (execution_id, tenant_id, project_id, task_id, generation),
+        )
+        if cursor.fetchone() is None:
+            raise HTTPException(404, detail="NOT_FOUND")
+
+
+@app.get("/internal/v1/artifacts/{artifact_id}", dependencies=[Depends(service_auth)])
+def artifact(
+    artifact_id: str,
+    execution_id: str,
+    tenant_id: str,
+    project_id: str,
+    task_id: str,
+    generation: int,
+):
+    scope(execution_id, tenant_id, project_id, task_id, generation)
+    with execution_database() as connection, connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT body FROM engine_artifact WHERE artifact_id=%s AND execution_id=%s",
+            (artifact_id, execution_id),
+        )
+        row = cursor.fetchone()
+        if row is None:
+            raise HTTPException(404, detail="NOT_FOUND")
+        return Response(row["body"], media_type="application/json")
+
+
+@app.get("/internal/v1/executions/{execution_id}/events", dependencies=[Depends(service_auth)])
+def events(
+    execution_id: str,
+    tenant_id: str,
+    project_id: str,
+    task_id: str,
+    generation: int,
+    after_sequence: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=100),
+):
+    scope(execution_id, tenant_id, project_id, task_id, generation)
+    with execution_database() as connection, connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT wire FROM engine_event WHERE execution_id=%s AND sequence>%s ORDER BY sequence LIMIT %s",
+            (execution_id, after_sequence, limit),
+        )
+        import json
+
+        return [json.loads(row["wire"]) for row in cursor.fetchall()]

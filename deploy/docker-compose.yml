@@ -42,6 +42,7 @@ services:
       retries: 20
       start_period: 30s
   control-plane:
+    image: devpilot-control-plane:m2
     build:
       context: ..
       dockerfile: deploy/docker/control-plane.Dockerfile
@@ -59,6 +60,7 @@ services:
       retries: 12
       start_period: 40s
   agent-engine:
+    image: devpilot-agent-engine:m2
     build:
       context: ..
       dockerfile: deploy/docker/agent-engine.Dockerfile
@@ -74,6 +76,15 @@ services:
       interval: 15s
       timeout: 6s
       retries: 10
+  agent-worker:
+    image: devpilot-agent-engine:m2
+    env_file: ./m1/runtime/engine.env
+    entrypoint: [python, -m, devpilot_engine.worker]
+    mem_limit: 256m
+    depends_on:
+      agent-engine: {condition: service_healthy}
+      control-plane: {condition: service_healthy}
+    restart: unless-stopped
 volumes:
   m1_mysql:
   m1_redis:

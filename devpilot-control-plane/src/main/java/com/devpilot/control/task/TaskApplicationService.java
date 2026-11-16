@@ -105,7 +105,40 @@ public class TaskApplicationService {
         object.put("lifecycle",row.get("lifecycle").toString());
         if (row.get("outcome")==null) object.putNull("outcome"); else object.put("outcome",row.get("outcome").toString());
         object.put("task_completed",Boolean.TRUE.equals(row.get("task_completed")));
+        var coverage=db.queryForMap("SELECT COUNT(*) AS received,COALESCE(MAX(sequence),0) AS highest FROM execution_event WHERE execution_id=?",row.get("execution_id"));
+        object.put("event_coverage",((Number)coverage.get("received")).longValue()==((Number)coverage.get("highest")).longValue()?"complete":"gap");
+        var reports=db.queryForList("SELECT artifact_ref FROM analysis_report WHERE execution_id=?",row.get("execution_id"));
+        if (reports.isEmpty()) object.putNull("report_ref"); else object.set("report_ref",JSON.readTree(reports.getFirst().get("artifact_ref").toString()));
         return JSON.writeValueAsString(object);
+    }
+
+    @Transactional
+    public String cancel(Actor actor,String taskId) {
+        var rows=db.queryForList("SELECT * FROM analysis_task WHERE task_id=? AND tenant_id=? AND requester_id=? FOR UPDATE",taskId,actor.tenantId(),actor.userId());
+        if (rows.isEmpty()) throw new ApiException(404,"NOT_FOUND");
+        var task=rows.getFirst();
+        authorization.project(actor,actor.tenantId(),task.get("project_id").toString(),"task:submit",true);
+        if (Set.of("SUCCEEDED","FAILED","CANCELLED","CANCEL_REQUESTED").contains(task.get("lifecycle").toString())) return get(actor,taskId);
+        db.update("UPDATE analysis_task SET lifecycle='CANCEL_REQUESTED' WHERE task_id=?",taskId);
+        db.update("UPDATE execution_grant SET revoked=true WHERE execution_id=?",task.get("execution_id"));
+        byte[] original=db.queryForObject("SELECT payload FROM outbox_event WHERE task_id=? AND routing_key='analysis.requested.v1'",byte[].class,taskId);
+        var command=(tools.jackson.databind.node.ObjectNode)JSON.readTree(original);
+        String message=id("cancel");
+        command.put("message_id",message).put("message_type","execution.cancel.requested.v1")
+            .put("occurred_at",Instant.now().truncatedTo(ChronoUnit.MICROS).toString());
+        command.set("payload",JSON.valueToTree(Map.of("requested_by",actor.userId(),"reason","user_requested")));
+        byte[] wire=JSON.writeValueAsBytes(command);
+        contracts.validate("cancel-requested",wire,null);
+        db.update("INSERT INTO outbox_event(message_id,tenant_id,task_id,exchange_name,routing_key,payload) VALUES (?,?,?,?,?,?)",
+            message,actor.tenantId(),taskId,RabbitTopology.COMMANDS,"execution.cancel.requested.v1",wire);
+        return get(actor,taskId);
+    }
+
+    public byte[] report(Actor actor,String taskId) {
+        get(actor,taskId);
+        var rows=db.queryForList("SELECT r.body FROM analysis_report r JOIN analysis_task t ON t.execution_id=r.execution_id WHERE t.task_id=? AND t.tenant_id=?",taskId,actor.tenantId());
+        if (rows.isEmpty()) throw new ApiException(404,"NOT_FOUND");
+        return (byte[])rows.getFirst().get("body");
     }
     static String id(String kind) { return kind+"-"+UUID.randomUUID(); }
 }

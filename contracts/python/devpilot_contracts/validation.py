@@ -14,6 +14,8 @@ KINDS = {
     "execution-event",
     "task-request",
     "task-receipt",
+    "task-view",
+    "task-event",
 }
 BINDING_FIELDS = {
     "tenant_id",

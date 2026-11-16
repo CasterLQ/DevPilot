@@ -31,7 +31,7 @@ import tools.jackson.databind.json.JsonMapper;
 public final class ContractValidator {
     private static final String BASE = "https://contracts.devpilot.invalid/v1/";
     private static final Set<String> KINDS = Set.of("analysis-requested", "cancel-requested",
-        "execution-event", "task-request", "task-receipt");
+        "execution-event", "task-request", "task-receipt", "task-view", "task-event");
     private static final Set<String> BINDING_FIELDS = Set.of("tenant_id", "project_id", "task_id",
         "execution_id", "attempt_no", "generation");
     private static final JsonMapper JSON = JsonMapper.builder(JsonFactory.builder()

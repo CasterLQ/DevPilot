@@ -29,6 +29,7 @@ def main():
         if path.exists()
         else {key: secrets.token_hex(32) for key in keys}
     )
+    values.setdefault("engine_control_token", secrets.token_hex(32))
     for name in ["redis.conf", "rabbitmq.conf", "definitions.json"]:
         if (runtime / name).exists():
             (runtime / name).chmod(0o600)
@@ -68,7 +69,13 @@ def main():
         "queues": [],
         "bindings": [],
     }
-    for name in ["devpilot.commands", "devpilot.events", "devpilot.dead", "devpilot.retry"]:
+    for name in [
+        "devpilot.commands",
+        "devpilot.events",
+        "devpilot.dead",
+        "devpilot.retry",
+        "devpilot.result-retry",
+    ]:
         definitions["exchanges"].append(
             {
                 "name": name,
@@ -86,6 +93,8 @@ def main():
         ("devpilot.execution-events.v1", "devpilot.events", "execution.#"),
         ("devpilot.dlq.v1", "devpilot.dead", "#"),
         ("devpilot.analysis.retry.v1", "devpilot.retry", "analysis.requested.v1"),
+        ("devpilot.execution-control.retry.v1", "devpilot.retry", "execution.cancel.requested.v1"),
+        ("devpilot.execution-events.retry.v1", "devpilot.result-retry", "#"),
     ]:
         arguments = {} if name == "devpilot.dlq.v1" else {"x-dead-letter-exchange": "devpilot.dead"}
         if name == "devpilot.analysis.retry.v1":
@@ -94,6 +103,14 @@ def main():
                 "x-dead-letter-exchange": "devpilot.commands",
                 "x-dead-letter-routing-key": "analysis.requested.v1",
             }
+        elif name == "devpilot.execution-control.retry.v1":
+            arguments = {
+                "x-message-ttl": 10000,
+                "x-dead-letter-exchange": "devpilot.commands",
+                "x-dead-letter-routing-key": "execution.cancel.requested.v1",
+            }
+        elif name == "devpilot.execution-events.retry.v1":
+            arguments = {"x-message-ttl": 10000, "x-dead-letter-exchange": "devpilot.events"}
         definitions["queues"].append(
             {
                 "name": name,
@@ -118,7 +135,7 @@ def main():
         (
             "devpilot_control",
             "rabbit_control",
-            "^devpilot\\.(commands|dead)$",
+            "^devpilot\\.(commands|dead|result-retry)$",
             "^devpilot\\.execution-events\\.v1$",
         ),
         (
@@ -162,6 +179,11 @@ def main():
         "DEVPILOT_MIGRATION_PASSWORD": values["migrator"],
         "DEVPILOT_RABBIT_USER": "devpilot_control",
         "DEVPILOT_RABBIT_PASSWORD": values["rabbit_control"],
+        "DEVPILOT_ENGINE_URL": "http://agent-engine:8000",
+        "DEVPILOT_ENGINE_TOKEN": values["internal_token"],
+        "DEVPILOT_ENGINE_SERVICE_TOKEN_SHA256": hashlib.sha256(
+            values["engine_control_token"].encode()
+        ).hexdigest(),
     }
     engine = common | {
         "DEVPILOT_DB_HOST": "mysql",
@@ -169,6 +191,9 @@ def main():
         "DEVPILOT_DB_PASSWORD": values["engine"],
         "DEVPILOT_RABBIT_USER": "devpilot_engine",
         "DEVPILOT_RABBIT_PASSWORD": values["rabbit_engine"],
+        "DEVPILOT_CONTROL_URL": "http://control-plane:8080",
+        "DEVPILOT_CONTROL_TOKEN": values["engine_control_token"],
+        "DEVPILOT_EXECUTOR_MODE": "stub",
         "DEVPILOT_INTERNAL_TOKEN_SHA256": hashlib.sha256(
             values["internal_token"].encode()
         ).hexdigest(),
