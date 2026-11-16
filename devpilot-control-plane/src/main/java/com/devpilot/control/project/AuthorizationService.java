@@ -26,7 +26,9 @@ public class AuthorizationService {
         var row=rows.getFirst();
         if (permission.equals("task:submit") && row.get("role").equals("READER")) throw new ApiException(403,"FORBIDDEN");
         if (java.util.Set.of("resource:write","mcp:check").contains(permission) && row.get("role").equals("READER")) throw new ApiException(403,"FORBIDDEN");
-        if (!java.util.Set.of("task:submit","task:read","resource:read","resource:write","mcp:check").contains(permission)) throw new ApiException(403,"FORBIDDEN");
+        if (permission.startsWith("governance:") && row.get("role").equals("READER")) throw new ApiException(403,"FORBIDDEN");
+        if (permission.equals("governance:decide") && !row.get("role").equals("ADMIN")) throw new ApiException(403,"FORBIDDEN");
+        if (!java.util.Set.of("task:submit","task:read","resource:read","resource:write","mcp:check","governance:read","governance:propose","governance:decide").contains(permission)) throw new ApiException(403,"FORBIDDEN");
         return row;
     }
 }

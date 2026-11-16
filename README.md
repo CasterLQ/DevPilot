@@ -1,4 +1,4 @@
-> 2026-11-16 新架构已完成 M4 后端：Java 产品/资源接口、不可变知识发布、原生记忆管理及受信任只读 MCP 已部署，六组定向验收通过。见 [M4 验收](docs/architecture/execution/M4_ACCEPTANCE.md)、[运行说明](deploy/m4/README.md) 和 [独立前端交接](docs/architecture/M4_FRONTEND_HANDOFF.md)。前端适配与浏览器门禁由独立对话完成，治理 writer 等待 M5。M3 一次真实模型只读任务成功（5/8次请求，逐请求Token用量不可用）；本轮未新增付费模型调用。下文及旧 `backend/` 保留历史版本能力，P3 冻结语义验收仍未通过。
+> 2026-11-16 新架构已完成 M5 后端：Java 不可变动作、独立身份审批、一次派发账本与 UNKNOWN 只读核对已部署，20组真实服务夹具门禁、7项Java定向测试通过。见 [M5验收](docs/architecture/execution/M5_ACCEPTANCE.md)、[运行](deploy/m5/README.md) 和 [治理前端契约](docs/architecture/M5_GOVERNANCE_API.md)。默认GitHub writer关闭，本批没有新增真实GitHub写入或付费模型请求。M4资源接口已交付，前端适配/浏览器门禁仍由独立对话完成；下一后端批次M6。M3一次真实模型只读任务成功（5/8次请求，逐请求Token用量不可用）。下文及旧 `backend/` 保留历史版本能力，P3冻结语义验收仍未通过。
 
 > 2026-11-06后端当前进度为P4.3 Memory、Knowledge、受信任MCP只读管理三个资源子批次已交付。MCP相关83项回归及静态检查通过，前端独立对话接续资源浏览器验收。当前接口见 [MCP契约](docs/P43_MCP_API_CONTRACT.md)，证据见 [MCP记录](backend/docs/P43_MCP_EXECUTION.md)，下一后端计划可进入P4.4单机Compose准备。P3冻结质量状态为未通过，下文保留历史记录。
 

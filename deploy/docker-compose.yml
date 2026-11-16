@@ -42,7 +42,7 @@ services:
       retries: 20
       start_period: 30s
   control-plane:
-    image: devpilot-control-plane:m4
+    image: devpilot-control-plane:m5
     build:
       context: ..
       dockerfile: deploy/docker/control-plane.Dockerfile

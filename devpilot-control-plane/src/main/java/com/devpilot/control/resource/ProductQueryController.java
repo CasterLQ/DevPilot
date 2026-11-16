@@ -13,7 +13,7 @@ public class ProductQueryController {
     public ProductQueryController(IndexJobService jobs,JdbcTemplate db) { this.jobs=jobs;this.db=db; }
     @GetMapping("/me") Map<String,Object> me(@AuthenticationPrincipal Actor actor) {
         return Map.of("tenant_id",actor.tenantId(),"user_id",actor.userId(),"projects",db.queryForList("SELECT p.project_id,m.role FROM project p JOIN project_membership m ON p.tenant_id=m.tenant_id AND p.project_id=m.project_id WHERE m.tenant_id=? AND m.user_id=? AND m.enabled AND p.enabled ORDER BY p.project_id",actor.tenantId(),actor.userId()),
-            "capabilities",Map.of("analysis",true,"knowledge",true,"memory",true,"mcp_readonly",true,"governance",false,"github_writer",false));
+            "capabilities",Map.of("analysis",true,"knowledge",true,"memory",true,"mcp_readonly",true,"governance_backend",true,"governance",false,"github_writer",false));
     }
     @GetMapping("/tasks") Map<String,Object> tasks(@AuthenticationPrincipal Actor actor,@RequestParam("project_id") String project,
         @RequestParam(defaultValue="20") int limit,@RequestParam(defaultValue="0") int offset,

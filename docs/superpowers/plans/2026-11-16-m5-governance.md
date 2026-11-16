@@ -1,6 +1,6 @@
 # M5 Java 治理与 GitHub writer 迁移计划
 
-2026-11-16。本文件仅下一批规划，M4本轮不启动writer。前置：[M4后端验收](../../architecture/execution/M4_ACCEPTANCE.md) 与独立前端M4产品门禁。禁止把旧P2已通过视作新架构已通过。
+2026-11-16：本文件后端实施项已完成，见 [M5验收](../../architecture/execution/M5_ACCEPTANCE.md)。前置基线为 [M4后端验收](../../architecture/execution/M4_ACCEPTANCE.md)，M4/M5独立前端产品门禁仍单独追踪。禁止把旧P2已通过视作新架构已通过。
 
 ## 1. 动作快照与审批权威
 
@@ -23,3 +23,15 @@
 - Java构建、定向测试、VM部署、M5_ACCEPTANCE/机器证据/前端契约更新并提交。只有新writer门禁通过后才开放对应能力；M6配额/Webhook另批推进。
 
 实现前根据届时M4前端记录核对门禁；不提前承诺外部零重复或生产HA。
+
+## 2026-11-16 执行细化
+
+用户已明确开始M5，沿用既有开发分支原位实施。M4独立前端门禁不阻止后端fixture验证，UI能力开关仍关闭。沿用ADMIN作为审批角色，ANALYST/ADMIN可提案；不能自批。只开放服务端从完成报告生成的第一项Issue草案，不接受客户端自由标题/正文/仓库。
+
+- [x] Task 1：V8/V9治理表、`governance/ActionSnapshot.java`、`ProposalService.java`、`ApprovalService.java`及控制器。快照hash/来源失败→通过；真实HTTP验证提案幂等、不可变预览、另一身份批准、权限与版本负例。
+- [x] Task 2：`OperationService.java`、`OperationDispatcher.java`与`integration/github/GitHubIssueWriter.java`/`GitHubIssueReconciler.java`。同事务复核/消费许可/进入DISPATCHING；默认writer关闭，官方固定主机，测试显式loopback fixture。外部网络不占用数据库事务。恢复只读核对，禁止UNKNOWN重发。
+- [x] Task 3：`tests/acceptance/m5_governance.py`和持久HTTP夹具，原13场景及新增门禁共20组通过；两个Java实例、真实进程退出、7项Java定向测试、VM部署、M5验收与前端契约、M6规划完成，不调用模型或真实GitHub。
+
+关键复核：撤权与消费的事务顺序；一次许可在崩溃后不能重新POST；暂不可见保持UNKNOWN；返回201也必须GET全文/URL核验；恢复默认禁写；无权限审批人只见最小预览；不存在凭据或允许仓库时不能消费许可。历史完整测试不重复运行。
+
+执行裁定：沿用ADMIN审批，保留独立身份；用户开始M5授权后端fixture推进，前端门禁不冒充通过；资源范围与模型调用预算保持既有边界。本批独立审查2项Important均有失败复现与修正后通过，不做重审循环。当前限制与操作代价见验收记录。
