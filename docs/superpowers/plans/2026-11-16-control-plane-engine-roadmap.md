@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-16-control-plane-engine-design.md`；文件映射：`docs/architecture/2026-11-16-migration-map.md`。
 
-状态：2026-11-16用户授权执行M0，双平台技术预检已通过，结果见 `docs/architecture/execution/M0_ACCEPTANCE.md`。M1及后续未开始。M0–M2是首批可拆解任务；M3–M7在前一批退出后展开详细实施计划。
+状态：2026-11-16 M0已完成；M1 Task2契约冻结技术门禁通过，见 `docs/architecture/execution/M1_CONTRACT_ACCEPTANCE.md`。M1 Task3/4及后续未开始。M3–M7在前一批退出后展开详细实施计划。
 
 ## Global Constraints
 
@@ -84,13 +84,13 @@
 - Consumes: 设计第8节的envelope、命令/事件和信任边界。
 - Produces: 两语言共用schema与样例；明确每类事件可推动的状态、重复/乱序处理。
 
-- [ ] 固定 `schema_version="1.0"`，message_type使用`.v1`后缀，拒绝未知major；ID字符串、UTC时间，预算为正整数；区分Java generation与引擎lease_epoch。
-- [ ] 命令最大256KiB，事件最大64KiB；完整报告走受认证artifact API，校验artifact_id/hash/大小/归属。
-- [ ] 定义命令、cancel、accepted/heartbeat/finished/failed及report_ready事件，冻结task/execution/generation语义。
-- [ ] 以同一批合法/非法JSON样例验证Java/Python结果一致；增加中文、空值、字段顺序及CRLF样例。
-- [ ] 冻结 `POST /api/v1/tasks` 的202受理结果与幂等冲突：同键同内容返回原task，同键不同内容409。
-- [ ] 将消息去重与Webhook投递去重分开，写明消息ID保留期与DLQ人工重放仍受业务幂等约束。
-- [ ] 提交契约与文档；M1及后续任务必须引用这些样例，不各自发明DTO。
+- [x] 固定 `schema_version="1.0"`，message_type使用`.v1`后缀，拒绝未知major；ID字符串、UTC时间，预算为正整数；区分Java generation与引擎lease_epoch。
+- [x] 命令最大256KiB，事件最大64KiB；冻结完整报告的受认证artifact读取/大小/hash/归属要求，实际客户端在M2实现。
+- [x] 定义命令、cancel、accepted/heartbeat/finished/failed及report_ready事件，冻结task/execution/generation语义。
+- [x] 以同一批合法/非法JSON样例验证Java/Python结果一致；增加中文、空值、字段顺序及CRLF样例。
+- [x] 冻结 `POST /api/v1/tasks` 的202受理结果与幂等冲突：同键同内容返回原task，同键不同内容409；端点在Task3实现。
+- [x] 将消息去重与Webhook投递去重分开，写明消息ID保留期与DLQ人工重放仍受业务幂等约束。
+- [x] 提交契约与文档；M1及后续任务必须引用这些样例，不各自发明DTO。
 
 ### Task 3：控制面骨架、数据库与授权
 

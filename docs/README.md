@@ -1,5 +1,7 @@
 # 前后端同步文档
 
+- **2026-11-16 M1契约批次**：[跨语言v1通信契约](architecture/communication-v1.md)、[验收记录](architecture/execution/M1_CONTRACT_ACCEPTANCE.md)、[共享Schema与测试入口](../contracts/README.md)。Task3控制面业务骨架尚未开始。
+
 - **2026-11-16 新架构M0完成**：[技术预检记录](architecture/execution/M0_ACCEPTANCE.md)、[运行基线ADR](architecture/adr/0001-runtime-and-storage-baseline.md)、[审查修正](architecture/execution/M0_REVIEW.md)。双平台技术门禁与环境收尾完成，M1尚未开始。
 - **新架构规划**：[Java控制面/Python执行面设计](superpowers/specs/2026-11-16-control-plane-engine-design.md)、[文件迁移映射](architecture/2026-11-16-migration-map.md)、[分阶段路线](superpowers/plans/2026-11-16-control-plane-engine-roadmap.md)。旧版已保存至main与`legacy/python-architecture-20261116`标签；以下记录继续作为旧架构历史证据。
 

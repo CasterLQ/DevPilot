@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.devpilot.invalid/v1/analysis-requested.schema.json",
+  "allOf": [
+    {
+      "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "message_type": {
+      "const": "analysis.requested.v1"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "requested_by": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+        },
+        "session_id": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+        },
+        "goal": {
+          "allOf": [
+            {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/text"
+            }
+          ],
+          "maxLength": 16384,
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "repository_ref": {
+          "anyOf": [
+            {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "project_config_version": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+        },
+        "knowledge_version": {
+          "anyOf": [
+            {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "execution_grant_ref": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+        },
+        "deadline_at": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/utc"
+        },
+        "context_budget": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+        },
+        "output_budget": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+        }
+      },
+      "required": [
+        "requested_by",
+        "session_id",
+        "goal",
+        "repository_ref",
+        "project_config_version",
+        "knowledge_version",
+        "execution_grant_ref",
+        "deadline_at",
+        "context_budget",
+        "output_budget"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "unevaluatedProperties": false
+}

@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "message_id": "event-usage_reported",
+  "message_type": "execution.usage_reported.v1",
+  "occurred_at": "2026-11-16T02:00:00Z",
+  "trace_id": "trace-demo-001",
+  "tenant_id": "tenant-demo",
+  "project_id": "project-demo",
+  "task_id": "task-demo-001",
+  "execution_id": "execution-demo-001",
+  "attempt_no": 1,
+  "generation": 1,
+  "lease_epoch": 1,
+  "sequence": 7,
+  "payload": {
+    "usage_id": "usage-demo",
+    "usage_scope": "agent_call",
+    "stage": "Research",
+    "model_id": "fixture-model",
+    "usage_status": "reported",
+    "input_tokens": 100,
+    "output_tokens": 20,
+    "total_tokens": 120
+  }
+}
