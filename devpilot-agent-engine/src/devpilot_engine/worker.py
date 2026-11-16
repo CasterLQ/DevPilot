@@ -38,6 +38,9 @@ def main():
                 execute(repository, args.fault)
             if args.role in ("all", "reap"):
                 repository.reap()
+                from devpilot_engine.runtime.quota import flush
+
+                flush()
                 if os.getenv("DEVPILOT_EXECUTOR_MODE") == "agno":
                     from devpilot_engine.storage.analysis import reconcile_native
 

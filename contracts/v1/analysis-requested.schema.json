@@ -37,6 +37,11 @@
               "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
             },
             {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\\.{1,2}$)[A-Za-z0-9_.-]{1,100}$"
+            },
+            {
               "type": "null"
             }
           ]

@@ -1,0 +1,346 @@
+{
+  "stage": "M6 quota webhook and diagnostics backend",
+  "date": "2026-11-16",
+  "base_commit": "8929a0ef8100bd2f7ba2334dc8298e7ff5d9852b",
+  "acceptance": {
+    "checks": {
+      "raw_signature_body_limit_and_default_webhook_disabled": true,
+      "concurrent_delivery_idempotency_atomic_task_outbox_and_trusted_mapping": true,
+      "event_action_repository_bot_and_operation_loop_guards": true,
+      "revoked_mapping_actor_rolls_back_delivery_and_admission": true,
+      "tenant_project_limits_and_stable_call_reservation_replay": true,
+      "unknown_holds_known_settlement_idempotency_and_actual_overrun": true,
+      "redis_unavailable_blocks_new_reservations_but_not_durable_settlement": true,
+      "lost_redis_counters_rebuild_from_mysql_authority": true,
+      "stale_epoch_expired_lease_and_settlement_scope_fencing": true,
+      "engine_usage_outbox_survives_control_unavailable_then_replays": true,
+      "process_exit_after_reservation_keeps_unknown_hold": true,
+      "admin_scoped_diagnostics_and_host_dlq_totals": true,
+      "real_agno_offline_task_and_webhook_task_use_quota_path": true
+    },
+    "tenant": "m6-5f8bcbef45",
+    "executions": [
+      "execution-e1a843d7-c9d5-477d-8fba-17f6c73ac119",
+      "execution-555a94be-7e5c-488e-9e1e-30db1c5f4486",
+      "execution-f0d16b20-303e-4d25-87cf-9b0543e1cc3c",
+      "execution-c70af8dd-77cf-4bd4-a17f-1ad8e982d9ff"
+    ],
+    "native_task": "task-e012aef9-3ad9-4b82-b9e7-7765ac547c2a",
+    "native_calls": 5,
+    "webhook_task": "task-26fcac61-1b04-48f5-8143-da5b0b314c62",
+    "webhook_calls": 6,
+    "diagnostics": {
+      "outbox": [
+        {
+          "status": "SENT",
+          "count": 3,
+          "maximum_attempts": 1
+        }
+      ],
+      "dlq": {
+        "project_message_count": null,
+        "coverage": "project_attribution_unavailable_use_host_diagnose"
+      },
+      "quota": {
+        "buckets": [
+          {
+            "remaining_tokens": 9915681,
+            "scope": "TENANT",
+            "token_limit": 10000000,
+            "charged_or_held_tokens": 84319
+          },
+          {
+            "remaining_tokens": 9929741,
+            "scope": "PROJECT",
+            "token_limit": 10000000,
+            "charged_or_held_tokens": 70259
+          }
+        ],
+        "window": "UTC_calendar_day",
+        "quota_day": "2026-11-16",
+        "reservations": [
+          {
+            "state": "SETTLED",
+            "count": 3
+          },
+          {
+            "state": "UNKNOWN",
+            "count": 1
+          }
+        ],
+        "unknown_policy": "retain_reservation_no_automatic_refund"
+      },
+      "project_id": "p2",
+      "webhook": [],
+      "engine": {
+        "executions": [
+          {
+            "state": "LOST",
+            "count": 1,
+            "expired_running": 0
+          },
+          {
+            "state": "RUNNING",
+            "count": 2,
+            "expired_running": 0
+          }
+        ],
+        "outbox": [
+          {
+            "status": "SENT",
+            "count": 8
+          }
+        ],
+        "quota_delivery": [
+          {
+            "reserve_state": "RESERVED",
+            "settlement_state": "DONE",
+            "count": 2
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "lifecycle": "RUNNING",
+          "count": 2
+        },
+        {
+          "lifecycle": "FAILED",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "quota_schema_sample": {
+    "request": {
+      "role": "EvidenceVerifier",
+      "call_id": "call-7bb1e0de-0360-44a9-b529-14b6a29ae514",
+      "command": {
+        "payload": {
+          "goal": "结合项目文档、最近提交和未解决Issue进行只读分析。GitHub issues/opened 触发，关注 Issue #7；仅生成报告。",
+          "session_id": "session-a997e2f7-7105-43d0-86e6-9398d3881e0c",
+          "deadline_at": "2026-11-16T12:59:21.549473Z",
+          "requested_by": "same-user",
+          "output_budget": 2048,
+          "context_budget": 12000,
+          "repository_ref": "suite/test",
+          "knowledge_version": "index-8ceae026-18cb-4fd6-b77e-3eb31f7dc978",
+          "execution_grant_ref": "grant-5cc29219-bd29-434d-9240-414f0840010f",
+          "project_config_version": 2
+        },
+        "task_id": "task-b681bdd5-f589-438f-a426-b8e76dcae019",
+        "trace_id": "trace-f3b0686a-2756-428e-b0a4-e292cee9e547",
+        "tenant_id": "m6-5f8bcbef45",
+        "attempt_no": 1,
+        "generation": 1,
+        "message_id": "message-b0113639-1c9e-4f20-ab4a-d5280370a3d0",
+        "project_id": "hook",
+        "occurred_at": "2026-11-16T12:49:21.549473Z",
+        "execution_id": "execution-bad56d45-d0b1-471c-a047-1286823a8eb0",
+        "message_type": "analysis.requested.v1",
+        "schema_version": "1.0"
+      },
+      "provider": "mock",
+      "worker_id": "worker-10bb1efa-ecb2-43e4-81a3-245274ab25ec",
+      "lease_epoch": 1,
+      "schema_version": "1.0"
+    },
+    "settlement": {
+      "call_id": "call-7bb1e0de-0360-44a9-b529-14b6a29ae514",
+      "worker_id": "worker-10bb1efa-ecb2-43e4-81a3-245274ab25ec",
+      "generation": 1,
+      "lease_epoch": 1,
+      "execution_id": "execution-bad56d45-d0b1-471c-a047-1286823a8eb0",
+      "input_tokens": null,
+      "usage_status": "unavailable",
+      "output_tokens": null,
+      "schema_version": "1.0"
+    },
+    "response": {
+      "call_id": "call-7bb1e0de-0360-44a9-b529-14b6a29ae514",
+      "state": "UNKNOWN",
+      "reserved_tokens": 14048,
+      "actual_tokens": null,
+      "quota_day": "2026-11-16T00:00:00.000Z"
+    }
+  },
+  "checks": {
+    "service_groups": 13,
+    "java_new_tests": 2,
+    "python_contract_tests": 105,
+    "java_contract_tests": 106,
+    "ruff_check": true,
+    "ruff_format": true,
+    "uv_lock_check": true,
+    "quota_schemas_match_actual_http": true,
+    "nested_analysis_contract_valid": true,
+    "jar_and_wheel_schema_match_source": true,
+    "deployed_artifact_hashes_match": true,
+    "diff_check": true
+  },
+  "review": {
+    "independent_reviews": 1,
+    "critical": 0,
+    "important": 0,
+    "minor": "Unreserved timeout requests may keep retrying settlement with 404; documented conservative pending state, no automatic cleanup or refund.",
+    "rereviews": 0
+  },
+  "deployment": {
+    "services": [
+      {
+        "Service": "agent-consumer",
+        "State": "running",
+        "Health": "",
+        "Image": "devpilot-agent-engine:m6"
+      },
+      {
+        "Service": "agent-engine",
+        "State": "running",
+        "Health": "healthy",
+        "Image": "devpilot-agent-engine:m6"
+      },
+      {
+        "Service": "agent-publisher",
+        "State": "running",
+        "Health": "",
+        "Image": "devpilot-agent-engine:m6"
+      },
+      {
+        "Service": "agent-reaper",
+        "State": "running",
+        "Health": "",
+        "Image": "devpilot-agent-engine:m6"
+      },
+      {
+        "Service": "agent-worker",
+        "State": "running",
+        "Health": "",
+        "Image": "devpilot-agent-engine:m6"
+      },
+      {
+        "Service": "control-plane",
+        "State": "running",
+        "Health": "healthy",
+        "Image": "devpilot-control-plane:m6"
+      },
+      {
+        "Service": "mysql",
+        "State": "running",
+        "Health": "healthy",
+        "Image": "mysql@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902"
+      },
+      {
+        "Service": "rabbitmq",
+        "State": "running",
+        "Health": "healthy",
+        "Image": "rabbitmq@sha256:753099a19b577c322117f793f864b3129cbba96d40317221a69d73976e3c843c"
+      },
+      {
+        "Service": "redis",
+        "State": "running",
+        "Health": "healthy",
+        "Image": "redis@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3"
+      },
+      {
+        "Service": "resource-worker",
+        "State": "running",
+        "Health": "",
+        "Image": "devpilot-agent-engine:m6"
+      }
+    ],
+    "published_ports": [
+      {
+        "service": "agent-engine",
+        "address": "127.0.0.1",
+        "port": 38081
+      },
+      {
+        "service": "control-plane",
+        "address": "127.0.0.1",
+        "port": 38080
+      }
+    ],
+    "disabled_flags": {
+      "DEVPILOT_GITHUB_WRITER_ENABLED": true,
+      "DEVPILOT_GITHUB_WRITER_UNLOCKED": true,
+      "DEVPILOT_GITHUB_WEBHOOK_ENABLED": true
+    },
+    "images": {
+      "devpilot-control-plane:m6": "sha256:3d39dabd418144ce717c02d870f264c33a2a924ee6b8224641ab9a274f805b95",
+      "devpilot-agent-engine:m6": "sha256:ff1c3beae433bc94b4f1550d54f6efea4137b55503f8ba8b228cdd9e6d698993"
+    },
+    "artifact_sha256": {
+      "devpilot-control-plane/target/devpilot-control-plane-0.1.0.jar": "d1fb1041f1b430d8cb00eb1095d6ac981e17ea9deea31358bada4f7050c15150",
+      "devpilot-agent-engine/dist/wheels/devpilot_agent_engine-0.1.0-py3-none-any.whl": "aae972fed0fb33b808b03cb495dcb6ec3ded7c25b63187d8c32ce56c00e70795"
+    },
+    "fixture_containers_removed": true,
+    "native_and_webhook_tasks": [
+      {
+        "task_id": "task-26fcac61-1b04-48f5-8143-da5b0b314c62",
+        "lifecycle": "SUCCEEDED",
+        "model_calls": 6,
+        "task_completed": 1,
+        "pending_settlements": 0
+      },
+      {
+        "task_id": "task-e012aef9-3ad9-4b82-b9e7-7765ac547c2a",
+        "lifecycle": "SUCCEEDED",
+        "model_calls": 5,
+        "task_completed": 1,
+        "pending_settlements": 0
+      }
+    ]
+  },
+  "source_sha256": {
+    "contracts/quota/v1/reservation-view.schema.json": "e99b9978df8f0c152a3ecbc67309a6fcdf14ae0c0af50aeaedb2b349fcff0a6d",
+    "contracts/quota/v1/reserve-request.schema.json": "83f7dcb8bc05957fb7915c51eaccefa58c80a3cfe06ca472e485f5f534889d4e",
+    "contracts/quota/v1/settle-request.schema.json": "65aa3732ec68ba2e64c5b748cc946428095c3ac70a3681280a14c46bc2b09fd5",
+    "deploy/m6/diagnose.py": "b0dcd30f30ce7886f434b0ff9a5561287d1647ff8b63c467091e043694533b82",
+    "devpilot-agent-engine/src/devpilot_engine/api/diagnostics.py": "412937c4f056150fc3e2325ef9953d760a088c838afa7ea7e4cd9f681f10e2cc",
+    "devpilot-agent-engine/src/devpilot_engine/migrations/0005_quota.sql": "743cf7b14146356c75fe67e3e371d12b703e2493fae1fa5d885db628fccb3d7b",
+    "devpilot-agent-engine/src/devpilot_engine/runtime/quota.py": "f00ecfc546b65d1eefde2bfa568cf1604b8bb95b1d1e8d7a2f7b6775cd125502",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/integration/github/webhook/WebhookController.java": "989e5d2711fe8d9b37f34eb66dfb07461375568d36fd043b682d5cfd9d29f93e",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/integration/github/webhook/WebhookService.java": "3653698017d864624e477c988468d4d03ad822e249d6fe9f6f2dd163feef6c54",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/integration/github/webhook/WebhookVerifier.java": "52a23751bb776dd310f1a2bc09d45bbb95e9425a29871504bff2aa2417f495ce",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/ops/DiagnosticsController.java": "a5e46d9912c806d36073d76973bfa2c2be3fe9213751e7ea90290f6f6628e8c1",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/quota/QuotaController.java": "4701ce154a380e822530d67634a917c1037471c85a30612feb4b548e509aad98",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/quota/QuotaService.java": "ec5e669ad5b727ee53690fef909015273746a823bacc21af866c99845629e8d0",
+    "devpilot-control-plane/src/main/resources/db/migration/V10__quota_and_webhook.sql": "d85aa69635b39fe3d91eef22480ab9d60cdac0fb39215d16824dec9b5e0af5b3",
+    "devpilot-control-plane/src/test/java/com/devpilot/control/WebhookVerifierTest.java": "a619b5b57a595aed5ba52d51e5dc7180b393730b7880a595c9ab37e0541b7968",
+    "tests/acceptance/m6_engine.py": "89307a430f6625e561541b7a043ebc0f1f49a16df52da838d45600b815dc8d10",
+    "tests/acceptance/m6_quota_webhook.py": "d44d47cac6f924e906ac6463b54649c49805c8b27ad934965ff01b95a569d788",
+    "contracts/v1/analysis-requested.schema.json": "c29d815c20fc564b4c9e1634bfdba96edb68d676c376c0fae5c0fe639242057b",
+    "contracts/v1/cases.json": "360aca1d2b02e0b95b370ad9e73b39187319231a8777a89fc0ef4092233a08ac",
+    "deploy/docker-compose.yml": "9e343853c4220e897b187c8aea3cc6fa59c56235b670fa09294cd61aba5891e2",
+    "devpilot-agent-engine/src/devpilot_engine/api/resources.py": "a7f2d2709918f2d391109661895e57ac043203bac1cd7025bcdb8b09a11f862b",
+    "devpilot-agent-engine/src/devpilot_engine/app.py": "647c21d1681671c1fa1ccd69897d85b1e5ab1d39d5e3c039434b9cdd8eb5ecf6",
+    "devpilot-agent-engine/src/devpilot_engine/runtime/guard.py": "0cb16131adf504bd1463bd96f5a45c65681c638bb8658c05dc95494e873e0baa",
+    "devpilot-agent-engine/src/devpilot_engine/worker.py": "5b019b88138aa9698b9dd5185de6874859c23dbbe28561226e9f51c79898719d",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/execution/EngineClient.java": "3ac6f5e2a0fddf72784d0b0df8a8000cf657effed878db2862a7821a7c9633be",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/execution/ExecutionAuthorizationController.java": "f44f66d19cbf2e140f242ff1421c54780bf3495cd6f65e1aa5327a96cfba85b5",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/project/AuthorizationService.java": "45dd566c7adc7e43d36968877b37e06b01a82513452ba7e37add5421c18fe9ff",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/security/SecurityConfiguration.java": "8898baccb2f0fbfdac83c54f6c4ccc7ac8370f2b5af3d7b457c02686f5f23214"
+  },
+  "logs_sha256": {
+    "acceptance": "a8cc0e1ab1bbebaa76bd1bd7ec8b9fc0e7874c2ca7b0149cf26d5bb790e66a53",
+    "package": "2ea0b4c6a11d3b3206b4bc5277305f9a833840fd9dd585c35fcc15ce98c9a84d",
+    "python_contracts": "9248eecfbfb038c2d6b7f8f3eebb7c2fee609e2add5e7a157c79f3428a504df8",
+    "java_contracts": "dd81d0186f6c00404d2a0dc0a5aeaf1571636fcbcd22160dab75f263b9d3997d",
+    "repository_contract_red": "761e2fea56d5f1277a5e6243733fdb16bd9fa27540c1c3f1260e1c2d0cafcf51",
+    "deployment": "ae53a54f8ecb9c7bc4e19d48e44d3759a3421451dc2060d4e13fc01759f4f71f"
+  },
+  "boundaries": {
+    "paid_model_calls": 0,
+    "real_github_writes": 0,
+    "real_github_webhook_delivery": false,
+    "model_provider": "mock",
+    "repository": "explicit mock snapshot for native workflow tests",
+    "synthetic_usage": "fixture telemetry only, not provider billing evidence",
+    "frontend_changed": false,
+    "webhook_enabled_in_primary": false,
+    "github_writer_enabled_in_primary": false,
+    "quota_window": "UTC calendar day",
+    "unknown_policy": "retain reservation; no automatic refund",
+    "project_dlq_count": null
+  }
+}

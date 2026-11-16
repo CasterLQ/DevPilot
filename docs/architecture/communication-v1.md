@@ -46,7 +46,7 @@
 |---|---|
 | requested_by / session_id | 由Java认证与会话归属生成 |
 | goal | 用户原始目标，最多16384个Unicode字符 |
-| repository_ref | 服务端仓库配置引用；知识路径可为null |
+| repository_ref | 服务端仓库配置引用；知识路径可为null；M6补充允许受信任的owner/repo（总长≤128），仍禁止路径/任意URL，由服务端配置和引擎注册共同绑定 |
 | project_config_version / knowledge_version | 固定配置与已发布索引版本，knowledge可为null |
 | execution_grant_ref | 与执行/作用域/期限绑定的授权引用；不是长期Bearer密钥 |
 | deadline_at | 必须晚于命令occurred_at；消费者还要与当前时钟/授权期限核对 |

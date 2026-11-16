@@ -90,6 +90,10 @@ def dispatch(operation, raw):
 
             page = Page.model_validate(data)
             result = history(scope, page.limit, page.offset, page.task_id)
+        elif operation == "diagnostics":
+            from devpilot_engine.api.diagnostics import read
+
+            result = read(scope)
         else:
             raise HTTPException(404, "NOT_FOUND")
         resource_jobs.authorize(scope)

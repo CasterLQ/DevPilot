@@ -882,5 +882,24 @@
     "schema": "task-event",
     "file": "examples/task-event.json",
     "valid": true
+  },
+  {
+    "id": "analysis-repository-full-name",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "changes": {
+      "payload.repository_ref": "suite/test"
+    },
+    "valid": true
+  },
+  {
+    "id": "analysis-repository-path-injection",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "changes": {
+      "payload.repository_ref": "suite/../other"
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
   }
 ]

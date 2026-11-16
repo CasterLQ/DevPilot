@@ -18,6 +18,9 @@ public class ExecutionAuthorizationController {
     @PostMapping("/internal/v1/executions/authorize")
     Map<String,Boolean> authorize(HttpServletRequest request) throws java.io.IOException {
         byte[] raw=request.getInputStream().readNBytes(262145);
+        return authorizeCommand(raw);
+    }
+    public Map<String,Boolean> authorizeCommand(byte[] raw) {
         var preliminary=json.readTree(raw);
         boolean cancel="execution.cancel.requested.v1".equals(preliminary.path("message_type").asString());
         var input=contracts.validate(cancel?"cancel-requested":"analysis-requested",raw,null);

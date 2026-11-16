@@ -152,6 +152,24 @@ def artifact(
         return Response(row["body"], media_type="application/json")
 
 
+@app.get("/internal/v1/executions/{execution_id}/lease", dependencies=[Depends(service_auth)])
+def execution_lease(
+    execution_id: str, tenant_id: str, project_id: str, task_id: str, generation: int
+):
+    scope(execution_id, tenant_id, project_id, task_id, generation)
+    with execution_database() as connection, connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT state='RUNNING' AND lease_until>CURRENT_TIMESTAMP(6) AS active,worker_id,lease_epoch FROM execution_job WHERE execution_id=%s",
+            (execution_id,),
+        )
+        row = cursor.fetchone()
+    return {
+        "active": bool(row["active"]),
+        "worker_id": row["worker_id"],
+        "lease_epoch": row["lease_epoch"],
+    }
+
+
 @app.get("/internal/v1/executions/{execution_id}/events", dependencies=[Depends(service_auth)])
 def events(
     execution_id: str,

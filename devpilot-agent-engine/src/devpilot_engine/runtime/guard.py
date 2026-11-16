@@ -78,12 +78,41 @@ class ExecutionGuard:
                 "INSERT INTO m3_model_call(call_id,execution_id,role,provider) VALUES (%s,%s,%s,%s)",
                 (call_id, self.lease["execution_id"], role, self.provider),
             )
+            from devpilot_engine.serialization import encode
+
+            reservation = {
+                "schema_version": "1.0",
+                "call_id": call_id,
+                "command": self.command,
+                "worker_id": self.lease["worker_id"],
+                "lease_epoch": self.lease["lease_epoch"],
+                "role": role,
+                "provider": self.provider,
+            }
+            cursor.execute(
+                "INSERT INTO m6_quota_call(call_id,execution_id,worker_id,lease_epoch,request_json) VALUES (%s,%s,%s,%s,%s)",
+                (
+                    call_id,
+                    self.lease["execution_id"],
+                    self.lease["worker_id"],
+                    self.lease["lease_epoch"],
+                    encode(reservation).decode(),
+                ),
+            )
             connection.commit()
+        from devpilot_engine.runtime import quota
+
+        quota.reserve(call_id)
+        self.check()
         return call_id
 
     def record(self, role, call_id, response, error=None):
         measured = provider_usage(response)
         available = measured["total_tokens"] is not None
+        from devpilot_engine.runtime import quota
+
+        # Store settlement first, independently of a potentially expired execution lease.
+        quota.record(call_id, self.lease, measured)
         with database() as connection, connection.cursor() as cursor:
             cursor.execute(
                 "UPDATE m3_model_call SET status=%s,usage_json=%s WHERE call_id=%s AND execution_id=%s",

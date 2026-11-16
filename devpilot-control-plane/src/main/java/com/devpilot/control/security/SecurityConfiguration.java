@@ -25,8 +25,9 @@ public class SecurityConfiguration {
     @Bean SecurityFilterChain security(HttpSecurity http, CredentialService credentials,
                                       HttpSessionSecurityContextRepository repository,Environment environment) throws Exception {
         http.securityContext(context -> context.securityContextRepository(repository));
-        http.csrf(csrf -> csrf.ignoringRequestMatchers(request -> request.getHeader("Authorization")!=null));
+        http.csrf(csrf -> csrf.ignoringRequestMatchers(request -> request.getHeader("Authorization")!=null||request.getRequestURI().equals("/api/v1/integrations/github/webhook")));
         http.authorizeHttpRequests(auth -> auth.requestMatchers("/actuator/health/**","/api/v1/auth/csrf").permitAll()
+            .requestMatchers("/api/v1/integrations/github/webhook").permitAll()
             .requestMatchers("/internal/v1/**").hasRole("ENGINE")
             .anyRequest().authenticated());
         http.exceptionHandling(errors -> errors.authenticationEntryPoint((req,res,e)->error(res,401,"UNAUTHENTICATED"))
@@ -36,7 +37,9 @@ public class SecurityConfiguration {
                     throws ServletException, IOException {
                 try {
                     String header=req.getHeader("Authorization");
-                    if (req.getRequestURI().startsWith("/internal/v1/")) {
+                    if(req.getRequestURI().equals("/api/v1/integrations/github/webhook")) {
+                        SecurityContextHolder.clearContext();
+                    } else if (req.getRequestURI().startsWith("/internal/v1/")) {
                         String expected=environment.getProperty("DEVPILOT_ENGINE_SERVICE_TOKEN_SHA256","");
                         String token=header!=null && header.startsWith("Bearer ")?header.substring(7):"";
                         if (expected.length()!=64 || !MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII),

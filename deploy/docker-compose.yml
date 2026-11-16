@@ -42,7 +42,7 @@ services:
       retries: 20
       start_period: 30s
   control-plane:
-    image: devpilot-control-plane:m5
+    image: devpilot-control-plane:m6
     build:
       context: ..
       dockerfile: deploy/docker/control-plane.Dockerfile
@@ -60,7 +60,7 @@ services:
       retries: 12
       start_period: 40s
   agent-engine:
-    image: devpilot-agent-engine:m4
+    image: devpilot-agent-engine:m6
     build:
       context: ..
       dockerfile: deploy/docker/agent-engine.Dockerfile
@@ -80,7 +80,7 @@ services:
       timeout: 6s
       retries: 10
   agent-worker:
-    image: devpilot-agent-engine:m4
+    image: devpilot-agent-engine:m6
     env_file: ./m1/runtime/engine.env
     entrypoint: [python, -m, devpilot_engine.worker, --role, execute]
     volumes:
@@ -93,7 +93,7 @@ services:
       control-plane: {condition: service_healthy}
     restart: unless-stopped
   resource-worker:
-    image: devpilot-agent-engine:m4
+    image: devpilot-agent-engine:m6
     env_file: ./m1/runtime/engine.env
     entrypoint: [python, -m, devpilot_engine.runtime.resource_jobs]
     volumes:
@@ -106,7 +106,7 @@ services:
       control-plane: {condition: service_healthy}
     restart: unless-stopped
   agent-consumer:
-    image: devpilot-agent-engine:m4
+    image: devpilot-agent-engine:m6
     env_file: ./m1/runtime/engine.env
     entrypoint: [python, -m, devpilot_engine.worker, --role, consume]
     mem_limit: 128m
@@ -115,7 +115,7 @@ services:
       control-plane: {condition: service_healthy}
     restart: unless-stopped
   agent-publisher:
-    image: devpilot-agent-engine:m4
+    image: devpilot-agent-engine:m6
     env_file: ./m1/runtime/engine.env
     entrypoint: [python, -m, devpilot_engine.worker, --role, publish]
     mem_limit: 128m
@@ -124,7 +124,7 @@ services:
       control-plane: {condition: service_healthy}
     restart: unless-stopped
   agent-reaper:
-    image: devpilot-agent-engine:m4
+    image: devpilot-agent-engine:m6
     env_file: ./m1/runtime/engine.env
     entrypoint: [python, -m, devpilot_engine.worker, --role, reap]
     mem_limit: 384m

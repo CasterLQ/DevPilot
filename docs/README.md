@@ -1,5 +1,7 @@
 # 前后端同步文档
 
+- **2026-11-16 M6后端**：[验收](architecture/execution/M6_ACCEPTANCE.md)、[配额/Webhook/诊断契约](architecture/M6_QUOTA_WEBHOOK_API.md)、[部署](../deploy/m6/README.md)、[M7规划](superpowers/plans/2026-11-16-m7-delivery.md)。13组服务门禁通过，公网Webhook与真实writer未启用。
+
 - **2026-11-16 M5后端**：[验收](architecture/execution/M5_ACCEPTANCE.md)、[治理接口与前端交接](architecture/M5_GOVERNANCE_API.md)、[部署](../deploy/m5/README.md)、[M6计划](superpowers/plans/2026-11-16-m6-quota-webhook.md)。20组fixture门禁与7项Java定向测试通过，真实writer未启用。
 
 - **2026-11-16 M4后端**：[验收](architecture/execution/M4_ACCEPTANCE.md)、[前端契约与独立浏览器门禁](architecture/M4_FRONTEND_HANDOFF.md)、[部署](../deploy/m4/README.md)、[M5规划](superpowers/plans/2026-11-16-m5-governance.md)。六组真实服务定向验收通过，前端未改，writer关闭。
