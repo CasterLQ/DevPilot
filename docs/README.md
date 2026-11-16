@@ -1,5 +1,7 @@
 # 前后端同步文档
 
+- **2026-11-16 新架构规划（待审阅，尚未实施）**：[Java控制面/Python执行面设计](superpowers/specs/2026-11-16-control-plane-engine-design.md)、[文件迁移映射](architecture/2026-11-16-migration-map.md)、[分阶段路线](superpowers/plans/2026-11-16-control-plane-engine-roadmap.md)。旧版已保存至main与`legacy/python-architecture-20261116`标签；以下记录继续作为旧架构历史证据。
+
 - [工作空间使用指南](USER_GUIDE.md) 与 [产品能力概览](PROJECT_OVERVIEW.md)，面向实际用户的入门资料；[明暗主题与内容更新](../frontend/docs/THEME_CONTENT_EXECUTION.md) 记录本次前端发布。
 
 - [云部署实际验收](CLOUD_DEPLOYMENT_EXECUTION.md)，真实HTTPS/模型/测试仓库与持久化、续期、恢复和受限回退证据；[服务器运维](CLOUD_SERVER_OPERATIONS.md) 含登录令牌读取、启动升级和备份命令。
