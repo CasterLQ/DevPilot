@@ -70,9 +70,13 @@ class M1IntegrationTest {
     @Test void tenantIsolationRevocationAndImpersonation() throws Exception {
         var admitted=submit("one","hello"); assertEquals(202,admitted.statusCode(),admitted.body());
         String task=json.readTree(admitted.body()).path("task_id").asString();
+        String session=json.readTree(admitted.body()).path("session_id").asString();
         String originalToken=token, originalTenant=tenant;
         seed(); // identical project/user IDs, independent tenant
         assertEquals(404,request("GET","/api/v1/tasks/"+task,"",null,token).statusCode());
+        assertEquals(404,request("POST","/api/v1/tasks","{\"project_id\":\"same-project\",\"message\":\"x\",\"session_id\":\""+session+"\"}","foreign-session",token).statusCode());
+        db.update("UPDATE project_membership SET role='READER' WHERE tenant_id=?",tenant);
+        assertEquals(403,submit("reader-submit","x").statusCode());
         assertEquals(422,request("POST","/api/v1/tasks","{\"project_id\":\"same-project\",\"message\":\"x\",\"user_id\":\"victim\"}","forged",originalToken).statusCode());
         db.update("UPDATE project_membership SET enabled=false WHERE tenant_id=?",originalTenant);
         assertEquals(404,request("GET","/api/v1/tasks/"+task,"",null,originalToken).statusCode());
@@ -98,6 +102,7 @@ class M1IntegrationTest {
             db.update("UPDATE outbox_event SET status='CLAIMED',claim_token='old-worker',claim_until=TIMESTAMPADD(SECOND,-1,CURRENT_TIMESTAMP(6)) WHERE tenant_id=?",tenant);
             publisher.publishBatch(100);
             var replay=consumer.receive("devpilot.analysis.v1",3000);
+            while (replay!=null && !target.equals(replay.getMessageProperties().getMessageId())) replay=consumer.receive("devpilot.analysis.v1",3000);
             assertNotNull(replay); assertEquals(target,replay.getMessageProperties().getMessageId());
             assertArrayEquals(bytes,replay.getBody());
         } finally { factory.destroy(); }
@@ -145,5 +150,11 @@ class M1IntegrationTest {
         assertEquals(401,request("GET","/api/v1/tasks/missing","",null,"invalid").statusCode());
         assertEquals(400,request("POST","/api/v1/tasks","{\"n\":"+"1".repeat(1001)+"}","bad",token).statusCode());
         assertEquals(200,request("GET","/actuator/health/readiness","",null,token).statusCode());
+    }
+
+    @Test void largestSupplementaryUnicodeMessageIsAccepted() throws Exception {
+        var response=submit("max-unicode","🔍".repeat(16384));
+        assertEquals(202,response.statusCode(),response.body());
+        assertEquals(65536,db.queryForObject("SELECT OCTET_LENGTH(goal) FROM analysis_task WHERE tenant_id=?",Integer.class,tenant));
     }
 }

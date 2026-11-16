@@ -131,9 +131,9 @@ GitHub Webhook使用独立投递身份（可信安装/仓库/事件范围+X-GitH
 
 ## 8. 测试与交付边界
 
-`contracts/v1/cases.json`为两端共同的93个有效/无效样例，包括UTF-8字节上限、Unicode空白、日期、错误类型、缺grant、格式合法但绑定不匹配、未知字段、业务完成/usage约束。examples目录的JSON与所有错误码均使用合成数据，无密钥。
+`contracts/v1/cases.json`为两端共同的97个有效/无效样例，包括UTF-8字节上限、Unicode空白、日期、错误类型、缺grant、格式合法但绑定不匹配、未知字段、业务完成/usage约束。examples目录的JSON与所有错误码均使用合成数据，无密钥。
 
-已知非阻断限制：1001–4300位的超长整数两端都拒绝，但Java归类为INVALID_JSON、Python归类为SCHEMA_INVALID。Task3接入HTTP前需统一数字token长度限制及400/422映射；本批不声称所有非法输入的错误分类完全一致。
+2026-11-16 Task3已统一整数token最多1000位十进制数字，负号不计位数。超限两端返回INVALID_JSON，HTTP映射400；范围内超过业务安全整数上界仍返回SCHEMA_INVALID。
 
 Python与Java独立解析/验证同一批输入，并各验证请求指纹、缺包失败及Schema加载。结果见 [M1契约批次验收](execution/M1_CONTRACT_ACCEPTANCE.md)。
 

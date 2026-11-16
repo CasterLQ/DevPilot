@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-16-control-plane-engine-design.md`；文件映射：`docs/architecture/2026-11-16-migration-map.md`。
 
-状态：2026-11-16 M0与M1 Task2契约冻结批次已完成，见 `docs/architecture/execution/M1_CONTRACT_ACCEPTANCE.md`。M1 Task3/4及后续未开始。M3–M7在前一批退出后展开详细实施计划。
+状态：2026-11-16 M0与M1 Task2–4已完成，见 `docs/architecture/execution/M1_ACCEPTANCE.md`。下一步M2 Task5执行面持久接管。M3–M7在前一批退出后展开详细实施计划。
 
 ## Global Constraints
 
@@ -107,12 +107,12 @@
 - Produces: `AuthorizationService.require(Actor actor, String tenantId, String projectId, String permission): void`。
 - Produces: `TaskReceipt(task_id, execution_id, attempt_no, lifecycle)`，JSON使用snake_case；内部Actor从认证派生。
 
-- [ ] 先编写真实MySQL测试：同键返回同任务/不同payload409；跨tenant同名project不可读；用户不能指定另一身份；角色撤销生效。
-- [ ] 运行测试确认缺少实现而失败；实现最小Spring JDBC/Flyway与事务服务，再验证通过。
-- [ ] 任务、首attempt、Outbox在同一事务写入；唯一键至少包含tenant/requester/project/idempotency_key，payload_hash用于内容一致检查。
-- [ ] 保留本地访问令牌的最小身份方案，凭据只存摘要；实现Java会话与Redis存储，BFF接入在M4完成。
-- [ ] 编写并通过数据库账号隔离/越权负例；readiness区分依赖不可用与liveness。
-- [ ] 运行 `./mvnw verify`（Windows用`mvnw.cmd verify`），保存实际结果并提交。
+- [x] 先编写真实MySQL测试：同键返回同任务/不同payload409；跨tenant同名project不可读；用户不能指定另一身份；角色撤销生效。
+- [x] 运行测试确认缺少实现而失败；实现最小Spring JDBC/Flyway与事务服务，再验证通过。
+- [x] 任务、首attempt、Outbox在同一事务写入；唯一键至少包含tenant/requester/project/idempotency_key，payload_hash用于内容一致检查。
+- [x] 保留本地访问令牌的最小身份方案，凭据只存摘要；实现Java会话与Redis存储，BFF接入在M4完成。
+- [x] 编写并通过数据库账号隔离/越权负例；readiness区分依赖不可用与liveness。
+- [x] 运行 `./mvnw verify`（Windows用`mvnw.cmd verify`），保存实际结果并提交。
 
 ### Task 4：基础设施与可靠消息基础
 
@@ -126,12 +126,12 @@
 - Consumes: V2 outbox/inbox/event表与contracts/v1。
 - Produces: `OutboxPublisher.publishBatch(int limit): PublishBatchResult`；confirmed才标记发送，未知确认可重投同message_id。
 
-- [ ] 编写失败测试：数据库提交后publisher退出仍可投递；确认丢失允许重复；不可路由消息不标记已发送。
-- [ ] 配置命令/事件exchange、持久队列、有限延迟重试与DLQ，声明生产者/消费者最小权限；broker单节点不标HA。
-- [ ] 实现带claim/过期回收的Outbox批处理；发送网络请求不占长数据库事务。
-- [ ] Compose隔离新project/卷，不使用旧devpilot卷；数据服务不默认暴露宿主公网。
-- [ ] 从空卷真实启动、健康检查、停止重建、持久记录核对；不得以compose语法验证代替实际启动。
-- [ ] 在隔离环境运行集成测试并提交。
+- [x] 编写失败测试：数据库提交后publisher退出仍可投递；确认丢失允许重复；不可路由消息不标记已发送。
+- [x] 配置命令/事件exchange、持久队列、有限延迟重试与DLQ，声明生产者/消费者最小权限；broker单节点不标HA。
+- [x] 实现带claim/过期回收的Outbox批处理；发送网络请求不占长数据库事务。
+- [x] Compose隔离新project/卷，不使用旧devpilot卷；数据服务不默认暴露宿主公网。
+- [x] 从空卷真实启动、健康检查、停止重建、持久记录核对；不得以compose语法验证代替实际启动。
+- [x] 在隔离环境运行集成测试并提交。
 
 ## M2：最小异步执行与持久SSE
 

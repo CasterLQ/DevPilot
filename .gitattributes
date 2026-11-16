@@ -1,1 +1,2 @@
 tests/probes/infra/*.sh text eol=lf
+devpilot-control-plane/mvnw text eol=lf

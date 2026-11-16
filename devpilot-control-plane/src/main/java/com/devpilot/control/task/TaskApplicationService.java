@@ -6,6 +6,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.*;
 import com.devpilot.contracts.ContractValidator;
 import com.devpilot.control.project.AuthorizationService;
+import com.devpilot.control.messaging.RabbitTopology;
 import com.devpilot.control.security.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -85,8 +86,8 @@ public class TaskApplicationService {
         envelope.put("attempt_no",1); envelope.put("generation",1); envelope.put("payload",payload);
         byte[] wire=JSON.writeValueAsBytes(envelope);
         contracts.validate("analysis-requested",wire,null);
-        db.update("INSERT INTO outbox_event(message_id,tenant_id,task_id,exchange_name,routing_key,payload) VALUES (?,?,?,'devpilot.commands','analysis.requested.v1',?)",
-            message,actor.tenantId(),task,wire);
+        db.update("INSERT INTO outbox_event(message_id,tenant_id,task_id,exchange_name,routing_key,payload) VALUES (?,?,?,?,?,?)",
+            message,actor.tenantId(),task,RabbitTopology.COMMANDS,RabbitTopology.ANALYSIS_REQUESTED,wire);
         db.update("INSERT INTO audit_event(audit_id,tenant_id,actor_id,action,task_id) VALUES (?,?,?,'task.submitted',?)",
             id("audit"),actor.tenantId(),actor.userId(),task);
         // Return the stored JSON representation on first admission and all later replays.

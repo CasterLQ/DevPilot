@@ -68,7 +68,7 @@ def main():
         "queues": [],
         "bindings": [],
     }
-    for name in ["devpilot.commands", "devpilot.events", "devpilot.dead"]:
+    for name in ["devpilot.commands", "devpilot.events", "devpilot.dead", "devpilot.retry"]:
         definitions["exchanges"].append(
             {
                 "name": name,
@@ -85,7 +85,7 @@ def main():
         ("devpilot.execution-control.v1", "devpilot.commands", "execution.cancel.requested.v1"),
         ("devpilot.execution-events.v1", "devpilot.events", "execution.#"),
         ("devpilot.dlq.v1", "devpilot.dead", "#"),
-        ("devpilot.analysis.retry.v1", None, None),
+        ("devpilot.analysis.retry.v1", "devpilot.retry", "analysis.requested.v1"),
     ]:
         arguments = {} if name == "devpilot.dlq.v1" else {"x-dead-letter-exchange": "devpilot.dead"}
         if name == "devpilot.analysis.retry.v1":
@@ -124,7 +124,7 @@ def main():
         (
             "devpilot_engine",
             "rabbit_engine",
-            "^devpilot\\.(events|dead|analysis\\.retry\\.v1)$",
+            "^devpilot\\.(events|dead|retry)$",
             "^devpilot\\.(analysis|execution-control)\\.v1$",
         ),
     ]:
