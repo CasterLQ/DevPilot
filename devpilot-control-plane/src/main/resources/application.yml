@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: devpilot-control-plane
+  datasource:
+    url: ${DEVPILOT_DB_URL}
+    username: ${DEVPILOT_DB_USER:devpilot_control}
+    password: ${DEVPILOT_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 5000
+  flyway:
+    user: ${DEVPILOT_MIGRATION_USER:devpilot_migrator}
+    password: ${DEVPILOT_MIGRATION_PASSWORD}
+  data:
+    redis:
+      host: ${DEVPILOT_REDIS_HOST:localhost}
+      port: ${DEVPILOT_REDIS_PORT:6379}
+      password: ${DEVPILOT_REDIS_PASSWORD}
+      timeout: 3s
+  session:
+    redis:
+      namespace: devpilot:control:session
+    timeout: 30m
+  rabbitmq:
+    dynamic: false
+    host: ${DEVPILOT_RABBIT_HOST:localhost}
+    port: ${DEVPILOT_RABBIT_PORT:5672}
+    username: ${DEVPILOT_RABBIT_USER:devpilot_control}
+    password: ${DEVPILOT_RABBIT_PASSWORD}
+    virtual-host: devpilot
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    connection-timeout: 5s
+    template:
+      mandatory: true
+server:
+  forward-headers-strategy: none
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: strict
+        secure: ${DEVPILOT_SECURE_COOKIE:true}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db,redis,rabbit
+      show-details: never
+devpilot:
+  publisher:
+    enabled: true

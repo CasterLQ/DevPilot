@@ -35,7 +35,7 @@ public final class ContractValidator {
     private static final Set<String> BINDING_FIELDS = Set.of("tenant_id", "project_id", "task_id",
         "execution_id", "attempt_no", "generation");
     private static final JsonMapper JSON = JsonMapper.builder(JsonFactory.builder()
-            .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(32).build())
+            .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(32).maxNumberLength(1000).build())
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build())
         .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
     private final Map<String, Schema> schemas = new HashMap<>();

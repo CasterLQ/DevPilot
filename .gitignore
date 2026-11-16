@@ -34,3 +34,5 @@ deploy/backups/
 
 # others files
 INTERVIEW_NOTES.md
+devpilot-control-plane/target/
+deploy/m1/runtime/

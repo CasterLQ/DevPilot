@@ -54,6 +54,12 @@ def _no_float(_):
     raise ContractError("INVALID_JSON")
 
 
+def _integer(token):
+    if len(token.lstrip("-")) > 1000:
+        raise ContractError("INVALID_JSON")
+    return int(token)
+
+
 def _check_strings(value):
     if isinstance(value, str):
         if any(0xD800 <= ord(char) <= 0xDFFF for char in value):
@@ -126,6 +132,7 @@ class ContractValidator:
                 object_pairs_hook=_pairs,
                 parse_constant=_no_float,
                 parse_float=_no_float,
+                parse_int=_integer,
             )
             _check_strings(value)
         except (ValueError, UnicodeError, RecursionError):
