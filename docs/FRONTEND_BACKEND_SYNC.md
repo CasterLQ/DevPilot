@@ -1,5 +1,9 @@
 # 前后端同步状态
 
+2026-11-07主要功能补全。后端聚合契约已由前端完成接收，Dashboard单快照和跨任务Observability/UTC趋势均已接入，240项前端检查及3个真实隔离后端浏览器场景通过，见 [补全记录](../frontend/docs/INSIGHTS_COMPLETION_EXECUTION.md)。暂无新增必需后端API；后续真实provider采集、性能和服务器验收边界见 [聚合同步](INSIGHTS_FRONTEND_BACKEND_SYNC.md)。
+
+2026-11-07第六项部署更新。独立镜像/Compose/HTTPS/SSE与备份入口、服务端可撤销会话及生产限流/CSP已配置，实际范围见 [部署同步](DEPLOYMENT_FRONTEND_BACKEND_SYNC.md)。本机生产模式与配置校验已有证据，Docker构建/运行/卷恢复按用户安排待服务器验收；没有新增必需后端业务API。后端聚合契约已收到，下一前端批次接Dashboard单快照和跨任务观测。
+
 2026-11-06第五项前端更新。Dashboard已复用现有授权TaskPage total/最近任务与pending审批，可观测性接真实单任务TaskView/事件和检查器。当前最小范围可用，完整跨任务趋势和原子统计缺后端聚合接口，契约请求及权限/时间/usage口径已写入 [总览观测同步](INSIGHTS_FRONTEND_BACKEND_SYNC.md)。当次门禁与实际联调边界见 [前端记录](../frontend/docs/INSIGHTS_EXECUTION.md)。
 
 2026-11-06资源前端更新。Memory与Knowledge真实管理页面已接既有接口，分别完成持久CRUD及文档上传/本地索引/检索/删除和权限隔离联调。当前无新增必需后端适配项，具体进度与问题入口见 [资源同步](P43_RESOURCES_FRONTEND_SYNC.md)，当次验证见 [前端记录](../frontend/docs/P43_RESOURCES_EXECUTION.md)。与既有MCP子批次共同汇总当前P4.3资源核心交互，后续Dashboard/Observability和部署按各自阶段接续。

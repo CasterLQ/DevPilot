@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { useIdentity } from "@/hooks/use-identity";
 import { useWorkspaceStore } from "@/stores/workspace-store";
+import { ThemeToggle } from "./theme-toggle";
 
 const sections = [
   {
@@ -113,7 +114,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             selectProject(next);
             queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "identity" });
             if (pathname === "/workspace") router.replace(`/workspace?project=${encodeURIComponent(next)}`);
-            if (pathname === "/tasks" || pathname === "/observability") {
+            if (pathname === "/tasks" || pathname === "/observability" || pathname === "/dashboard") {
               const query = new URLSearchParams(window.location.search);
               query.set("project", next);
               query.set("offset", "0");
@@ -157,6 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button className="icon-button lg:hidden" type="button" aria-label="打开导航" onClick={() => setMobileOpen(true)}><Menu size={19} /></button>
           <div className="breadcrumb"><span className="breadcrumb-muted">DevPilot</span><span className="breadcrumb-slash">/</span><span>研发协作平台</span></div>
           <div className="topbar-actions">
+            <ThemeToggle />
             <span className="connection-state"><span className={`connection-dot ${identity.isError ? "connection-error" : ""}`} />{identity.isLoading ? "验证身份" : identity.isError ? "连接异常" : "已连接"}</span>
             {identity.data && <button type="button" className="login-link" onClick={() => void logout()}><span className="hidden sm:inline">退出</span><LogOut size={14} /></button>}
           </div>

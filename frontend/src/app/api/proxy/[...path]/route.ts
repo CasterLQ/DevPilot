@@ -1,10 +1,11 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { readWebSession, revokeWebSession } from "@/lib/server/web-session-store";
+import { writeRateLimit } from "@/lib/server/rate-limit";
 import { isAllowedBusinessRequest, isSafeBackendLocation, readJsonBody } from "@/lib/server/proxy-policy";
 
 import {
   backendUrl,
-  decryptSession,
   isSameOriginRequest,
   SESSION_COOKIE,
   sessionCookieOptions,
@@ -21,8 +22,13 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
   if ((origin && !isSameOriginRequest(request)) || (!origin && !["GET", "HEAD"].includes(request.method))) {
     return NextResponse.json({ error: "请求来源无效" }, { status: 403 });
   }
-  const session = decryptSession((await cookies()).get(SESSION_COOKIE)?.value);
+  const sessionId = (await cookies()).get(SESSION_COOKIE)?.value;
+  const session = readWebSession(sessionId);
   if (!session) return NextResponse.json({ error: "登录已过期，请重新登录" }, { status: 401 });
+  if (!["GET", "HEAD"].includes(request.method)) {
+    const quota = writeRateLimit(session);
+    if (!quota.allowed) return NextResponse.json({ error: "请求过于频繁，请稍后重试" }, { status: 429, headers: { "Retry-After": String(quota.retryAfter), "Cache-Control": "no-store" } });
+  }
 
   const { path } = await context.params;
   if (!isAllowedBusinessRequest(request.method, path)) {
@@ -81,7 +87,10 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
     if (!upstream.ok) {
       await upstream.body?.cancel().catch(() => undefined);
       const response = NextResponse.json({ error: userMessageForStatus(upstream.status) }, { status: upstream.status, headers: responseHeaders });
-      if (upstream.status === 401) response.cookies.set(SESSION_COOKIE, "", { ...sessionCookieOptions(), maxAge: 0 });
+      if (upstream.status === 401) {
+        revokeWebSession(sessionId);
+        response.cookies.set(SESSION_COOKIE, "", { ...sessionCookieOptions(), maxAge: 0 });
+      }
       return response;
     }
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });

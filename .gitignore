@@ -27,6 +27,10 @@ coverage/
 *.tsbuildinfo
 playwright-report/
 test-results/
+frontend/.data/
+deploy/secrets/
+deploy/tls/
+deploy/backups/
 
 # others files
 INTERVIEW_NOTES.md

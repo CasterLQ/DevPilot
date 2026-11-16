@@ -1,0 +1,110 @@
+name: ${COMPOSE_PROJECT_NAME:-devpilot}
+
+x-backend: &backend
+  image: devpilot-backend:local
+  build:
+    context: .
+    dockerfile: deploy/docker/backend.Dockerfile
+  restart: unless-stopped
+  init: true
+  environment: &backend-env
+    APP_ENV: production
+    MODEL_PROVIDER: ${MODEL_PROVIDER:?Set MODEL_PROVIDER explicitly in deploy/.env}
+    MODEL_ID: ${MODEL_ID:-}
+    MODEL_BASE_URL: ${MODEL_BASE_URL:-}
+    MODEL_API_KEY_FILE: /run/secrets/model_api_key
+    GITHUB_TOKEN_FILE: /run/secrets/github_token
+    GITHUB_WRITE_TOKEN_FILE: /run/secrets/github_write_token
+    GITHUB_REPOSITORY: ${GITHUB_REPOSITORY:-}
+    DATABASE_URL: sqlite:////data/devpilot.db
+    WORKSPACE_ROOT: /data/workspace
+    KNOWLEDGE_DIR: /data/knowledge
+    VECTOR_DIR: /data/vectors
+    FASTEMBED_CACHE_PATH: /cache
+    SEED_DEMO_WORKSPACE: ${SEED_DEMO_WORKSPACE:-false}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  volumes:
+    - app_data:/data
+    - embedding_cache:/cache
+  secrets:
+    - model_api_key
+    - github_token
+    - github_write_token
+  networks: [private]
+  stop_grace_period: 60s
+
+services:
+  backend:
+    <<: *backend
+    healthcheck:
+      test: [CMD, python, /opt/deploy/backend_health.py]
+      interval: 20s
+      timeout: 8s
+      start_period: 60s
+      retries: 5
+
+  worker:
+    <<: *backend
+    profiles: [worker]
+    command: [python, -m, devpilot.governance.worker, --interval, "10"]
+    depends_on:
+      backend: {condition: service_healthy}
+
+  frontend:
+    image: devpilot-frontend:local
+    build: {context: ./frontend}
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      BACKEND_INTERNAL_URL: http://backend:7777
+      APP_ORIGIN: ${APP_ORIGIN:?Set the exact external HTTPS origin}
+      AUTH_SECRET_FILE: /run/secrets/auth_secret
+      WEB_SESSION_DB: /data/web-sessions.db
+      TRUST_PROXY_HEADERS: "true"
+      WEB_LOGIN_LIMIT: ${WEB_LOGIN_LIMIT:-10}
+      WEB_WRITE_LIMIT: ${WEB_WRITE_LIMIT:-30}
+    volumes: [web_sessions:/data]
+    secrets: [auth_secret]
+    networks: [private]
+    depends_on:
+      backend: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 8s
+      start_period: 30s
+      retries: 5
+
+  edge:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    ports: ["${HTTPS_BIND:-127.0.0.1}:${HTTPS_PORT:-8443}:443"]
+    volumes:
+      - ./deploy/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/tls:/etc/nginx/tls:ro
+    networks: [private]
+    depends_on:
+      frontend: {condition: service_healthy}
+
+  ops:
+    image: devpilot-backend:local
+    profiles: [tools]
+    entrypoint: [python, /opt/deploy/volume_archive.py]
+    volumes:
+      - app_data:/volumes/app
+      - web_sessions:/volumes/web
+      - embedding_cache:/volumes/cache
+    networks: [private]
+
+volumes:
+  app_data:
+  web_sessions:
+  embedding_cache:
+networks:
+  private:
+secrets:
+  auth_secret: {file: ./deploy/secrets/auth_secret}
+  model_api_key: {file: ./deploy/secrets/model_api_key}
+  github_token: {file: ./deploy/secrets/github_token}
+  github_write_token: {file: ./deploy/secrets/github_write_token}

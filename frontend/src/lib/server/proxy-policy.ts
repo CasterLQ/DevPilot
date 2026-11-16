@@ -1,5 +1,7 @@
 const methods: Record<string, string[]> = {
   "devpilot/me": ["GET"],
+  "devpilot/dashboard": ["GET"],
+  "devpilot/observability/summary": ["GET"],
   "devpilot/tasks": ["GET", "POST"],
   "devpilot/sessions": ["GET"],
   "devpilot/memories": ["GET", "POST"],

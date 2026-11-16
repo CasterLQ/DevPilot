@@ -1,6 +1,14 @@
 # 前后端同步文档
 
-- [总览与观测 API 契约](INSIGHTS_API_CONTRACT.md)，Dashboard 单快照计数、最新 attempt 跨任务事件汇总、Token 覆盖、独立耗时与 UTC 趋势。接入状态见 [同步请求](INSIGHTS_FRONTEND_BACKEND_SYNC.md)。
+- [工作空间使用指南](USER_GUIDE.md) 与 [产品能力概览](PROJECT_OVERVIEW.md)，面向实际用户的入门资料；[明暗主题与内容更新](../frontend/docs/THEME_CONTENT_EXECUTION.md) 记录本次前端发布。
+
+- [云部署实际验收](CLOUD_DEPLOYMENT_EXECUTION.md)，真实HTTPS/模型/测试仓库与持久化、续期、恢复和受限回退证据；[服务器运维](CLOUD_SERVER_OPERATIONS.md) 含登录令牌读取、启动升级和备份命令。
+
+- [云服务器部署方案](CLOUD_DEPLOYMENT_PLAN.md)，已核实服务器基线、devpilot.lqtoday.top域名、80/443分工、发布/验收/回滚阶段和DNS前置条件。
+
+- [服务器部署教程](../deploy/README.md)，独立镜像/Compose、HTTPS、身份和备份恢复；[本批跨端同步](DEPLOYMENT_FRONTEND_BACKEND_SYNC.md) 明确服务器待验收项。
+
+- [总览与观测 API 契约](INSIGHTS_API_CONTRACT.md)，Dashboard 单快照计数、最新 attempt 跨任务事件汇总、Token 覆盖、独立耗时与 UTC 趋势。前端已接入，见 [补全记录](../frontend/docs/INSIGHTS_COMPLETION_EXECUTION.md) 和 [同步](INSIGHTS_FRONTEND_BACKEND_SYNC.md)。
 - [P4.2前端第二批同步](P42_FRONTEND_BATCH2_SYNC.md)，提案/快照联调、恢复边界和可选源任务过滤适配建议。
 - [P4.3 MCP前端同步](P43_MCP_FRONTEND_SYNC.md)，页面/BFF/运行时契约和真实stdio联调，后端适配问题统一入口。
 - [P4.3 MCP契约](P43_MCP_API_CONTRACT.md)，固定服务器、真实发现/检查与授权历史查询，供独立前端对话接续。

@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { readBoundedRequestBody } from "@/lib/server/proxy-policy";
+import { cookies } from "next/headers";
+import { CurrentIdentitySchema } from "@/types/schemas";
+import { createWebSession, revokeWebSession } from "@/lib/server/web-session-store";
+import { loginRateLimit } from "@/lib/server/rate-limit";
 
 import {
   backendUrl,
-  encryptSession,
   isSameOriginRequest,
   SESSION_COOKIE,
   SESSION_MAX_AGE_SECONDS,
@@ -21,6 +24,12 @@ function loginFailure(request: Request, reason: string) {
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) {
     return loginFailure(request, "origin");
+  }
+  const quota = loginRateLimit(request);
+  if (!quota.allowed) {
+    const response = loginFailure(request, "rate");
+    response.headers.set("Retry-After", String(quota.retryAfter));
+    return response;
   }
   const contentType = request.headers.get("content-type") ?? "";
   if (!/^(multipart\/form-data|application\/x-www-form-urlencoded)(;|$)/i.test(contentType)) {
@@ -53,8 +62,11 @@ export async function POST(request: Request) {
       return loginFailure(request, "backend");
     }
 
+    const identity = CurrentIdentitySchema.parse(await probe.json());
+    const previous = (await cookies()).get(SESSION_COOKIE)?.value;
+    const id = createWebSession({ token, userId: identity.user_id, expiresAt: Date.now() + SESSION_MAX_AGE_SECONDS * 1000 }, previous);
     const response = NextResponse.redirect(new URL("/dashboard", process.env.APP_ORIGIN ?? request.url), 303);
-    response.cookies.set(SESSION_COOKIE, encryptSession({ token, expiresAt: Date.now() + SESSION_MAX_AGE_SECONDS * 1000 }), sessionCookieOptions());
+    response.cookies.set(SESSION_COOKIE, id, sessionCookieOptions());
     response.headers.set("Cache-Control", "no-store");
     return response;
   } catch {
@@ -66,6 +78,7 @@ export async function DELETE(request: Request) {
   if (!isSameOriginRequest(request)) {
     return NextResponse.json({ error: "退出请求来源无效" }, { status: 403 });
   }
+  revokeWebSession((await cookies()).get(SESSION_COOKIE)?.value);
   const response = NextResponse.json({ ok: true });
   response.cookies.set(SESSION_COOKIE, "", { ...sessionCookieOptions(), maxAge: 0 });
   response.headers.set("Cache-Control", "no-store");

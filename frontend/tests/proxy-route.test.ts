@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ token: null as string | null }));
+vi.mock("@/lib/server/web-session-store", () => ({
+  readWebSession: () => state.token ? { token: state.token, expiresAt: Date.now() + 60_000 } : null,
+  revokeWebSession: vi.fn(),
+  consumeRateLimit: () => ({ allowed: true, retryAfter: 0 }),
+}));
 
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: "session-cookie" }) }) }));
 vi.mock("@/lib/server/session", () => ({

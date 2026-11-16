@@ -1,0 +1,13 @@
+[Unit]
+Description=Renew and deploy DevPilot TLS certificate
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+ConditionPathExists=/home/lq/apps/devpilot/current
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/bin/python3 /home/lq/apps/devpilot/ops/certificates.py renew --shared-root /home/lq/apps/devpilot/shared --release-root /home/lq/apps/devpilot/current --domain devpilot.lqtoday.top --webroot /home/lq/mydata/nginx/html
+TimeoutStartSec=1800
+PrivateTmp=true

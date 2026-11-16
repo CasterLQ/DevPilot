@@ -150,7 +150,7 @@ function WorkspaceContent({ userId, projectId, canRun }: { userId: string; proje
         {stream.error && <div className="workspace-alert workspace-alert-error" role="alert">{stream.error}</div>}
         {stream.events.length > 0 && busy && <p className="live-stage">当前阶段：{stream.events.at(-1)?.stage ?? stream.events.at(-1)?.event_type}</p>}
         {stream.taskId && !busy && <div className="result-actions"><button type="button" className="text-link" onClick={() => void stream.restore(stream.taskId!, true)}>恢复事件流 / 刷新状态</button></div>}
-        <TaskComposer busy={busy} enabled={canSubmit} onStop={stream.stop} onSubmit={(text) => {
+        <TaskComposer busy={busy} enabled={canSubmit} initialStarter={params.get("starter")} onStop={stream.stop} onSubmit={(text) => {
           void stream.submit(text, (id) => {
             requested.current = id;
             navigate(id, sessionFromUrl || undefined);

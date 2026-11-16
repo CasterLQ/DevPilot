@@ -1,0 +1,15 @@
+**
+!backend/
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/README.md
+!backend/src/
+!backend/src/**
+!backend/data/
+!backend/data/workspace/
+!backend/data/workspace/repo.json
+!deploy/
+!deploy/docker/
+!deploy/docker/**
+**/__pycache__
+**/*.pyc

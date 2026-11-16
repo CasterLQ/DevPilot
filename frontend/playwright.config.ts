@@ -16,7 +16,7 @@ export default defineConfig({
   webServer: [
     { command: '"../backend/.venv/Scripts/python.exe" e2e/support/backend.py --port 7791', cwd: frontendRoot, url: "http://127.0.0.1:7791/health", reuseExistingServer: false, timeout: 120_000, env: { DEVPILOT_E2E_STATE: stateDir } },
     { command: "pnpm exec next dev --hostname 127.0.0.1 --port 3100", cwd: frontendRoot, url: "http://127.0.0.1:3100/login", reuseExistingServer: false, timeout: 120_000,
-      env: { NODE_ENV: "development", BACKEND_INTERNAL_URL: "http://127.0.0.1:7791", APP_ORIGIN: "http://127.0.0.1:3100", AUTH_SECRET: randomBytes(32).toString("hex"), DEVPILOT_NEXT_DIST_DIR: ".next-e2e" },
+      env: { NODE_ENV: "development", BACKEND_INTERNAL_URL: "http://127.0.0.1:7791", APP_ORIGIN: "http://127.0.0.1:3100", AUTH_SECRET: randomBytes(32).toString("hex"), WEB_SESSION_DB: path.join(stateDir, "web-sessions.db"), DEVPILOT_NEXT_DIST_DIR: ".next-e2e" },
     },
   ],
 });

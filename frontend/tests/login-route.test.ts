@@ -1,7 +1,14 @@
-import { afterEach, expect, it, vi } from "vitest";
+// @vitest-environment node
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 import { POST } from "@/app/api/session/route";
 
-afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+let directory: string;
+beforeEach(() => { directory = mkdtempSync(path.join(tmpdir(), "devpilot-login-")); vi.stubEnv("WEB_SESSION_DB", path.join(directory, "session.db")); });
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); rmSync(directory, { recursive: true, force: true }); });
 
 it("accepts the login page's native URL-encoded form and sets an HttpOnly session", async () => {
   vi.stubEnv("AUTH_SECRET", "23".repeat(32));

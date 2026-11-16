@@ -1,6 +1,8 @@
 # DevPilot 本机前后端完整联调教程
 
-更新于 2026-11-06。适用于当前代码和 Windows PowerShell。以下使用本机已有项目路径，迁移机器时替换路径即可。
+云服务器现已部署到 https://devpilot.lqtoday.top ，使用方式见 [服务器运维手册](CLOUD_SERVER_OPERATIONS.md)。本文仍用于本机开发，不能把本机.env/数据库直接覆盖云端数据。
+
+更新于 2026-11-07。适用于当前代码和 Windows PowerShell。以下使用本机已有项目路径，迁移机器时替换路径即可。服务器 Docker/HTTPS 启动、身份和备份恢复见 [独立部署教程](../deploy/README.md)。
 
 第 1～7 节体验登录、Agent 工作台、多轮历史、记忆和 MCP。第 8 节体验 Knowledge API，第 9 节切换 DeepSeek，第 10 节演示人工审批与 GitHub Issue 写入。
 
@@ -9,14 +11,15 @@
 | 页面 | 当前能力 |
 |---|---|
 | `/workspace` | 提交任务、实时事件、执行检查器、报告、服务器历史、刷新恢复及多轮续聊 |
-| `/tasks` | 输入 task_id 查询本人授权任务及持久事件，列表界面仍待后续批次 |
-| `/memory` | 真实记忆列表、范围切换、编辑、删除，新增可通过工作台声明或 API 捕获 |
+| `/tasks` | 本人授权任务列表、生命周期/工作流/时间筛选、分页、详情及工作台跳转 |
+| `/memory` | 项目记忆捕获、搜索、scope/kind筛选、分页、编辑、删除与来源 |
 | `/mcp` | 固定服务器、六工具发现、参数 Schema、主动检查、本人终态历史与筛选分页 |
-| `/approvals` | 审批列表、固定快照、另一身份批准或拒绝，提案及执行使用第 10 节 API |
-| `/knowledge` | 当前为能力说明页，后端上传、索引、检索与删除 API 按第 8 节体验 |
-| Dashboard、可观测性、设置 | 按各页面现有功能展示，完整聚合指标与配置管理待对应批次 |
+| `/approvals` | 授权审批分页、固定快照、跨身份决定/撤销，申请人恢复/取消和只读核对 |
+| `/knowledge` | 文档列表、MD/TXT上传、索引job、重建、检索来源及删除；第8节API仍可用 |
+| Dashboard、可观测性 | 单授权快照、生命周期/近期任务/可见待办；跨任务指标、覆盖、独立耗时、UTC趋势、时间/工作流筛选及单任务持久检查器 |
+| `/settings` | 已有能力说明，账号/SSO配置管理尚未实现 |
 
-Knowledge 页面部分说明仍沿用早期状态，后端已提供管理 API。P3 冻结质量验收当前为未通过。
+上述产品能力按各批次工程验收范围说明。P3 冻结质量验收以其独立记录为准，不能从页面或部署验证推定通过。
 
 本机请求链路如下。
 
@@ -105,7 +108,7 @@ AUTH_SECRET=在此填写生成的64位十六进制随机值
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-开发配置中删除模板的 `NODE_ENV=production` 行，由 pnpm dev 设置开发环境。AUTH_SECRET 用于加密登录 Cookie，保存在本机环境文件。
+开发配置中删除模板的 `NODE_ENV=production` 行，由 pnpm dev 设置开发环境。AUTH_SECRET 用于加密服务端 `.data/web-sessions.db` 内的会话记录，浏览器 Cookie 只保存随机会话 ID。本批升级后旧 Cookie 需要重新登录，退出会撤销服务端 Web 会话。密钥保存在本机环境文件。
 
 浏览器统一访问 `http://localhost:3000`，与 APP_ORIGIN 保持一致。BACKEND_INTERNAL_URL 是 Next.js 服务端访问后端的地址。
 

@@ -18,11 +18,15 @@
 
 更新：2026-11-04。基线为 [P2 整体验收](../../backend/docs/P2_ACCEPTANCE.md)、[P2.5 契约说明](../../backend/docs/P25_EXECUTION.md) 和当前定向检查的业务/治理路由。本文中“现有”表示源码已实现；“拟新增”表示前端产品化所需的最小业务适配器，尚不可调用。
 
+## 2026-11-07 聚合接入
+
+GET `/devpilot/dashboard` 与 `/devpilot/observability/summary` 已加入精确BFF白名单、运行时schema及统一service。必填project_id；可选started_from/started_before采用任务创建时间半开区间，观测另支持精确workflow_id。单快照权限null、服务端生成时间、UTC桶边界、采样和时长口径见 [正式契约](../../docs/INSIGHTS_API_CONTRACT.md)。当前页面已消费两接口，不再以多个TaskPage请求合成Dashboard。409最多只读重取一次，作用域不符拒绝，授权失败清理。实现与验证见 [补全记录](INSIGHTS_COMPLETION_EXECUTION.md)。
+
 ## 认证和代理
 
 浏览器 → Next.js 同源 `/api/*` → 内网 DevPilot `/devpilot/*`。业务 Bearer 仅由 BFF 携带；模型、AgentOS 管理和 MCP 凭据不得进入浏览器。后端身份来自认证主体，前端不发送自行指定的 user_id。
 
-现有 `POST /api/session` 接收用户业务令牌并校验 `/devpilot/me`；`GET /api/session/me` 返回安全身份；`DELETE /api/session` 清除 Cookie。当前是加密 Cookie 封装，不是服务端可撤销 Web session。强化方案和上线门禁见新实施计划。
+现有 `POST /api/session` 校验业务令牌及 `/devpilot/me`，创建固定8小时的服务端Web session；`GET /api/session/me` 返回安全身份；`DELETE /api/session` 撤销服务端记录并清除Cookie。浏览器仅持随机ID，SQLite只保存ID hash与AES-GCM加密Bearer；轮换/退出/上游401使旧ID失效。退出不撤销独立后端令牌。生产限流与HTTPS部署见 [部署教程](../../deploy/README.md)，当前验证边界见 [执行记录](DEPLOYMENT_EXECUTION.md)。
 
 ## 已有业务 API
 

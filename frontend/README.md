@@ -1,10 +1,14 @@
 # DevPilot Frontend
 
+云部署已完成：https://devpilot.lqtoday.top 。登录令牌读取与服务器启动/备份命令见 [运维手册](../docs/CLOUD_SERVER_OPERATIONS.md)，真实验收边界见 [云部署记录](../docs/CLOUD_DEPLOYMENT_EXECUTION.md)。
+
 前端内部设计和实施计划位于 `docs/`；前后端契约、联调和进度同步从 [项目共享 docs](../docs/README.md) 进入。
 
 独立的 Next.js App Router + React + TypeScript 前端，通过同源 BFF 连接 `../backend/` 的 Python + Agno + AgentOS。需求为工作区根目录 `DevPilot_Frontend_Codex_Spec.md`，参考图位于 `docs/picture_reference/`。
 
 ## 当前状态
+
+2026-11-07，Dashboard单授权快照与跨任务观测聚合、覆盖/独立耗时/UTC趋势及筛选已接真实后端，见 [补全记录](docs/INSIGHTS_COMPLETION_EXECUTION.md)。当前核心页面包括工作台、任务/审批、Memory/Knowledge/MCP、Dashboard和单任务/跨任务观测。独立Dockerfiles、单机Compose、HTTPS/SSE、可撤销Web会话、限流及备份入口也已配置；服务器容器验收按用户安排后续进行，见 [部署教程](../deploy/README.md)。以下保留历史记录，以 [实施状态](docs/IMPLEMENTATION_STATUS.md) 为准。
 
 2026-11-06，P4.2第二批已接工作台分析报告的提案入口、同键恢复和完整固定快照。GitHub模式且首项问题证据合法的已完成报告提供入口，已有提案优先读取。验证和恢复限制见 [第二批执行记录](docs/P42_BATCH2_EXECUTION.md)。下一批为审批与执行结果闭环。
 
@@ -14,7 +18,7 @@
 
 后端 P2.0–P2.6 当前约定范围已整体验收通过，治理 writer/worker、恢复/取消/核对、持久 SSE 和审计可直接复用。B1 已完成类型与生命周期适配；下一批接续P4.2/B3治理与任务管理。见 [后续实施计划](docs/superpowers/plans/2026-11-04-frontend-p2-integration.md) 和 [API 契约](docs/API_INTEGRATION.md)。
 
-Dashboard、Knowledge、Observability当前使用能力说明页。MCP页面已完成本批真实只读管理接入。任务中心分页/操作、其余资源管理、生产身份和部署由后续批次推进。工作台历史由服务器授权会话读取，支持GET事件补读、手动恢复与真实多轮续接。Zustand用于身份/项目UI状态，流协议沿用业务SSE。
+当前工作台历史由服务器授权会话读取，支持GET事件补读、手动恢复与真实多轮续接。Zustand用于身份/项目UI状态，流协议沿用业务SSE。完整聚合、企业SSO及服务器部署验收分别推进，不能从既有核心页面推定全部产品门禁通过。
 
 详见 [实施状态](docs/IMPLEMENTATION_STATUS.md)、[接口核查](docs/BACKEND_AUDIT.md)、[产品设计](docs/superpowers/specs/2026-11-04-frontend-design.md) 和 [实施计划](docs/superpowers/plans/2026-11-04-frontend-product.md)。
 

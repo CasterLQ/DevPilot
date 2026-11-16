@@ -20,7 +20,7 @@ function ResultActions({ text, id }: { text: string; id: string }) {
 
 export function ChatThread({ turns, proposalScope, onProposalAccessDenied }: { turns: WorkspaceTurn[]; proposalScope?: { userId: string; projectId: string; canPropose: boolean }; onProposalAccessDenied?: (message: string) => void }) {
   return <div className="message-list" aria-label="对话记录" aria-live="polite">
-    {!turns.length && <div className="chat-empty"><div className="empty-mark"><Activity size={22} /></div><h2>从一个研发问题开始</h2><p>分析结果、执行阶段和来源均由后端返回。</p></div>}
+    {!turns.length && <div className="chat-empty"><div className="empty-mark"><Activity size={22} /></div><p className="eyebrow">YOUR NEXT DEVELOPMENT TASK</p><h2>从一个研发问题开始</h2><p>说明你想解决的问题，DevPilot 会结合仓库与项目资料进行分析。</p><div className="workspace-guide"><article><strong>描述目标</strong><span>选择下方示例，补充范围和约束。</span></article><article><strong>查看过程</strong><span>在执行轨迹中跟随 Agent 与工具调用。</span></article><article><strong>核对结果</strong><span>检查证据与来源，再决定下一步行动。</span></article></div></div>}
     {turns.map((turn) => <Fragment key={turn.id}>
       {turn.prompt && <article className="message-row message-user"><span className="message-avatar">你</span><div className="message-content"><span className="message-author">你</span><p className="user-prompt">{turn.prompt}</p></div></article>}
       {!turn.prompt && turn.task && <p className="inspector-empty">原始输入暂不可用</p>}

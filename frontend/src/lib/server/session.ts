@@ -1,17 +1,20 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 export const SESSION_COOKIE = "devpilot_session";
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 8;
 
-export type BackendSession = { token: string; expiresAt: number };
+export type BackendSession = { token: string; expiresAt: number; userId?: string };
 
 function encryptionKey() {
-  const secret = process.env.AUTH_SECRET;
+  const secret = process.env.AUTH_SECRET_FILE ? readFileSync(process.env.AUTH_SECRET_FILE, "utf8").trim() : process.env.AUTH_SECRET;
   if (!secret || !/^[a-f0-9]{64}$/i.test(secret)) {
     throw new Error("AUTH_SECRET must be a 32-byte hexadecimal value");
   }
   return Buffer.from(secret, "hex");
 }
+
+export function validateSessionSecret() { encryptionKey(); }
 
 export function encryptSession(session: BackendSession) {
   const iv = randomBytes(12);

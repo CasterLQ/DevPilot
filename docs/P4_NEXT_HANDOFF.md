@@ -1,5 +1,11 @@
 # P4 下一批执行入口
 
+2026-11-08云部署工程及真实模型/测试仓库只读链路已完成，当前入口 https://devpilot.lqtoday.top 。实际镜像/TLS/恢复/受限回退与检查结果见 [云验收](CLOUD_DEPLOYMENT_EXECUTION.md)，操作见 [服务器运维](CLOUD_SERVER_OPERATIONS.md)。后端可核查首次冷索引超时体验，见 [部署同步](DEPLOYMENT_FRONTEND_BACKEND_SYNC.md)；真实写入、P3语义质量与生产规模压测仍分别管理。
+
+2026-11-07前端聚合主要功能补全已接正式Dashboard/Observability接口，新增单快照总览、跨任务覆盖/工具/角色/Token与独立时长、UTC趋势和自定义时间/工作流筛选。见 [前端记录](../frontend/docs/INSIGHTS_COMPLETION_EXECUTION.md) 及 [同步](INSIGHTS_FRONTEND_BACKEND_SYNC.md)。当前没有新增必需后端接口，接续重点为服务器部署/恢复验收与真实模型业务验收，仍区分生产和隔离Mock证据。以下为按时间保留的历史入口。
+
+2026-11-07前端第六项已推进部署配置与生产会话强化。用户安排在已有Docker的服务器后续实测，本机没有安装Engine；独立镜像、Compose、HTTPS/SSE、备份恢复入口及服务器待验收清单见 [部署同步](DEPLOYMENT_FRONTEND_BACKEND_SYNC.md)，结果见 [前端记录](../frontend/docs/DEPLOYMENT_EXECUTION.md)。当前没有新增必需后端接口；前端下一批接已交付的聚合契约，不将服务器上线记为已完成。
+
 2026-11-06后端聚合适配已交付。Dashboard 单授权快照和跨任务观测汇总见 [正式契约](INSIGHTS_API_CONTRACT.md)，实际响应和 104 项相关回归见 [后端记录](../backend/docs/INSIGHTS_EXECUTION.md)。前端独立对话可接两个新 GET、schema 与趋势，后端继续承接具体联调并准备 P4.4。下面的请求入口保留为当时状态。
 
 2026-11-06前端第五项已接现有接口可支持的总览与单任务观测。后端接续请先读 [聚合接口适配请求](INSIGHTS_FRONTEND_BACKEND_SYNC.md)，补齐时间/权限一致的Dashboard快照和跨任务观测，明确无采集值、角色与provider调用、并行耗时口径。前端实际范围和结果见 [执行记录](../frontend/docs/INSIGHTS_EXECUTION.md)。完整聚合接收后续交付，单机部署/恢复仍按P4.4管理。

@@ -1,0 +1,28 @@
+x-server-logs: &server-logs
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
+services:
+  backend:
+    image: devpilot-backend:${RELEASE_ID:?Set RELEASE_ID}
+    logging: *server-logs
+  worker:
+    image: devpilot-backend:${RELEASE_ID:?Set RELEASE_ID}
+    logging: *server-logs
+  frontend:
+    image: devpilot-frontend:${RELEASE_ID:?Set RELEASE_ID}
+    logging: *server-logs
+  edge:
+    ports: !override ["0.0.0.0:443:443"]
+    volumes:
+      - ${SHARED_ROOT:?Set SHARED_ROOT}/tls:/etc/nginx/tls:ro
+    logging: *server-logs
+  ops:
+    image: devpilot-backend:${RELEASE_ID:?Set RELEASE_ID}
+    logging: *server-logs
+
+secrets:
+  auth_secret: {file: "${SHARED_ROOT}/secrets/auth_secret"}
+  model_api_key: {file: "${SHARED_ROOT}/secrets/model_api_key"}
+  github_token: {file: "${SHARED_ROOT}/secrets/github_token"}
+  github_write_token: {file: "${SHARED_ROOT}/secrets/github_write_token"}
