@@ -1,6 +1,6 @@
 # DevPilot Java 控制面与 Python 执行面设计
 
-日期：2026-11-16（Asia/Shanghai）。状态：规划草案，待用户审阅；未开始产品代码改造。
+日期：2026-11-16（Asia/Shanghai）。状态：用户已授权执行M0，技术预检见 `docs/architecture/execution/M0_ACCEPTANCE.md`；M1及产品代码改造尚未开始。
 
 ## 1. 目标与决策来源
 
@@ -149,7 +149,7 @@ Memory 的内容与版本以引擎库为准，Java 不另存一份可变记忆�
 1. Java 在同一事务中写任务/attempt/Outbox；发布器使用 publisher confirms 和不可路由检测，失败保留待发送记录。
 2. Python 收到命令后先在引擎库写 inbox 与 execution_job，唯一约束去重；持久接管成功才 ACK。相同 execution_id 即使使用新 message_id 也不新增job，不同payload/hash或作用域则拒绝并审计。ACK 不表示模型执行完成。
 3. 引擎本地 worker 使用数据库执行租约领取 execution_job；租约代次贯穿结果和记忆提交。Java 管业务 attempt，不再同时抢占引擎 worker 的同一租约。
-4. 引擎事件与相应执行状态/最终结果通过同一引擎事务写 engine_outbox。Java 消费后在同一控制库事务内去重、校验 attempt/generation、写事件/业务状态，再 ACK。
+4. 引擎应用层执行状态/最终结果与 engine_outbox 在同一引擎事务提交。Agno 原生 session/run 使用SDK自己的事务，先持久并读回核验，再提交应用终态；不能声称两个SDK调用天然属于同一事务。原生run已保存而应用终态未提交的窗口要核对/记录，不能盲重跑模型。Java 消费后在同一控制库事务内去重、校验 attempt/generation、写事件/业务状态，再 ACK。
 5. 消息至少一次处理：重复 message_id 不重复应用；终态不被迟到 started 覆盖。sequence 缺口可由内部事件查询按 execution 补取；超时缺口报警并标记覆盖不全，不制造缺失事件。
 6. 未被接管的 Outbox 可重投同一 execution；已 ACCEPTED/RUNNING 的任务不能因 RPC/MQ 超时自动创建新的 attempt。
 

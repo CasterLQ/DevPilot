@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-16-control-plane-engine-design.md`；文件映射：`docs/architecture/2026-11-16-migration-map.md`。
 
-状态：本轮只完成规划。M0–M2是首批可拆解任务；M3–M7为有门禁的路线，在前一批退出后展开详细实施计划。本计划不是要求一次生成全部代码。
+状态：2026-11-16用户授权执行M0，双平台技术预检已通过，结果见 `docs/architecture/execution/M0_ACCEPTANCE.md`。M1及后续未开始。M0–M2是首批可拆解任务；M3–M7在前一批退出后展开详细实施计划。
 
 ## Global Constraints
 
@@ -60,13 +60,13 @@
 - Consumes: 当前锁定Python依赖、已安装MySQLDb签名、可用隔离Docker宿主机。
 - Produces: 明确版本/镜像摘要、数据库适配器选项、集成命令和可行性记录。
 
-- [ ] 确定可用Docker测试环境并记录OS/CPU/内存/卷目录；本机不可用时使用隔离Linux测试主机，不操作旧生产project。
-- [ ] 核验Java21与Boot稳定系列、AMQP/Security/Session/Flyway/Testcontainers组合并固定版本；不使用latest标签。
-- [ ] 编写MySQL预检，真实保存/读取Agno会话、run、memory，在第二独立进程读取；验证UTF-8中文/换行与更新删除。
-- [ ] 验证当前Agno版本的MySQL事务/错误传播/表名配置；确认引擎账号无法写控制库。
-- [ ] 验证LanceDB新generation构建、旧版本读取、双读进程和构建失败不影响已发布版本；失败则修订拓扑。
-- [ ] 运行 `uv run --project tests/probes --locked pytest tests/probes -q` 并保存脱敏日志；任一核心适配失败先修订设计，再开始M1。
-- [ ] 提交ADR与预检测试，记录实际命令；此时不启用真实模型或GitHub writer。
+- [x] 确定可用Docker测试环境并记录OS/CPU/内存/卷目录；本机不可用时使用隔离Linux测试主机，不操作旧生产project。
+- [x] 核验Java21与Boot稳定系列、AMQP/Security/Session/Flyway/Testcontainers组合并固定版本；不使用latest标签。
+- [x] 编写MySQL预检，真实保存/读取Agno会话、run、memory，在第二独立进程读取；验证UTF-8中文/换行与更新删除。
+- [x] 验证当前Agno版本的MySQL事务/错误传播/表名配置；确认引擎账号无法写控制库。
+- [x] 验证LanceDB新generation构建、旧版本读取、双读进程和构建失败不影响已发布版本；失败则修订拓扑。
+- [x] 运行 `uv run --project tests/probes --locked pytest tests/probes -q` 并保存脱敏日志；双平台完整probe套件通过，Java独立完整测试通过。
+- [x] 提交ADR与预检测试，记录实际命令；不启用真实模型或GitHub writer。
 
 ## M1：契约、服务基础、身份与持久化
 
