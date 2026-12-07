@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from devpilot_engine.knowledge_limits import MAX_DOCUMENT_BYTES
+
 
 class ResourceScope(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
@@ -37,7 +39,7 @@ class Document(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     filename: str
     content_hash: str = Field(pattern=r"^[a-f0-9]{64}$")
-    size_bytes: int = Field(ge=1, le=65536)
+    size_bytes: int = Field(ge=1, le=MAX_DOCUMENT_BYTES)
     _filename = field_validator("filename")(filename)
 
 

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.devpilot.control.persistence.mapper.WebhookMapper">
+  <resultMap id="CredentialLockRow" type="com.devpilot.control.persistence.row.PersistenceRows$CredentialLockRow">
+    <constructor>
+      <arg column="credential_id" name="credentialId" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="RepositoryConfigurationRow" type="com.devpilot.control.persistence.row.PersistenceRows$RepositoryConfigurationRow">
+    <constructor>
+      <arg column="project_id" name="projectId" javaType="java.lang.String"/>
+      <arg column="repository_ref" name="repositoryRef" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="WebhookBindingRow" type="com.devpilot.control.persistence.row.PersistenceRows$WebhookBindingRow">
+    <constructor>
+      <arg column="installation_id" name="installationId" javaType="java.lang.Long"/>
+      <arg column="repository_id" name="repositoryId" javaType="java.lang.Long"/>
+      <arg column="repository_full_name" name="repositoryFullName" javaType="java.lang.String"/>
+      <arg column="tenant_id" name="tenantId" javaType="java.lang.String"/>
+      <arg column="project_id" name="projectId" javaType="java.lang.String"/>
+      <arg column="user_id" name="userId" javaType="java.lang.String"/>
+      <arg column="credential_id" name="credentialId" javaType="java.lang.String"/>
+      <arg column="enabled" name="enabled" javaType="java.lang.Boolean"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="WebhookDeliveryRow" type="com.devpilot.control.persistence.row.PersistenceRows$WebhookDeliveryRow">
+    <constructor>
+      <arg column="delivery_id" name="deliveryId" javaType="java.lang.String"/>
+      <arg column="request_hash" name="requestHash" javaType="java.lang.String"/>
+      <arg column="event_name" name="eventName" javaType="java.lang.String"/>
+      <arg column="action_name" name="actionName" javaType="java.lang.String"/>
+      <arg column="status" name="status" javaType="java.lang.String"/>
+      <arg column="reason_code" name="reasonCode" javaType="java.lang.String"/>
+      <arg column="tenant_id" name="tenantId" javaType="java.lang.String"/>
+      <arg column="project_id" name="projectId" javaType="java.lang.String"/>
+      <arg column="task_id" name="taskId" javaType="java.lang.String"/>
+      <arg column="created_at" name="createdAt" javaType="java.sql.Timestamp"/>
+    </constructor>
+  </resultMap>
+  <update id="insertDelivery">
+    INSERT IGNORE INTO github_webhook_delivery(delivery_id,request_hash,event_name,action_name) VALUES (#{deliveryId},#{requestHash},#{eventName},#{actionName})
+  </update>
+  <select id="lockDelivery" resultMap="WebhookDeliveryRow">
+    SELECT * FROM github_webhook_delivery WHERE delivery_id=#{deliveryId} FOR UPDATE
+  </select>
+  <select id="findBinding" resultMap="WebhookBindingRow">
+    SELECT b.* FROM github_webhook_binding b WHERE installation_id=#{installationId} AND repository_id=#{repositoryId} AND repository_full_name=#{repositoryFullName} AND enabled FOR UPDATE
+  </select>
+  <select id="lockBindingCredential" resultMap="CredentialLockRow">
+    SELECT credential_id FROM access_credential WHERE credential_id=#{credentialId} FOR UPDATE
+  </select>
+  <select id="lockBindingProject" resultMap="RepositoryConfigurationRow">
+    SELECT project_id,repository_ref FROM project WHERE tenant_id=#{tenantId} AND project_id=#{projectId} FOR UPDATE
+  </select>
+  <update id="acceptDelivery">
+    UPDATE github_webhook_delivery SET status='ACCEPTED',tenant_id=#{tenantId},project_id=#{projectId},task_id=#{taskId} WHERE delivery_id=#{deliveryId}
+  </update>
+  <select id="findDelivery" resultMap="WebhookDeliveryRow">
+    SELECT * FROM github_webhook_delivery WHERE delivery_id=#{deliveryId}
+  </select>
+  <update id="ignoreDelivery">
+    UPDATE github_webhook_delivery SET status='IGNORED',reason_code=#{reasonCode} WHERE delivery_id=#{deliveryId}
+  </update>
+</mapper>

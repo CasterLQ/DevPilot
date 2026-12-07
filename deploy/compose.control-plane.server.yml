@@ -1,0 +1,54 @@
+services:
+  mysql:
+    restart: unless-stopped
+  redis:
+    restart: unless-stopped
+  rabbitmq:
+    restart: unless-stopped
+  control-plane:
+    image: devpilot-control-plane:${RELEASE_ID:?Set RELEASE_ID}
+    ports: !reset []
+    restart: unless-stopped
+  agent-engine:
+    image: devpilot-agent-engine:${RELEASE_ID:?Set RELEASE_ID}
+    ports: !reset []
+  agent-worker:
+    image: devpilot-agent-engine:${RELEASE_ID:?Set RELEASE_ID}
+  agent-consumer:
+    image: devpilot-agent-engine:${RELEASE_ID:?Set RELEASE_ID}
+  agent-publisher:
+    image: devpilot-agent-engine:${RELEASE_ID:?Set RELEASE_ID}
+  agent-reaper:
+    image: devpilot-agent-engine:${RELEASE_ID:?Set RELEASE_ID}
+  resource-worker:
+    image: devpilot-agent-engine:${RELEASE_ID:?Set RELEASE_ID}
+  frontend:
+    image: devpilot-frontend:${RELEASE_ID:?Set RELEASE_ID}
+    build:
+      context: ../frontend
+    env_file: ./m1/runtime/frontend.env
+    environment:
+      BACKEND_INTERNAL_URL: http://control-plane:8080
+      APP_ORIGIN: ${APP_ORIGIN:?Set public HTTPS origin}
+      TRUST_PROXY_HEADERS: "true"
+    networks:
+      default:
+      https-edge:
+        aliases: [devpilot-showcase]
+    depends_on:
+      control-plane: {condition: service_healthy}
+    restart: unless-stopped
+    mem_limit: 384m
+    volumes:
+      - web_rate_limits:/data
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 8s
+      retries: 10
+networks:
+  https-edge:
+    external: true
+    name: devpilot_private
+volumes:
+  web_rate_limits:

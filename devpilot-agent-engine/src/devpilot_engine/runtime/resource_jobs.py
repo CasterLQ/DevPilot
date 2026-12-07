@@ -11,13 +11,15 @@ from pathlib import Path
 
 from devpilot_engine.analysis.scope import digest
 from devpilot_engine.api.resource_contracts import ResourceCommand, filename
+from devpilot_engine.knowledge_limits import MAX_DOCUMENT_BYTES
 from devpilot_engine.serialization import encode
 from devpilot_engine.storage.database import database, migrate
 
 
 def authorize(scope):
     request = urllib.request.Request(
-        os.environ["DEVPILOT_CONTROL_URL"].rstrip("/") + "/internal/v1/resources/authorize",
+        os.environ["DEVPILOT_CONTROL_URL"].rstrip("/")
+        + "/internal/v1/resources/authorize",
         data=encode(scope),
         headers={
             "Content-Type": "application/json",
@@ -60,7 +62,10 @@ def inventory(scope):
     for item in catalog:
         name = filename(item["source"])
         path = Path(record["docs"]) / name
-        if path.is_symlink() or sha256(path.read_bytes()).hexdigest() != item["content_hash"]:
+        if (
+            path.is_symlink()
+            or sha256(path.read_bytes()).hexdigest() != item["content_hash"]
+        ):
             raise ValueError("DOCUMENT_HASH_MISMATCH")
         result.append(
             {
@@ -84,7 +89,9 @@ def accept(command):
             "INSERT IGNORE INTO m4_resource_job(job_id,command_hash,command_json) VALUES (%s,%s,%s)",
             (command["job_id"], fingerprint, wire),
         )
-        cursor.execute("SELECT * FROM m4_resource_job WHERE job_id=%s", (command["job_id"],))
+        cursor.execute(
+            "SELECT * FROM m4_resource_job WHERE job_id=%s", (command["job_id"],)
+        )
         row = cursor.fetchone()
         if row["command_hash"] != fingerprint:
             raise ValueError("RESOURCE_JOB_CONFLICT")
@@ -98,9 +105,10 @@ def accept(command):
 
 
 def build(command):
-    from agno.knowledge.embedder.fastembed import FastEmbedEmbedder
     from agno.knowledge.knowledge import Knowledge
     from agno.vectordb.lancedb import LanceDb
+
+    from devpilot_engine.analysis.embedding import get_embedder
 
     authorize(command)
     record = registered(command)
@@ -123,16 +131,23 @@ def build(command):
             with database() as conn, conn.cursor() as cursor:
                 cursor.execute(
                     "SELECT content FROM m4_document_blob WHERE tenant_id=%s AND project_id=%s AND filename=%s AND content_hash=%s",
-                    (command["tenant_id"], command["project_id"], name, metadata["content_hash"]),
+                    (
+                        command["tenant_id"],
+                        command["project_id"],
+                        name,
+                        metadata["content_hash"],
+                    ),
                 )
                 saved = cursor.fetchone()
-            content = saved["content"] if saved else baseline.get(name, {}).get("content")
+            content = (
+                saved["content"] if saved else baseline.get(name, {}).get("content")
+            )
         if not isinstance(content, str) or not content.strip() or "\0" in content:
             raise ValueError("INVALID_DOCUMENT_CONTENT")
         raw = content.encode("utf-8")
         if (
             len(raw) != metadata["size_bytes"]
-            or len(raw) > 65536
+            or len(raw) > MAX_DOCUMENT_BYTES
             or sha256(raw).hexdigest() != metadata["content_hash"]
         ):
             raise ValueError("DOCUMENT_HASH_MISMATCH")
@@ -149,9 +164,7 @@ def build(command):
     db = LanceDb(
         uri=str(vectors),
         table_name="project_docs",
-        embedder=FastEmbedEmbedder(
-            id="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", dimensions=384
-        ),
+        embedder=get_embedder(),
     )
     knowledge = Knowledge(vector_db=db)
     for entry in entries:
@@ -162,7 +175,9 @@ def build(command):
         )
         if not db.name_exists(entry["source"]):
             raise RuntimeError("INDEX_READBACK_FAILED")
-    (vectors / "project-documents.json").write_text(json.dumps(entries), encoding="utf-8")
+    (vectors / "project-documents.json").write_text(
+        json.dumps(entries), encoding="utf-8"
+    )
     (vectors / ".index-state.json").write_text(
         json.dumps({"status": "ready", "job_id": command["job_id"]})
     )
@@ -222,7 +237,7 @@ def build(command):
 def execute_one():
     with database() as conn, conn.cursor() as cursor:
         cursor.execute(
-            "SELECT job_id,command_json FROM m4_resource_job WHERE status IN ('ACCEPTED','RUNNING') ORDER BY created_at LIMIT 10"
+            "SELECT job_id FROM m4_resource_job WHERE status IN ('ACCEPTED','RUNNING') ORDER BY created_at LIMIT 10"
         )
         jobs = cursor.fetchall()
     for row in jobs:
@@ -233,20 +248,24 @@ def execute_one():
                 continue
             try:
                 cursor.execute(
-                    "SELECT status FROM m4_resource_job WHERE job_id=%s", (row["job_id"],)
+                    "SELECT status,command_json FROM m4_resource_job WHERE job_id=%s",
+                    (row["job_id"],),
                 )
-                if cursor.fetchone()["status"] not in ("ACCEPTED", "RUNNING"):
+                claimed = cursor.fetchone()
+                if claimed["status"] not in ("ACCEPTED", "RUNNING"):
                     continue
                 cursor.execute(
-                    "UPDATE m4_resource_job SET status='RUNNING' WHERE job_id=%s", (row["job_id"],)
+                    "UPDATE m4_resource_job SET status='RUNNING' WHERE job_id=%s",
+                    (row["job_id"],),
                 )
                 conn.commit()
                 try:
-                    build(json.loads(row["command_json"]))
+                    build(json.loads(claimed["command_json"]))
                 except Exception as error:
                     code = (
                         "RESOURCE_AUTHORIZATION_CHANGED"
-                        if isinstance(error, urllib.error.HTTPError) and error.code < 500
+                        if isinstance(error, urllib.error.HTTPError)
+                        and error.code < 500
                         else "INDEX_BUILD_FAILED"
                     )
                     cursor.execute(

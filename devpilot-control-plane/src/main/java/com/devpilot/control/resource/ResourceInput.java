@@ -11,8 +11,12 @@ public final class ResourceInput {
     private ResourceInput() {}
     @SuppressWarnings("unchecked")
     public static Map<String,Object> read(HttpServletRequest request,String... fields) throws java.io.IOException {
-        byte[] raw=request.getInputStream().readNBytes(262145);
-        if(raw.length>262144) throw new ApiException(413,"TOO_LARGE");
+        return read(request,262144,fields);
+    }
+    @SuppressWarnings("unchecked")
+    public static Map<String,Object> read(HttpServletRequest request,int maxBytes,String... fields) throws java.io.IOException {
+        byte[] raw=request.getInputStream().readNBytes(maxBytes+1);
+        if(raw.length>maxBytes) throw new ApiException(413,"TOO_LARGE");
         try {
             var node=JSON.readTree(raw);
             if(!node.isObject()) throw new ApiException(422,"INVALID_INPUT");

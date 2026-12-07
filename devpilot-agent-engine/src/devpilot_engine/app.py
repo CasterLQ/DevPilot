@@ -8,6 +8,7 @@ import pymysql
 import redis
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 
+from devpilot_engine.knowledge_limits import MAX_UPLOAD_REQUEST_BYTES
 from devpilot_engine.storage.database import database as execution_database
 from devpilot_engine.storage.database import migrate
 
@@ -51,16 +52,19 @@ app = FastAPI(
 
 
 @app.post("/internal/v1/resources/{operation}")
-async def resources(operation: str, request: Request, authorization: str = Header(default="")):
+async def resources(
+    operation: str, request: Request, authorization: str = Header(default="")
+):
     from starlette.concurrency import run_in_threadpool
 
     from devpilot_engine.api.resources import dispatch
 
     identity(authorization)
+    limit = MAX_UPLOAD_REQUEST_BYTES if operation == "job" else 262144
     raw = bytearray()
     async for chunk in request.stream():
         raw.extend(chunk)
-        if len(raw) > 262144:
+        if len(raw) > limit:
             raise HTTPException(413, "TOO_LARGE")
     return await run_in_threadpool(dispatch, operation, bytes(raw))
 
@@ -91,7 +95,8 @@ def ready():
                 port=int(os.getenv("DEVPILOT_RABBIT_PORT", "5672")),
                 virtual_host="devpilot",
                 credentials=pika.PlainCredentials(
-                    os.environ["DEVPILOT_RABBIT_USER"], os.environ["DEVPILOT_RABBIT_PASSWORD"]
+                    os.environ["DEVPILOT_RABBIT_USER"],
+                    os.environ["DEVPILOT_RABBIT_PASSWORD"],
                 ),
                 connection_attempts=1,
                 socket_timeout=3,
@@ -152,7 +157,9 @@ def artifact(
         return Response(row["body"], media_type="application/json")
 
 
-@app.get("/internal/v1/executions/{execution_id}/lease", dependencies=[Depends(service_auth)])
+@app.get(
+    "/internal/v1/executions/{execution_id}/lease", dependencies=[Depends(service_auth)]
+)
 def execution_lease(
     execution_id: str, tenant_id: str, project_id: str, task_id: str, generation: int
 ):
@@ -170,7 +177,10 @@ def execution_lease(
     }
 
 
-@app.get("/internal/v1/executions/{execution_id}/events", dependencies=[Depends(service_auth)])
+@app.get(
+    "/internal/v1/executions/{execution_id}/events",
+    dependencies=[Depends(service_auth)],
+)
 def events(
     execution_id: str,
     tenant_id: str,

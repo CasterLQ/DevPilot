@@ -2,6 +2,8 @@
 
 运行目录使用独立 checkout。已验证的 Compose project 为 `devpilot-m1-20261116`，虚拟机目录为 `/home/lqtoday/devpilot-m1-20261116`。
 
+2026-11-17 Java业务持久层已迁为MyBatis-Plus3.5.18 Boot4 starter和自定义Mapper/XML，沿用同一Hikari数据源、Spring事务及Flyway V11库；生产代码不再直接使用JdbcTemplate。JDBC驱动和Spring JDBC由starter/Flyway传递引入，仍承担底层连接和事务职责。见[第二阶段迁移记录](../../docs/architecture/execution/MYBATIS_PHASE2_20261117.md)。
+
 ## 构建
 
 在仓库根运行。Java使用JDK21，Wrapper固定Maven3.9.16。Python wheel下载目标为Linux x86_64、CPython3.13。

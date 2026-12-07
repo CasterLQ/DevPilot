@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.devpilot.control.persistence.mapper.OutboxMapper">
+  <resultMap id="OutboxMessageRow" type="com.devpilot.control.persistence.row.PersistenceRows$OutboxMessageRow">
+    <constructor>
+      <arg column="message_id" name="messageId" javaType="java.lang.String"/>
+      <arg column="exchange_name" name="exchangeName" javaType="java.lang.String"/>
+      <arg column="routing_key" name="routingKey" javaType="java.lang.String"/>
+      <arg column="payload" name="payload" javaType="_byte[]"/>
+    </constructor>
+  </resultMap>
+  <select id="claimableMessages" resultMap="OutboxMessageRow">
+    SELECT message_id,exchange_name,routing_key,payload FROM outbox_event
+WHERE (status='PENDING' AND available_at&lt;=CURRENT_TIMESTAMP(6))
+   OR (status='CLAIMED' AND claim_until&lt;CURRENT_TIMESTAMP(6))
+ORDER BY created_at,message_id LIMIT 1 FOR UPDATE SKIP LOCKED
+  </select>
+  <update id="claimMessage">
+    UPDATE outbox_event SET status='CLAIMED',claim_token=#{claimToken},claim_until=TIMESTAMPADD(SECOND,30,CURRENT_TIMESTAMP(6)),attempts=attempts+1 WHERE message_id=#{messageId}
+  </update>
+  <update id="markMessageSent">
+    UPDATE outbox_event SET status='SENT',sent_at=CURRENT_TIMESTAMP(6),claim_token=NULL,claim_until=NULL
+  WHERE message_id=#{messageId} AND status='CLAIMED' AND claim_token=#{claimToken}
+  </update>
+  <update id="releaseMessage">
+    UPDATE outbox_event SET status='PENDING',available_at=TIMESTAMPADD(SECOND,10,CURRENT_TIMESTAMP(6)),claim_token=NULL,claim_until=NULL
+  WHERE message_id=#{messageId} AND status='CLAIMED' AND claim_token=#{claimToken}
+  </update>
+</mapper>

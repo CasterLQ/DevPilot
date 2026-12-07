@@ -10,13 +10,10 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/mcp")
 public class McpController {
     private final IndexJobService jobs;
-    public McpController(IndexJobService jobs) { this.jobs=jobs; }
+    private final McpService mcp;
+    public McpController(IndexJobService jobs, McpService mcp) { this.jobs=jobs;this.mcp=mcp; }
     @GetMapping("/servers") Map<String,Object> servers(@AuthenticationPrincipal Actor actor,@RequestParam("project_id") String project) {
-        var p=jobs.auth.project(actor,actor.tenantId(),project,"resource:read",false);
-        var checks=jobs.db.queryForList("SELECT result_json FROM resource_check WHERE tenant_id=? AND project_id=? AND user_id=? ORDER BY created_at DESC LIMIT 1",actor.tenantId(),project,actor.userId());
-        Map<String,Object> server=new LinkedHashMap<>(Map.of("server_id","project-readonly","name","Project read-only MCP","transport","stdio","trust","built_in","read_only",true,"repository_configured",p.get("repository_ref")!=null));
-        server.put("last_check",checks.isEmpty()?null:ResourceInput.JSON.readTree(checks.getFirst().get("result_json").toString()));
-        return Map.of("project_id",project,"servers",List.of(server));
+        return mcp.servers(actor,project);
     }
     @GetMapping("/servers/{server}/tools") Map<String,Object> tools(@AuthenticationPrincipal Actor actor,@RequestParam("project_id") String project,@PathVariable String server) {
         return discover(actor,project,server,"resource:read");
@@ -25,10 +22,7 @@ public class McpController {
         var body=ResourceInput.read(request,"project_id");return discover(actor,ResourceInput.text(body,"project_id",128),server,"mcp:check");
     }
     Map<String,Object> discover(Actor actor,String project,String server,String permission) {
-        if(!server.equals("project-readonly")) throw new ApiException(404,"NOT_FOUND");
-        var result=jobs.call(actor,project,permission,"mcp_discover",Map.of());
-        jobs.db.update("INSERT INTO resource_check VALUES (?,?,?,?,?,CURRENT_TIMESTAMP(6))",ResourceInput.id("check"),actor.tenantId(),project,actor.userId(),ResourceInput.JSON.writeValueAsString(result));
-        return result;
+        return mcp.discover(actor,project,server,permission);
     }
     @GetMapping("/calls") Map<String,Object> calls(@AuthenticationPrincipal Actor actor,@RequestParam("project_id") String project,
         @RequestParam(defaultValue="20") int limit,@RequestParam(defaultValue="0") int offset,@RequestParam(value="task_id",required=false) String task) {

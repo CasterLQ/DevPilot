@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.devpilot.control.persistence.mapper.TaskMapper">
+  <resultMap id="CommandPayloadRow" type="com.devpilot.control.persistence.row.PersistenceRows$CommandPayloadRow">
+    <constructor><arg column="payload" name="payload" javaType="_byte[]"/></constructor>
+  </resultMap>
+  <resultMap id="CredentialLockRow" type="com.devpilot.control.persistence.row.PersistenceRows$CredentialLockRow">
+    <constructor>
+      <arg column="credential_id" name="credentialId" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="EventCoverageRow" type="com.devpilot.control.persistence.row.PersistenceRows$EventCoverageRow">
+    <constructor>
+      <arg column="received" name="received" javaType="java.lang.Long"/>
+      <arg column="highest" name="highest" javaType="java.lang.Long"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="ReportBodyRow" type="com.devpilot.control.persistence.row.PersistenceRows$ReportBodyRow">
+    <constructor>
+      <arg column="body" name="body" javaType="_byte[]"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="ReportReferenceRow" type="com.devpilot.control.persistence.row.PersistenceRows$ReportReferenceRow">
+    <constructor>
+      <arg column="artifact_ref" name="artifactRef" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="SessionLockRow" type="com.devpilot.control.persistence.row.PersistenceRows$SessionLockRow">
+    <constructor>
+      <arg column="session_id" name="sessionId" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="TaskReplayRow" type="com.devpilot.control.persistence.row.PersistenceRows$TaskReplayRow">
+    <constructor>
+      <arg column="payload_hash" name="payloadHash" javaType="java.lang.String"/>
+      <arg column="receipt_json" name="receiptJson" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="TaskStateRow" type="com.devpilot.control.persistence.row.PersistenceRows$TaskStateRow">
+    <constructor>
+      <arg column="task_id" name="taskId" javaType="java.lang.String"/>
+      <arg column="tenant_id" name="tenantId" javaType="java.lang.String"/>
+      <arg column="project_id" name="projectId" javaType="java.lang.String"/>
+      <arg column="requester_id" name="requesterId" javaType="java.lang.String"/>
+      <arg column="session_id" name="sessionId" javaType="java.lang.String"/>
+      <arg column="idempotency_key" name="idempotencyKey" javaType="java.lang.String"/>
+      <arg column="payload_hash" name="payloadHash" javaType="java.lang.String"/>
+      <arg column="goal" name="goal" javaType="java.lang.String"/>
+      <arg column="lifecycle" name="lifecycle" javaType="java.lang.String"/>
+      <arg column="outcome" name="outcome" javaType="java.lang.String"/>
+      <arg column="task_completed" name="taskCompleted" javaType="java.lang.Boolean"/>
+      <arg column="execution_id" name="executionId" javaType="java.lang.String"/>
+      <arg column="attempt_no" name="attemptNo" javaType="java.lang.Long"/>
+      <arg column="generation" name="generation" javaType="java.lang.Long"/>
+      <arg column="receipt_json" name="receiptJson" javaType="java.lang.String"/>
+      <arg column="created_at" name="createdAt" javaType="java.sql.Timestamp"/>
+      <arg column="updated_at" name="updatedAt" javaType="java.sql.Timestamp"/>
+      <arg column="event_sequence" name="eventSequence" javaType="java.lang.Long"/>
+    </constructor>
+  </resultMap>
+  <select id="lockCredential" resultMap="CredentialLockRow">
+    SELECT credential_id FROM access_credential WHERE credential_id=#{credentialId} AND tenant_id=#{tenantId} AND user_id=#{userId}
+  AND enabled AND (expires_at IS NULL OR expires_at&gt;CURRENT_TIMESTAMP(6)) FOR UPDATE
+  </select>
+  <select id="findTaskReplay" resultMap="TaskReplayRow">
+    SELECT payload_hash,receipt_json FROM analysis_task
+WHERE tenant_id=#{tenantId} AND requester_id=#{requesterId} AND project_id=#{projectId} AND idempotency_key=#{idempotencyKey} FOR UPDATE
+  </select>
+  <update id="insertSession">
+    INSERT INTO analysis_session(tenant_id,session_id,project_id,user_id) VALUES (#{tenantId},#{sessionId},#{projectId},#{userId})
+  </update>
+  <select id="lockVisibleSession" resultMap="SessionLockRow">
+    SELECT session_id FROM analysis_session WHERE tenant_id=#{tenantId} AND session_id=#{sessionId} AND project_id=#{projectId} AND user_id=#{userId} AND deleted_at IS NULL FOR UPDATE
+  </select>
+  <update id="insertTask">
+    INSERT INTO analysis_task(task_id,tenant_id,project_id,requester_id,session_id,idempotency_key,
+  payload_hash,goal,execution_id,receipt_json) VALUES (#{taskId},#{tenantId},#{projectId},#{requesterId},#{sessionId},#{idempotencyKey},#{payloadHash},#{goal},#{executionId},#{receiptJson})
+  </update>
+  <update id="insertAttempt">
+    INSERT INTO task_attempt(execution_id,tenant_id,project_id,task_id,attempt_no,generation) VALUES (#{executionId},#{tenantId},#{projectId},#{taskId},1,1)
+  </update>
+  <update id="insertGrant">
+    INSERT INTO execution_grant(grant_ref,tenant_id,project_id,task_id,execution_id,user_id,generation,auth_version,expires_at)
+  VALUES (#{grantRef},#{tenantId},#{projectId},#{taskId},#{executionId},#{userId},1,#{authVersion},#{expiresAt})
+  </update>
+  <update id="insertCommand">
+    INSERT INTO outbox_event(message_id,tenant_id,task_id,exchange_name,routing_key,payload) VALUES (#{messageId},#{tenantId},#{taskId},#{exchangeName},#{routingKey},#{payload})
+  </update>
+  <update id="insertTaskAudit">
+    INSERT INTO audit_event(audit_id,tenant_id,actor_id,action,task_id) VALUES (#{auditId},#{tenantId},#{actorId},'task.submitted',#{taskId})
+  </update>
+  <select id="receipt" resultType="java.lang.String">
+    SELECT receipt_json FROM analysis_task WHERE task_id=#{taskId}
+  </select>
+  <select id="findOwnedTask" resultMap="TaskStateRow">
+    SELECT * FROM analysis_task WHERE tenant_id=#{tenantId} AND requester_id=#{requesterId} AND task_id=#{taskId}
+  </select>
+  <select id="eventCoverage" resultMap="EventCoverageRow">
+    SELECT COUNT(*) AS received,COALESCE(MAX(sequence),0) AS highest FROM execution_event WHERE execution_id=#{executionId}
+  </select>
+  <select id="reportReference" resultMap="ReportReferenceRow">
+    SELECT artifact_ref FROM analysis_report WHERE execution_id=#{executionId}
+  </select>
+  <select id="lockOwnedTask" resultMap="TaskStateRow">
+    SELECT * FROM analysis_task WHERE task_id=#{taskId} AND tenant_id=#{tenantId} AND requester_id=#{requesterId} FOR UPDATE
+  </select>
+  <update id="requestCancellation">
+    UPDATE analysis_task SET lifecycle='CANCEL_REQUESTED' WHERE task_id=#{taskId}
+  </update>
+  <update id="revokeExecution">
+    UPDATE execution_grant SET revoked=true WHERE execution_id=#{executionId}
+  </update>
+  <select id="originalCommand" resultMap="CommandPayloadRow">
+    SELECT payload FROM outbox_event WHERE task_id=#{taskId} AND routing_key='analysis.requested.v1'
+  </select>
+  <select id="reportBody" resultMap="ReportBodyRow">
+    SELECT r.body FROM analysis_report r JOIN analysis_task t ON t.execution_id=r.execution_id WHERE t.task_id=#{taskId} AND t.tenant_id=#{tenantId}
+  </select>
+</mapper>

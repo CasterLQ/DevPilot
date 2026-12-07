@@ -1,6 +1,7 @@
 """Start/remove only labelled M5 acceptance containers on the existing isolated network."""
 
 import argparse
+import os
 import subprocess
 from pathlib import Path
 
@@ -47,7 +48,7 @@ def control(name, port, automatic=False):
             "DEVPILOT_GOVERNANCE_AUTODISPATCH=" + str(automatic).lower(),
             "-e",
             "DEVPILOT_GOVERNANCE_CLAIM_SECONDS=2",
-            "devpilot-control-plane:m5",
+            os.environ.get("DEVPILOT_ACCEPTANCE_CONTROL_IMAGE", "devpilot-control-plane:m5"),
         ]
     )
 

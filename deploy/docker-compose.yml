@@ -70,6 +70,7 @@ services:
       - ./m3/model-cache:/models:ro
     ports: ["127.0.0.1:38081:8000"]
     mem_limit: 1536m
+    restart: unless-stopped
     depends_on:
       mysql: {condition: service_healthy}
       redis: {condition: service_healthy}

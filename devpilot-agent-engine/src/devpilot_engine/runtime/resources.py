@@ -7,10 +7,10 @@ import uuid
 from hashlib import sha256
 from pathlib import Path
 
-from agno.knowledge.embedder.fastembed import FastEmbedEmbedder
 from agno.knowledge.knowledge import Knowledge
 from agno.vectordb.lancedb import LanceDb
 
+from devpilot_engine.analysis.embedding import get_embedder
 from devpilot_engine.analysis.knowledge import ProjectKnowledge
 from devpilot_engine.analysis.scope import digest
 from devpilot_engine.storage.database import database, migrate
@@ -61,10 +61,17 @@ class RuntimeKnowledge(ProjectKnowledge):
         with database() as connection, connection.cursor() as cursor:
             cursor.execute(
                 "SELECT knowledge_version FROM m3_runtime WHERE tenant_id=%s AND project_id=%s AND config_version=%s AND enabled",
-                (self.tenant_id, self.resource_project_id, self.record["config_version"]),
+                (
+                    self.tenant_id,
+                    self.resource_project_id,
+                    self.record["config_version"],
+                ),
             )
             row = cursor.fetchone()
-            if row is None or row["knowledge_version"] != self.record["knowledge_version"]:
+            if (
+                row is None
+                or row["knowledge_version"] != self.record["knowledge_version"]
+            ):
                 raise ValueError("RUNTIME_VERSION_REVOKED")
         if any(not self._current(entry) for entry in list(self.selected.values())):
             raise ValueError("EVIDENCE_REVOKED_OR_CHANGED")
@@ -75,7 +82,11 @@ def resolve(command):
     with database() as connection, connection.cursor() as cursor:
         cursor.execute(
             "SELECT * FROM m3_runtime WHERE tenant_id=%s AND project_id=%s AND config_version=%s AND enabled",
-            (command["tenant_id"], command["project_id"], payload["project_config_version"]),
+            (
+                command["tenant_id"],
+                command["project_id"],
+                payload["project_config_version"],
+            ),
         )
         row = cursor.fetchone()
     if row is None or row["knowledge_version"] != payload["knowledge_version"]:
@@ -87,7 +98,9 @@ def resolve(command):
         path = Path(record[field]).resolve()
         if not path.is_relative_to(scoped_root) or not path.is_dir():
             raise ValueError("INVALID_REGISTERED_RESOURCE")
-    record.update(config_version=row["config_version"], knowledge_version=row["knowledge_version"])
+    record.update(
+        config_version=row["config_version"], knowledge_version=row["knowledge_version"]
+    )
     return record
 
 
@@ -115,13 +128,13 @@ def provision(tenant, project, version, source):
         ],
     }
     (workspace / "repo.json").write_text(json.dumps(fixture), encoding="utf-8")
-    (workspace / "README.md").write_text("M3 read-only local workspace fixture\n", encoding="utf-8")
+    (workspace / "README.md").write_text(
+        "M3 read-only local workspace fixture\n", encoding="utf-8"
+    )
     generation = "index-" + str(uuid.uuid4())
     vectors = root / "generations" / generation
     vectors.mkdir(parents=True)
-    embedder = FastEmbedEmbedder(
-        id="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", dimensions=384
-    )
+    embedder = get_embedder()
     db = LanceDb(uri=str(vectors), table_name="project_docs", embedder=embedder)
     knowledge = Knowledge(vector_db=db)
     content_hash = sha256(document.encode()).hexdigest()
@@ -139,7 +152,9 @@ def provision(tenant, project, version, source):
     )
     if not db.name_exists(entry["source"]):
         raise RuntimeError("Index read-back failed")
-    (vectors / "project-documents.json").write_text(json.dumps([entry]), encoding="utf-8")
+    (vectors / "project-documents.json").write_text(
+        json.dumps([entry]), encoding="utf-8"
+    )
     (vectors / ".index-state.json").write_text(
         json.dumps({"status": "ready", "job_id": generation}), encoding="utf-8"
     )

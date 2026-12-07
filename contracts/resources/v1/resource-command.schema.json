@@ -13,7 +13,7 @@
           "type": "string"
         },
         "size_bytes": {
-          "maximum": 65536,
+          "maximum": 3145728,
           "minimum": 1,
           "title": "Size Bytes",
           "type": "integer"

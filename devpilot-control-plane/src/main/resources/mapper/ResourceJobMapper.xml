@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.devpilot.control.persistence.mapper.ResourceJobMapper">
+  <resultMap id="CredentialLockRow" type="com.devpilot.control.persistence.row.PersistenceRows$CredentialLockRow">
+    <constructor>
+      <arg column="credential_id" name="credentialId" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="DocumentRow" type="com.devpilot.control.persistence.row.PersistenceRows$DocumentRow">
+    <constructor>
+      <arg column="filename" name="filename" javaType="java.lang.String"/>
+      <arg column="content_hash" name="contentHash" javaType="java.lang.String"/>
+      <arg column="size_bytes" name="sizeBytes" javaType="java.lang.Integer"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="ProjectRow" type="com.devpilot.control.persistence.row.PersistenceRows$ProjectRow">
+    <constructor>
+      <arg column="tenant_id" name="tenantId" javaType="java.lang.String"/>
+      <arg column="project_id" name="projectId" javaType="java.lang.String"/>
+      <arg column="enabled" name="enabled" javaType="java.lang.Boolean"/>
+      <arg column="config_version" name="configVersion" javaType="java.lang.Long"/>
+      <arg column="repository_ref" name="repositoryRef" javaType="java.lang.String"/>
+      <arg column="knowledge_version" name="knowledgeVersion" javaType="java.lang.String"/>
+      <arg column="context_budget" name="contextBudget" javaType="java.lang.Integer"/>
+      <arg column="output_budget" name="outputBudget" javaType="java.lang.Integer"/>
+      <arg column="resources_initialized" name="resourcesInitialized" javaType="java.lang.Boolean"/>
+      <arg column="knowledge_blocked" name="knowledgeBlocked" javaType="java.lang.Boolean"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="ResourceClaimRow" type="com.devpilot.control.persistence.row.PersistenceRows$ResourceClaimRow">
+    <constructor>
+      <arg column="job_id" name="jobId" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="ResourceCommandRow" type="com.devpilot.control.persistence.row.PersistenceRows$ResourceCommandRow">
+    <constructor>
+      <arg column="payload" name="payload" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="ResourceJobRow" type="com.devpilot.control.persistence.row.PersistenceRows$ResourceJobRow">
+    <constructor>
+      <arg column="job_id" name="jobId" javaType="java.lang.String"/>
+      <arg column="tenant_id" name="tenantId" javaType="java.lang.String"/>
+      <arg column="project_id" name="projectId" javaType="java.lang.String"/>
+      <arg column="user_id" name="userId" javaType="java.lang.String"/>
+      <arg column="idempotency_key" name="idempotencyKey" javaType="java.lang.String"/>
+      <arg column="request_hash" name="requestHash" javaType="java.lang.String"/>
+      <arg column="action" name="action" javaType="java.lang.String"/>
+      <arg column="status" name="status" javaType="java.lang.String"/>
+      <arg column="base_version" name="baseVersion" javaType="java.lang.Long"/>
+      <arg column="target_version" name="targetVersion" javaType="java.lang.Long"/>
+      <arg column="error_code" name="errorCode" javaType="java.lang.String"/>
+      <arg column="result_json" name="resultJson" javaType="java.lang.String"/>
+      <arg column="created_at" name="createdAt" javaType="java.sql.Timestamp"/>
+      <arg column="updated_at" name="updatedAt" javaType="java.sql.Timestamp"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="ResourceOutboxRow" type="com.devpilot.control.persistence.row.PersistenceRows$ResourceOutboxRow">
+    <constructor>
+      <arg column="job_id" name="jobId" javaType="java.lang.String"/>
+      <arg column="payload" name="payload" javaType="java.lang.String"/>
+      <arg column="status" name="status" javaType="java.lang.String"/>
+      <arg column="claim_token" name="claimToken" javaType="java.lang.String"/>
+      <arg column="claim_until" name="claimUntil" javaType="java.sql.Timestamp"/>
+      <arg column="available_at" name="availableAt" javaType="java.sql.Timestamp"/>
+      <arg column="attempts" name="attempts" javaType="java.lang.Integer"/>
+    </constructor>
+  </resultMap>
+  <update id="insertDocument">
+    INSERT INTO knowledge_document VALUES (#{tenantId},#{projectId},#{filename},#{contentHash},#{sizeBytes},true)
+  </update>
+  <update id="markInitialized">
+    UPDATE project SET resources_initialized=true WHERE tenant_id=#{tenantId} AND project_id=#{projectId}
+  </update>
+  <select id="lockCredential" resultMap="CredentialLockRow">
+    SELECT credential_id FROM access_credential WHERE tenant_id=#{tenantId} AND user_id=#{userId} AND credential_id=#{credentialId} AND enabled AND (expires_at IS NULL OR expires_at&gt;CURRENT_TIMESTAMP(6)) FOR UPDATE
+  </select>
+  <select id="findJobReplay" resultMap="ResourceJobRow">
+    SELECT * FROM resource_job WHERE tenant_id=#{tenantId} AND project_id=#{projectId} AND user_id=#{userId} AND idempotency_key=#{idempotencyKey}
+  </select>
+  <select id="countActiveJobs" resultType="java.lang.Integer">
+    SELECT COUNT(*) FROM resource_job WHERE tenant_id=#{tenantId} AND project_id=#{projectId} AND status IN ('PENDING','RUNNING')
+  </select>
+  <select id="countDocument" resultType="java.lang.Integer">
+    SELECT COUNT(*) FROM knowledge_document WHERE tenant_id=#{tenantId} AND project_id=#{projectId} AND filename=#{filename} AND enabled
+  </select>
+  <update id="blockKnowledge">
+    UPDATE project SET knowledge_blocked=true WHERE tenant_id=#{tenantId} AND project_id=#{projectId}
+  </update>
+  <update id="disableDocument">
+    UPDATE knowledge_document SET enabled=false WHERE tenant_id=#{tenantId} AND project_id=#{projectId} AND filename=#{filename}
+  </update>
+  <update id="revokeProjectGrants">
+    UPDATE execution_grant SET revoked=true WHERE tenant_id=#{tenantId} AND project_id=#{projectId}
+  </update>
+  <select id="countDocuments" resultType="java.lang.Integer">
+    SELECT COUNT(*) FROM knowledge_document WHERE tenant_id=#{tenantId} AND project_id=#{projectId} AND enabled
+  </select>
+  <select id="listDocuments" resultMap="DocumentRow">
+    SELECT filename,content_hash,size_bytes FROM knowledge_document WHERE tenant_id=#{tenantId} AND project_id=#{projectId} AND enabled ORDER BY filename
+  </select>
+  <update id="insertJob">
+    INSERT INTO resource_job(job_id,tenant_id,project_id,user_id,idempotency_key,request_hash,action,base_version,target_version) VALUES (#{jobId},#{tenantId},#{projectId},#{userId},#{idempotencyKey},#{requestHash},#{action},#{baseVersion},#{targetVersion})
+  </update>
+  <update id="insertResourceOutbox">
+    INSERT INTO resource_outbox(job_id,payload) VALUES (#{jobId},#{payload})
+  </update>
+  <select id="findOwnedJob" resultMap="ResourceJobRow">
+    SELECT * FROM resource_job WHERE job_id=#{jobId} AND tenant_id=#{tenantId} AND user_id=#{userId}
+  </select>
+  <select id="findAuthorizedResourceCommand" resultMap="ResourceCommandRow">
+    SELECT o.payload FROM resource_job j JOIN resource_outbox o ON o.job_id=j.job_id WHERE j.job_id=#{jobId} AND j.tenant_id=#{tenantId} AND j.project_id=#{projectId} AND j.user_id=#{userId} AND j.status IN ('PENDING','RUNNING')
+  </select>
+  <select id="claimableResourceJob" resultMap="ResourceOutboxRow">
+    SELECT * FROM resource_outbox WHERE status='PENDING' AND available_at&lt;=CURRENT_TIMESTAMP(6) AND (claim_until IS NULL OR claim_until&lt;CURRENT_TIMESTAMP(6)) LIMIT 1 FOR UPDATE SKIP LOCKED
+  </select>
+  <update id="claimResourceJob">
+    UPDATE resource_outbox SET claim_token=#{claimToken},claim_until=TIMESTAMPADD(SECOND,30,CURRENT_TIMESTAMP(6)),attempts=attempts+1 WHERE job_id=#{jobId}
+  </update>
+  <select id="lockResourceClaim" resultMap="ResourceClaimRow">
+    SELECT job_id FROM resource_outbox WHERE job_id=#{jobId} AND claim_token=#{claimToken} AND status='PENDING' FOR UPDATE
+  </select>
+  <select id="lockResourceProject" resultMap="ProjectRow">
+    SELECT * FROM project WHERE tenant_id=#{tenantId} AND project_id=#{projectId} FOR UPDATE
+  </select>
+  <update id="publishDocument">
+    INSERT INTO knowledge_document VALUES (#{tenantId},#{projectId},#{filename},#{contentHash},#{sizeBytes},true) ON DUPLICATE KEY UPDATE content_hash=VALUES(content_hash),size_bytes=VALUES(size_bytes),enabled=true
+  </update>
+  <update id="publishProject">
+    UPDATE project SET config_version=#{configVersion},knowledge_version=#{knowledgeVersion},knowledge_blocked=false WHERE tenant_id=#{tenantId} AND project_id=#{projectId} AND config_version=#{configVersion2}
+  </update>
+  <update id="succeedResourceJob">
+    UPDATE resource_job SET status='SUCCEEDED',result_json=#{resultJson} WHERE job_id=#{jobId}
+  </update>
+  <update id="completeResourceOutbox">
+    UPDATE resource_outbox SET status='DONE',claim_token=NULL,claim_until=NULL,payload=JSON_REMOVE(payload,'$.input.content') WHERE job_id=#{jobId}
+  </update>
+  <update id="runResourceJob">
+    UPDATE resource_job SET status='RUNNING' WHERE job_id=#{jobId} AND status='PENDING'
+  </update>
+  <update id="releaseResourceJob">
+    UPDATE resource_outbox SET claim_token=NULL,claim_until=NULL,available_at=TIMESTAMPADD(SECOND,2,CURRENT_TIMESTAMP(6)) WHERE job_id=#{jobId} AND claim_token=#{claimToken}
+  </update>
+  <update id="finishResourceClaim">
+    UPDATE resource_outbox SET status='DONE',claim_until=NULL,claim_token=NULL,payload=JSON_REMOVE(payload,'$.input.content') WHERE job_id=#{jobId} AND claim_token=#{claimToken}
+  </update>
+  <update id="failResourceJob">
+    UPDATE resource_job SET status='FAILED',error_code=#{errorCode} WHERE job_id=#{jobId}
+  </update>
+</mapper>

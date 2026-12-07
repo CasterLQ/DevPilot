@@ -28,8 +28,9 @@ public class ResourceEngineClient {
                     if(c.getErrorStream()!=null) code=ResourceInput.JSON.readTree(c.getErrorStream().readNBytes(4096)).path("detail").asString(code);
                     throw new ApiException(Set.of(400,401,403,404,409,413,422).contains(status)?status:503,code);
                 }
-                byte[] raw=c.getInputStream().readNBytes(16777217);
-                if(raw.length>16777216) throw new ApiException(503,"ENGINE_RESPONSE_TOO_LARGE");
+                int limit=operation.equals("document")?KnowledgeLimits.MAX_REQUEST_BYTES:16777216;
+                byte[] raw=c.getInputStream().readNBytes(limit+1);
+                if(raw.length>limit) throw new ApiException(503,"ENGINE_RESPONSE_TOO_LARGE");
                 return ResourceInput.JSON.readValue(raw,Map.class);
             } finally { c.disconnect(); }
         } catch(IOException e) { throw new ApiException(503,"ENGINE_UNAVAILABLE"); }
