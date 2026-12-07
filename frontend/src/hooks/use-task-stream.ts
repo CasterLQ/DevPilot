@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, type TaskEvent, type TaskView } from "@/types/api";
 import { followTaskEvents, getTask, shouldFollowTask, streamTask } from "@/services/tasks";
-import { mergeTaskEvents } from "@/services/events";
+import { assembleStreamedOutput, mergeTaskEvents } from "@/services/events";
 import { readTaskIntent, saveTaskIntent, taskIntentKey, type TaskIntent } from "@/services/task-intent";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 
@@ -146,5 +146,6 @@ export function useTaskStream(userId: string, projectId: string) {
     setState((prior) => ({ ...prior, hasPendingSubmission: Boolean(intent.current), turns: prior.turns.map((turn) => ({ ...turn, pending: false })), phase: "interrupted", error: "已断开浏览器事件连接，后端任务仍可继续。可手动恢复事件流。" }));
   }
 
-  return { ...state, submit, retrySubmission, restore, stop, newSession };
+  const streamingText = assembleStreamedOutput(state.events);
+  return { ...state, streamingText, submit, retrySubmission, restore, stop, newSession };
 }

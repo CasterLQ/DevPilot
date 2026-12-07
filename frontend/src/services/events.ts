@@ -10,6 +10,17 @@ export function mergeTaskEvents(current: TaskEvent[], incoming: TaskEvent[]) {
   return [...merged.values()].sort((a, b) => (a.sequence ?? Number.MAX_SAFE_INTEGER) - (b.sequence ?? Number.MAX_SAFE_INTEGER));
 }
 
+export function assembleStreamedOutput(events: TaskEvent[]): string {
+  const deltas = events
+    .filter((event) => event.event_type === "output_delta" && typeof event.delta === "string" && event.delta.length > 0)
+    .sort((a, b) => {
+      const seqDiff = (a.sequence ?? Number.MAX_SAFE_INTEGER) - (b.sequence ?? Number.MAX_SAFE_INTEGER);
+      if (seqDiff !== 0) return seqDiff;
+      return (a.chunk_index ?? 0) - (b.chunk_index ?? 0);
+    });
+  return deltas.map((event) => event.delta ?? "").join("");
+}
+
 export function parseSseFrame(frame: string): SseFrame | null {
   let id = "";
   let event = "message";
@@ -42,8 +53,11 @@ export function mapTaskEvent(frame: SseFrame): TaskEvent | null {
         attempt_no: event.attempt_no, generation: event.generation,
         tenant_id: event.tenant_id, project_id: event.project_id, message_type: event.message_type,
         stage: typeof payload.stage === "string" ? payload.stage : undefined,
-        status: typeof payload.status === "string" ? payload.status : kind === "tool_completed" ? "succeeded" : undefined,
+        status: typeof payload.status === "string" ? payload.status : kind === "tool_completed" ? "succeeded" : kind === "output_delta" ? (payload.is_final ? "completed" : "running") : undefined,
         duration_ms: typeof payload.duration_ms === "number" ? payload.duration_ms : undefined,
+        delta: kind === "output_delta" && typeof payload.delta === "string" ? payload.delta : undefined,
+        chunk_index: kind === "output_delta" && typeof payload.chunk_index === "number" ? payload.chunk_index : undefined,
+        is_final: kind === "output_delta" && typeof payload.is_final === "boolean" ? payload.is_final : undefined,
         source_refs: Array.isArray(payload.source_refs) ? payload.source_refs : undefined,
         usage: kind === "usage_reported" ? payload : null,
         summary: payload,

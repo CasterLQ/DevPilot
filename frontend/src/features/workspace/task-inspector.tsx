@@ -34,7 +34,7 @@ export function TaskInspector({ task, events, taskId }: { task?: TaskView; event
       {tab === "Trace" && showEvents(events)}
       {tab === "Tools" && showEvents(toolEvents)}
       {tab === "Agents" && showEvents(agentEvents)}
-      {tab === "Context" && <>{showEvents(contextEvents)}{task?.content?.context_manifest !== undefined && <Json value={task.content.context_manifest} />}</>}
+      {tab === "Context" && <>{showEvents(contextEvents)}{task?.content?.context_manifest !== undefined && <Json value={task.content.context_manifest} />}{task?.content?.model_routing !== undefined && <Json value={{ model_routing: task.content.model_routing }} />}{task?.content?.checkpoint_recovery !== undefined && <Json value={{ checkpoint_recovery: task.content.checkpoint_recovery }} />}</>}
       {tab === "Plan" && (task?.content?.plan !== undefined ? <Json value={task.content.plan} /> : showEvents(events.filter((event) => /plan/.test(event.event_type))))}
       {tab === "Sources" && <>{sources.length ? sources.map((source) => <div className="source-row" key={source}>{source}</div>) : <p className="inspector-empty">后端尚未返回来源引用。</p>}{Array.isArray(task?.content?.documents) && task.content.documents.map((document, index) => <Json key={index} value={document} />)}</>}
     </section>

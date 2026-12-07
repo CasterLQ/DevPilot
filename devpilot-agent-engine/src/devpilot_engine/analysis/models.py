@@ -11,6 +11,11 @@ from agno.models.response import ModelResponse
 
 from devpilot_engine.analysis.config import Settings
 from devpilot_engine.analysis.context.model_guard import BudgetGuardMixin
+from devpilot_engine.analysis.model_router import (
+    ModelEndpoint,
+    ResilientRoutingMixin,
+    resolve_route,
+)
 from devpilot_engine.analysis.tool_policy import InitialToolMixin
 
 
@@ -20,7 +25,7 @@ class DemoModel(Model):
     provider: str = "mock"
     role_name: str = "Planner"
 
-    def invoke(self, messages, **kwargs):
+    def _invoke_core(self, messages, **kwargs):
         if self.role_name == "EvidenceVerifier":
             # Offline double checks wiring only; semantic quality needs real evaluation.
             data = json.loads(next(m.content for m in reversed(messages) if m.role == "user"))
@@ -205,14 +210,29 @@ class DemoModel(Model):
             }
         return ModelResponse(role="assistant", content=json.dumps(output, ensure_ascii=False))
 
+    def invoke(self, messages, **kwargs):
+        return self._invoke_core(messages, **kwargs)
+
     async def ainvoke(self, messages, **kwargs):
-        return self.invoke(messages, **kwargs)
+        return self._invoke_core(messages, **kwargs)
 
     def invoke_stream(self, messages, **kwargs):
-        yield self.invoke(messages, **kwargs)
+        response = self._invoke_core(messages, **kwargs)
+        text = response.content or ""
+        if response.tool_calls or len(text) <= 80:
+            yield response
+            return
+        for offset in range(0, len(text), 80):
+            yield ModelResponse(role="assistant", content=text[offset : offset + 80])
 
     async def ainvoke_stream(self, messages, **kwargs):
-        yield self.invoke(messages, **kwargs)
+        response = self._invoke_core(messages, **kwargs)
+        text = response.content or ""
+        if response.tool_calls or len(text) <= 80:
+            yield response
+            return
+        for offset in range(0, len(text), 80):
+            yield ModelResponse(role="assistant", content=text[offset : offset + 80])
 
     def _parse_provider_response(self, response, **kwargs):
         return response
@@ -221,27 +241,52 @@ class DemoModel(Model):
         return response
 
 
-class GuardedDemoModel(InitialToolMixin, BudgetGuardMixin, DemoModel):
-    async def ainvoke(self, messages, **kwargs):
-        return self.invoke(messages, **kwargs)
-
-
-class GuardedDeepSeek(InitialToolMixin, BudgetGuardMixin, DeepSeek):
+class GuardedDemoModel(InitialToolMixin, BudgetGuardMixin, ResilientRoutingMixin, DemoModel):
     pass
 
 
-class GuardedOpenAIChat(InitialToolMixin, BudgetGuardMixin, OpenAIChat):
+class GuardedDeepSeek(InitialToolMixin, BudgetGuardMixin, ResilientRoutingMixin, DeepSeek):
     pass
+
+
+class GuardedOpenAIChat(InitialToolMixin, BudgetGuardMixin, ResilientRoutingMixin, OpenAIChat):
+    pass
+
+
+def _build_raw_provider_model(endpoint: ModelEndpoint, settings: Settings, role: str) -> Model:
+    """Build an unguarded provider model for automatic fallback execution."""
+    if endpoint.provider == "mock":
+        return DemoModel(id=endpoint.model_id, provider="mock", role_name=role)
+    if endpoint.provider == "deepseek":
+        return DeepSeek(
+            id=endpoint.model_id,
+            api_key=endpoint.api_key,
+            base_url=endpoint.base_url or "https://api.deepseek.com",
+            use_thinking=False,
+            timeout=45,
+            max_retries=0,
+            max_tokens=settings.model_max_output_tokens,
+        )
+    return OpenAIChat(
+        id=endpoint.model_id,
+        api_key=endpoint.api_key,
+        base_url=endpoint.base_url or None,
+        timeout=45,
+        max_retries=0,
+        max_tokens=settings.model_max_output_tokens,
+    )
 
 
 def make_model(settings: Settings, role: str) -> Model:
-    if settings.model_provider == "mock":
-        model = GuardedDemoModel(role_name=role)
-    elif settings.model_provider == "deepseek":
+    decision = resolve_route(settings, role)
+    primary = decision.primary
+    if primary.provider == "mock":
+        model = GuardedDemoModel(id=primary.model_id, provider="mock", role_name=role)
+    elif primary.provider == "deepseek":
         model = GuardedDeepSeek(
-            id=settings.model_id,
-            api_key=settings.model_api_key.get_secret_value(),
-            base_url=settings.model_base_url or "https://api.deepseek.com",
+            id=primary.model_id,
+            api_key=primary.api_key,
+            base_url=primary.base_url or "https://api.deepseek.com",
             use_thinking=False,
             timeout=45,
             max_retries=0,
@@ -249,13 +294,24 @@ def make_model(settings: Settings, role: str) -> Model:
         )
     else:
         model = GuardedOpenAIChat(
-            id=settings.model_id,
-            api_key=settings.model_api_key.get_secret_value(),
-            base_url=settings.model_base_url or None,
+            id=primary.model_id,
+            api_key=primary.api_key,
+            base_url=primary.base_url or None,
             timeout=45,
             max_retries=0,
             max_tokens=settings.model_max_output_tokens,
         )
+    model.route_role = role
+    model.route_tier = decision.tier
+    model.route_max_retries = settings.model_max_retries
+    model.route_retry_base_seconds = settings.model_retry_base_seconds
+    model.route_retry_max_seconds = settings.model_retry_max_seconds
+    model.routing_events = []
+    model.fallback_model_factory = (
+        (lambda ep=decision.fallback: _build_raw_provider_model(ep, settings, role))
+        if decision.fallback is not None
+        else None
+    )
     model.execution_guard = lambda: settings.execution_guard(role)
     model.provider_recorder = lambda call_id, response, error=None: settings.provider_recorder(
         role, call_id, response, error

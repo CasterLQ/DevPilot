@@ -164,7 +164,7 @@ function WorkspaceContent({ userId, projectId, canRun, canPropose }: { userId: s
         {sessionMismatch && <div className="workspace-alert" role="alert">任务与会话不匹配，请从会话列表重新选择。</div>}
         {(historyAccessError || session.isError) && <div className="workspace-alert" role="alert">会话详情不可用：{historyAccessError ?? session.error?.message}<button className="text-link" type="button" onClick={retryHistory}>重新读取会话</button></div>}
         {!historyUnavailable && session.hasNextPage && <button className="text-link" type="button" disabled={session.isFetchingNextPage} onClick={() => void session.fetchNextPage()}>读取更多会话轮次</button>}
-        <ChatThread turns={[...turns.values()].sort((a, b) => Number(a.task?.started_at ?? Infinity) - Number(b.task?.started_at ?? Infinity))} proposalScope={{ userId, projectId, canPropose }} onProposalAccessDenied={(message) => setHistoryDenial({ id: sessionFromUrl, message })} />
+        <ChatThread turns={[...turns.values()].sort((a, b) => Number(a.task?.started_at ?? Infinity) - Number(b.task?.started_at ?? Infinity))} proposalScope={{ userId, projectId, canPropose }} onProposalAccessDenied={(message) => setHistoryDenial({ id: sessionFromUrl, message })} streamingText={busy && showStream ? stream.streamingText : undefined} streamingTaskId={showStream ? stream.taskId : undefined} />
         {stream.error && <div className="workspace-alert workspace-alert-error" role="alert">{stream.error}</div>}
         {cancellation.operationError && <div className="workspace-alert workspace-alert-error" role="alert">{cancellation.operationError}</div>}
         {stream.events.length > 0 && busy && <p className="live-stage">当前阶段：{stream.events.at(-1)?.stage ?? stream.events.at(-1)?.event_type}</p>}

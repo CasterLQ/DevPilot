@@ -17,6 +17,7 @@ from devpilot_engine.runtime.guard import ExecutionGuard
 from devpilot_engine.runtime.resources import RuntimeKnowledge, resolve
 from devpilot_engine.serialization import encode
 from devpilot_engine.storage.analysis import MemoryStore, NativeDatabase, Snapshots
+from devpilot_engine.storage.checkpoints import MySqlCheckpointStore
 from devpilot_engine.storage.database import database
 from devpilot_engine.storage.json_values import equivalent
 
@@ -52,6 +53,30 @@ class EventSink:
                     "source_refs": [
                         str(value)[:1024] for value in values.get("source_refs", []) if value
                     ][:64],
+                },
+            )
+        elif event == "output_delta":
+            delta = str(values.get("delta", ""))
+            if delta:
+                self.repository.emit(
+                    self.lease,
+                    "output_delta",
+                    {
+                        "stage": stage,
+                        "delta": delta[:4096],
+                        "chunk_index": max(0, int(values.get("chunk_index", 0))),
+                        "is_final": bool(values.get("is_final", False)),
+                    },
+                )
+        elif event == "checkpoint_restored":
+            from_step = str((values.get("summary") or {}).get("from_step") or "unknown")
+            self.repository.emit(
+                self.lease,
+                "stage_changed",
+                {
+                    "stage": "Checkpoint",
+                    "status": "completed",
+                    "summary": f"checkpoint_restored:{from_step}",
                 },
             )
         elif event in (
@@ -99,6 +124,16 @@ class AnalysisRuntime:
             model_id=os.getenv("MODEL_ID", "deepseek-flash"),
             model_base_url=os.getenv("MODEL_BASE_URL", ""),
             model_api_key=os.getenv("MODEL_API_KEY", ""),
+            fast_model_provider=os.getenv("MODEL_FAST_PROVIDER", ""),
+            fast_model_id=os.getenv("MODEL_FAST_ID", ""),
+            fast_model_base_url=os.getenv("MODEL_FAST_BASE_URL", ""),
+            fast_model_api_key=os.getenv("MODEL_FAST_API_KEY", ""),
+            fallback_model_provider=os.getenv("MODEL_FALLBACK_PROVIDER", ""),
+            fallback_model_id=os.getenv("MODEL_FALLBACK_ID", ""),
+            fallback_model_base_url=os.getenv("MODEL_FALLBACK_BASE_URL", ""),
+            fallback_model_api_key=os.getenv("MODEL_FALLBACK_API_KEY", ""),
+            model_max_retries=int(os.getenv("MODEL_MAX_RETRIES", "2")),
+            model_retry_base_seconds=float(os.getenv("MODEL_RETRY_BASE_SECONDS", "0.5")),
             github_token=os.getenv("GITHUB_READ_TOKEN", ""),
             workspace_root=registered["workspace"],
             knowledge_dir=registered["docs"],
@@ -133,6 +168,7 @@ class AnalysisRuntime:
             snapshots = Snapshots(command["execution_id"], guard)
             contexts = ContextManager(settings, store, snapshots)
             sink = EventSink(repository, lease, settings)
+            checkpoints = MySqlCheckpointStore(command["execution_id"], guard)
             wiring = SimpleNamespace(
                 db=native.db,
                 tenant_id=command["tenant_id"],
@@ -145,6 +181,12 @@ class AnalysisRuntime:
                 sink=sink,
                 knowledge=knowledge,
                 guard=guard,
+                checkpoints=checkpoints,
+                resume_meta={
+                    "config_version": command["payload"].get("config_version", ""),
+                    "knowledge_version": command["payload"].get("knowledge_version"),
+                    "repository_ref": command["payload"].get("repository_ref"),
+                },
             )
             with database() as connection, connection.cursor() as cursor:
                 cursor.execute(

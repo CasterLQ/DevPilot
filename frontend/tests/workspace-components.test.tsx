@@ -23,3 +23,15 @@ it("renders the restored report without fabricating a missing original prompt", 
   expect(screen.getByText("原始输入暂不可用")).toBeInTheDocument();
   expect(screen.queryByText("你")).not.toBeInTheDocument();
 });
+
+it("renders live streamed markdown draft while running and replaces it when final report arrives", () => {
+  const runningTask = { task_id: "t2", run_id: "r2", project_id: "p1", session_id: "s1", status: "RUNNING", outcome: null, task_completed: false, content: null, events: [] } as TaskView;
+  const { rerender } = render(<ChatThread turns={[{ id: "t2", prompt: "分析重试策略", task: runningTask }]} streamingText={"## 实时草稿\n\n正在汇总证据"} streamingTaskId="t2" />);
+  expect(screen.getByTestId("streaming-draft")).toHaveTextContent("实时草稿");
+  expect(screen.getByText("实时流式生成中…")).toBeInTheDocument();
+
+  const finishedTask = { ...runningTask, status: "COMPLETED", outcome: "completed", task_completed: true, content: { message: "最终已核验报告" } } as TaskView;
+  rerender(<ChatThread turns={[{ id: "t2", prompt: "分析重试策略", task: finishedTask }]} streamingText={undefined} streamingTaskId="t2" />);
+  expect(screen.queryByTestId("streaming-draft")).not.toBeInTheDocument();
+  expect(screen.getByText("最终已核验报告")).toBeInTheDocument();
+});

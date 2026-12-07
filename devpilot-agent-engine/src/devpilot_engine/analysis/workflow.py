@@ -20,6 +20,7 @@ from devpilot_engine.analysis.guardrails import (
 from devpilot_engine.analysis.mcp_client import PROJECT_MCP_SERVER_ID, call_tool, project_mcp
 from devpilot_engine.analysis.mcp_server import WorkspaceFiles
 from devpilot_engine.analysis.memory.policies import reject_sensitive
+from devpilot_engine.analysis.model_router import aggregate_routing_telemetry
 from devpilot_engine.analysis.models import make_model
 from devpilot_engine.analysis.planning import (
     BranchResult,
@@ -38,7 +39,13 @@ from devpilot_engine.analysis.review_guard import (
     validate_delivery_context,
     verify_review,
 )
+from devpilot_engine.analysis.streaming import (
+    DeltaCoalescer,
+    format_report_stream_markdown,
+    stream_text_chunks,
+)
 from devpilot_engine.analysis.structured_output import validated_response
+from devpilot_engine.storage.checkpoints import build_resume_key
 
 
 class EvidenceSummary(BaseModel):
@@ -83,6 +90,30 @@ def build_workflow(settings, *, dependencies):
     contexts = dependencies.contexts
     sink = dependencies.sink
     kb = dependencies.knowledge
+    checkpoints = getattr(dependencies, "checkpoints", None)
+    resume_meta = getattr(dependencies, "resume_meta", {}) or {}
+
+    def checkpoint_key(scope: TaskScope, goal: str) -> str:
+        return build_resume_key(
+            scope,
+            goal,
+            config_version=str(resume_meta.get("config_version", "")),
+            knowledge_version=resume_meta.get("knowledge_version"),
+            repository_ref=resume_meta.get("repository_ref"),
+        )
+
+    def save_checkpoint(state: dict, step_name: str, step_order: int) -> None:
+        if checkpoints is None:
+            return
+        scope = scope_of(state)
+        checkpoints.save(
+            scope,
+            step_name,
+            step_order,
+            checkpoint_key(scope, state["goal"]),
+            contexts.fingerprint(scope),
+            state,
+        )
 
     def scope_of(state):
         return TaskScope.model_validate(state["scope"])
@@ -168,6 +199,15 @@ def build_workflow(settings, *, dependencies):
             )
             resolved = history.resolve_goal(scope, message)
             if resolved.needs_clarification:
+                clarification_msg = "当前项目没有可续接的历史任务，请指定分析目标。"
+                sink.emit(
+                    scope,
+                    "Planner",
+                    "output_delta",
+                    delta=clarification_msg,
+                    chunk_index=0,
+                    is_final=True,
+                )
                 return StepOutput(
                     content={
                         "outcome": "needs_clarification",
@@ -177,16 +217,58 @@ def build_workflow(settings, *, dependencies):
                         "project_id": project_id,
                         "review_rounds": 0,
                         "issues": [],
-                        "message": "当前项目没有可续接的历史任务，请指定分析目标。",
+                        "clarification_required": True,
+                        "clarification_prompt": clarification_msg,
+                        "message": clarification_msg,
+                        "checkpoint_recovery": {
+                            "resumed": False,
+                            "source_execution_id": None,
+                            "from_step": None,
+                            "skipped_steps": [],
+                        },
+                        "model_routing": aggregate_routing_telemetry([]),
                     },
                     stop=True,
                 )
+            if checkpoints is not None:
+                resumed = checkpoints.load_latest(
+                    scope,
+                    checkpoint_key(scope, resolved.goal),
+                    contexts.fingerprint(scope),
+                    scope.task_id,
+                )
+                if resumed is not None and isinstance(resumed.state, dict):
+                    restored = deepcopy(resumed.state)
+                    restored["scope"] = scope.model_dump()
+                    restored.setdefault("routing_events", [])
+                    skipped = ["Planner"]
+                    if resumed.step_order >= 2:
+                        skipped.append("Research")
+                        if restored.get("route") == "repo_analysis":
+                            skipped.append("Developer")
+                    recovery_info = {
+                        "resumed": True,
+                        "source_execution_id": resumed.execution_id,
+                        "from_step": resumed.step_name,
+                        "from_step_order": resumed.step_order,
+                        "skipped_steps": skipped,
+                    }
+                    restored["checkpoint_recovery"] = recovery_info
+                    sink.emit(scope, "Checkpoint", "checkpoint_restored", summary=recovery_info)
+                    return StepOutput(content=restored)
             state = {
                 "goal": resolved.goal,
                 "trace": [],
                 "tools": [],
                 "scope": scope.model_dump(),
                 "continuation_of": resolved.continuation_of,
+                "routing_events": [],
+                "checkpoint_recovery": {
+                    "resumed": False,
+                    "source_execution_id": None,
+                    "from_step": None,
+                    "skipped_steps": [],
+                },
             }
             # Capture is explicit, only from this new user turn; never re-extract history.
             if any(word in message for word in ("记住", "我负责", "报告使用", "项目使用")):
@@ -375,9 +457,11 @@ def build_workflow(settings, *, dependencies):
 
             async def invoke(payload):
                 started = perf_counter()
+                route_offset = len(getattr(model, "routing_events", []))
                 model_info = {
                     "model_id": model.id,
-                    "provider": settings.model_provider,
+                    "provider": getattr(model, "provider", settings.model_provider),
+                    "tier": getattr(model, "route_tier", "reasoning"),
                     "measurement": "agent_run_including_tools",
                 }
                 sink.emit(
@@ -390,6 +474,9 @@ def build_workflow(settings, *, dependencies):
                     if getattr(response.status, "value", response.status) == "ERROR":
                         raise ValueError("Model execution failed") from None
                 except Exception:
+                    new_events = getattr(model, "routing_events", [])[route_offset:]
+                    if new_events:
+                        state.setdefault("routing_events", []).extend(deepcopy(new_events))
                     sink.emit(
                         current_scope,
                         role,
@@ -399,6 +486,9 @@ def build_workflow(settings, *, dependencies):
                         summary=model_info,
                     )
                     raise
+                new_events = getattr(model, "routing_events", [])[route_offset:]
+                if new_events:
+                    state.setdefault("routing_events", []).extend(deepcopy(new_events))
                 sink.emit(
                     current_scope,
                     role,
@@ -761,20 +851,27 @@ def build_workflow(settings, *, dependencies):
             state["plan"] = plan.model_dump()
             state["route"] = plan.route
             sink.emit(scope_of(state), role, "plan_selected", summary={"plan": plan.model_dump()})
+            save_checkpoint(state, "Planner", 1)
         elif role in {"Research", "Developer"}:
+            details = (
+                {
+                    "file_evidence": state["file_evidence"],
+                    "code_evidence": state.get("code_evidence", []),
+                    "security_alerts": state.get("security_alerts", []),
+                }
+                if role == "Developer"
+                else {}
+            )
+            details[f"routing_events_{role.lower()}"] = deepcopy(
+                [e for e in state.get("routing_events", []) if e.get("role") == role]
+            )
             branch = BranchResult(
                 scope=state["scope"],
                 documents=documents if role == "Research" else [],
                 repository=snapshot if role == "Developer" else {},
                 tool_events=state["tools"],
                 context_manifest={role: state["context_manifest"][role]},
-                details={
-                    "file_evidence": state["file_evidence"],
-                    "code_evidence": state.get("code_evidence", []),
-                    "security_alerts": state.get("security_alerts", []),
-                }
-                if role == "Developer"
-                else {},
+                details=details,
             )
             return StepOutput(content=branch.model_dump())
         elif role == "Reviewer":
@@ -861,10 +958,20 @@ def build_workflow(settings, *, dependencies):
             state["snapshot"] = bundle.repository
         state["tools"].extend(bundle.tool_events)
         state["context_manifest"].update(bundle.context_manifest)
-        state.update(bundle.details)
+        details = deepcopy(bundle.details)
+        for key in ("routing_events_research", "routing_events_developer"):
+            branch_events = details.pop(key, None)
+            if isinstance(branch_events, list):
+                state.setdefault("routing_events", []).extend(branch_events)
+        state.update(details)
         state["trace"] += ["Research"] + (
             ["Developer"] if state["route"] == "repo_analysis" else []
         )
+        save_checkpoint(state, "EvidenceMerged", 2)
+        return StepOutput(content=state)
+
+    async def restore_evidence(step_input: StepInput):
+        state = deepcopy(step_input.previous_step_content)
         return StepOutput(content=state)
 
     knowledge_path = Steps(
@@ -882,9 +989,16 @@ def build_workflow(settings, *, dependencies):
             strict_step("MergeRepository", combine),
         ],
     )
+    resumed_path = Steps(
+        name="ResumedPath",
+        steps=[strict_step("RestoreEvidence", restore_evidence)],
+    )
 
     def choose(step_input: StepInput):
-        route = step_input.previous_step_content["route"]
+        prev = step_input.previous_step_content
+        if prev.get("checkpoint_recovery", {}).get("from_step_order", 0) >= 2:
+            return [resumed_path]
+        route = prev["route"]
         return [knowledge_path if route == "knowledge_only" else repository_path]
 
     async def routed_state(step_input: StepInput):
@@ -973,6 +1087,16 @@ def build_workflow(settings, *, dependencies):
             continuation_of=state["continuation_of"],
             applied_preferences=state["preferences"],
             context_manifest=state["context_manifest"],
+            model_routing=aggregate_routing_telemetry(state.get("routing_events", [])),
+            checkpoint_recovery=state.get(
+                "checkpoint_recovery",
+                {
+                    "resumed": False,
+                    "source_execution_id": None,
+                    "from_step": None,
+                    "skipped_steps": [],
+                },
+            ),
         )
         if not completed:
             report["limitations"].append("证据不足，未完成业务目标；不会将框架正常返回视为完成。")
@@ -994,8 +1118,22 @@ def build_workflow(settings, *, dependencies):
                 f"## {i['title']}\n\n{i['recommendation']}\n\n依据：{', '.join(i['evidence'])}"
                 for i in report["issues"]
             )
+        final_scope = TaskScope.model_validate(state["scope"])
+        coalescer = DeltaCoalescer(
+            lambda delta, chunk_index, is_final: sink.emit(
+                final_scope,
+                "Reviewer",
+                "output_delta",
+                delta=delta,
+                chunk_index=chunk_index,
+                is_final=is_final,
+            ),
+            chunk_chars=settings.stream_chunk_chars,
+            flush_interval_ms=settings.stream_flush_interval_ms,
+        )
+        stream_text_chunks(format_report_stream_markdown(report), coalescer)
         history.save(
-            TaskScope.model_validate(state["scope"]),
+            final_scope,
             state["goal"],
             report,
             state["scope"]["task_id"],
@@ -1009,7 +1147,11 @@ def build_workflow(settings, *, dependencies):
         db=db,
         steps=[
             strict_step("Planner", planner),
-            Router(name="TaskRouter", selector=choose, choices=[knowledge_path, repository_path]),
+            Router(
+                name="TaskRouter",
+                selector=choose,
+                choices=[knowledge_path, repository_path, resumed_path],
+            ),
             strict_step("RouteBoundary", routed_state),
             Loop(
                 name="EvidenceReview",

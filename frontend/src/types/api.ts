@@ -19,6 +19,9 @@ export type TaskEvent = {
   attempt_no?: number;
   workflow_id?: string;
   estimated_tokens?: number;
+  delta?: string;
+  chunk_index?: number;
+  is_final?: boolean;
   usage?: Record<string, unknown> | null;
   source_refs?: unknown[];
   actor?: Record<string, unknown> | null;

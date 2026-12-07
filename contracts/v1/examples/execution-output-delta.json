@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "message_id": "event-output_delta",
+  "message_type": "execution.output_delta.v1",
+  "occurred_at": "2026-11-16T02:00:01Z",
+  "trace_id": "trace-demo-001",
+  "tenant_id": "tenant-demo",
+  "project_id": "project-demo",
+  "task_id": "task-demo-001",
+  "execution_id": "execution-demo-001",
+  "attempt_no": 1,
+  "generation": 1,
+  "lease_epoch": 1,
+  "sequence": 5,
+  "payload": {
+    "stage": "Reviewer",
+    "delta": "## 分析结论\n\n已定位到超时重试逻辑缺失。",
+    "chunk_index": 0,
+    "is_final": false
+  }
+}

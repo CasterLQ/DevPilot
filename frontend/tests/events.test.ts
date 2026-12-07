@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { decodeSseChunk, mapTaskEvent, mergeTaskEvents, parseSseFrame } from "@/services/events";
+import { assembleStreamedOutput, decodeSseChunk, mapTaskEvent, mergeTaskEvents, parseSseFrame } from "@/services/events";
 
 describe("business SSE adapter", () => {
   it("parses split frames and multiline data without consuming the next frame", () => {
@@ -40,5 +40,36 @@ describe("business SSE adapter", () => {
     expect(
       mergeTaskEvents([base("e2", 2)], [base("e1", 1), base("e2", 2), base("e3", 3, "future_event")]).map((e) => e.event_id),
     ).toEqual(["e1", "e2", "e3"]);
+  });
+
+  it("maps execution.output_delta.v1 SSE frames and assembles deduplicated streamed markdown", () => {
+    const mkFrame = (id: string, seq: number, chunkIndex: number, delta: string, isFinal: boolean) => ({
+      id,
+      event: "task.event",
+      data: JSON.stringify({
+        event_id: id,
+        task_id: "t1",
+        task_sequence: seq,
+        event: {
+          schema_version: "1.0",
+          message_type: "execution.output_delta.v1",
+          occurred_at: "2026-11-16T02:00:01Z",
+          tenant_id: "tenant-1",
+          project_id: "project-1",
+          task_id: "t1",
+          execution_id: "exec-1",
+          attempt_no: 1,
+          generation: 1,
+          sequence: seq,
+          payload: { stage: "Reviewer", delta, chunk_index: chunkIndex, is_final: isFinal },
+        },
+      }),
+    });
+    const first = mapTaskEvent(mkFrame("ev-d1", 4, 0, "## 分析结论\n\n", false))!;
+    const second = mapTaskEvent(mkFrame("ev-d2", 5, 1, "已定位重试退避问题。", true))!;
+    expect(first).toMatchObject({ event_type: "output_delta", stage: "Reviewer", chunk_index: 0, is_final: false, status: "running" });
+    expect(second).toMatchObject({ event_type: "output_delta", chunk_index: 1, is_final: true, status: "completed" });
+    const merged = mergeTaskEvents([second], [first, second]);
+    expect(assembleStreamedOutput(merged)).toBe("## 分析结论\n\n已定位重试退避问题。");
   });
 });

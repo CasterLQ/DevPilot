@@ -127,6 +127,46 @@
     {
       "properties": {
         "message_type": {
+          "const": "execution.output_delta.v1"
+        },
+        "lease_epoch": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "stage": {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+            },
+            "delta": {
+              "allOf": [
+                {
+                  "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/text"
+                }
+              ],
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "chunk_index": {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonnegative"
+            },
+            "is_final": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "stage",
+            "delta",
+            "chunk_index",
+            "is_final"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "message_type": {
           "const": "execution.context_prepared.v1"
         },
         "lease_epoch": {

@@ -901,5 +901,41 @@
     },
     "valid": false,
     "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "execution-output-delta",
+    "schema": "execution-event",
+    "file": "examples/execution-output-delta.json",
+    "valid": true
+  },
+  {
+    "id": "execution-output-delta-empty",
+    "schema": "execution-event",
+    "file": "examples/execution-output-delta.json",
+    "changes": {
+      "payload.delta": ""
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "execution-output-delta-negative-chunk",
+    "schema": "execution-event",
+    "file": "examples/execution-output-delta.json",
+    "changes": {
+      "payload.chunk_index": -1
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "execution-output-delta-extra-field",
+    "schema": "execution-event",
+    "file": "examples/execution-output-delta.json",
+    "changes": {
+      "payload.unexpected": "nope"
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
   }
 ]
