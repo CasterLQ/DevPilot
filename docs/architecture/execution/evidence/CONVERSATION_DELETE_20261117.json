@@ -1,0 +1,16 @@
+{
+  "tenant_id": "conversation-16ccc24ba8",
+  "session_id": "session-delete-16ccc24ba8",
+  "task_id": "task-0e7718ee-8397-4cdc-b301-fcdf9ded5842",
+  "checks": [
+    "bff_session_csrf_owner_project_tenant_boundaries",
+    "idempotent_server_side_deletion",
+    "fresh_history_and_pagination_hide_deleted_conversation",
+    "task_center_and_task_receipt_retained",
+    "continuation_rejected_without_creating_a_task",
+    "reader_can_remove_own_history"
+  ],
+  "fixture": "synthetic_sql_conversation_and_task",
+  "model_calls": 0,
+  "github_writes": 0
+}

@@ -1,3 +1,9 @@
+> 2026-11-17 迁移后最终联调通过：11组真实浏览器检查覆盖登录、知识上传检索、记忆版本、任务/报告/刷新、取消、删除和退出失效；SQL核对任务绑定新知识版本，报告实际引用新文档，5次mock调用、22条连续事件、额度交付完成。见[最终联调记录](docs/architecture/execution/FINAL_INTEGRATION_20261117.md)。GitHub写入保持关闭，没有新增付费模型调用。
+
+> 2026-11-17 Java数据访问第二阶段完成并部署VM：原22个类的163处业务访问已全部迁入MyBatis-Plus Mapper，生产业务JdbcTemplate清零；17项定向检查、12个BFF响应对比、20组审批夹具及任务/SSE/Outbox/3MiB上传/会话删除链路通过，未新增付费模型调用或真实GitHub写入。见[第二批记录](docs/architecture/execution/MYBATIS_PHASE2_20261117.md)，前端API保持兼容。
+
+> 2026-11-17 Java数据访问迁移第一阶段完成并部署VM：MyBatis-Plus3.5.18与JdbcTemplate共用事务，4个业务入口的18处访问已迁入Mapper；15项定向检查、12个BFF响应对比及3MiB上传/会话删除复验通过。余下18个类的145处访问留待第二阶段。见[迁移记录](docs/architecture/execution/MYBATIS_PHASE1_20261117.md)和[两阶段计划](docs/superpowers/plans/2026-11-17-mybatis-plus-migration.md)。
+
 > 2026-11-16 新架构已完成 M6 后端：tenant/project配额预留与持久结算、GitHub Webhook验签去重/可信映射、作用域诊断已部署，13组真实服务门禁通过。见 [M6验收](docs/architecture/execution/M6_ACCEPTANCE.md)、[运行](deploy/m6/README.md)、[接口与前端交接](docs/architecture/M6_QUOTA_WEBHOOK_API.md)。手动/Webhook任务通过真实Agno离线模型执行，主环境Webhook和GitHub writer仍关闭，没有新增付费模型或真实GitHub写入。M4–M6前端适配/浏览器门禁保持独立对话，下一批M7部署恢复交付。M3一次真实模型只读任务成功（5/8次请求，逐请求Token用量不可用）。下文及旧 `backend/` 保留历史版本能力，P3冻结语义验收仍未通过。
 
 > 2026-11-06后端当前进度为P4.3 Memory、Knowledge、受信任MCP只读管理三个资源子批次已交付。MCP相关83项回归及静态检查通过，前端独立对话接续资源浏览器验收。当前接口见 [MCP契约](docs/P43_MCP_API_CONTRACT.md)，证据见 [MCP记录](backend/docs/P43_MCP_EXECUTION.md)，下一后端计划可进入P4.4单机Compose准备。P3冻结质量状态为未通过，下文保留历史记录。

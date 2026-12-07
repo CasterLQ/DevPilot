@@ -69,7 +69,7 @@ DevPilot/
 |---|---|
 | Java | Java 21；本机已实测 21.0.11，Maven 3.9.16 |
 | Spring Boot | 建议 4.1.x，官网当前稳定页为 4.1.2；新项目不受旧 Java 依赖约束。M0 核验 Security/AMQP/Session/Flyway 兼容后锁定补丁；若兼容失败，形成 ADR 后选受支持稳定系列 |
-| Java 数据访问 | Spring JDBC + 显式事务/条件更新，Flyway 版本化迁移；避免将关键状态竞争隐藏在通用 CRUD 或 AOP 幂等切面中 |
+| Java 数据访问 | 2026-11-17更新：MyBatis-Plus3.5.18 Boot4 starter及自定义Mapper/XML，具名数据库投影；共用Spring事务和Hikari数据源，Flyway版本化迁移。复合主键、锁与状态竞争保留显式SQL。两阶段替换过程见[迁移计划](../plans/2026-11-17-mybatis-plus-migration.md)，本行替代最初Spring JDBC业务访问选型 |
 | Python | 首批保留 Python 3.13、Agno 3.1.12；以现有 uv.lock 为基线，仅增量加入 MySQL/MQ/Redis 驱动和明确直接依赖，不主动升级已锁定框架；先改变存储与依赖注入 |
 | MySQL | 8.4 LTS；一个实例两个数据库 `devpilot_control` / `devpilot_engine`，独立账号和迁移，不跨库共享写表 |
 | Redis | 会话、限流、缓存、配额预留；M0 锁定受支持稳定版本/镜像摘要。不能作为唯一业务状态或事件存储 |

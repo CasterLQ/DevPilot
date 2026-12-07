@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - feat/**
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    name: Cross-language contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Verify Java contract parity
+        run: mvn -f contracts/tests/java/pom.xml -B -ntp verify
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.13
+        run: uv python install 3.13
+
+      - name: Verify Python contract parity and lint
+        run: |
+          uv sync --project contracts/tests/python --locked
+          uv run --project contracts/tests/python --locked pytest contracts/tests/python -q
+          uv run --project contracts/tests/python --locked ruff check --config contracts/tests/python/pyproject.toml contracts/python contracts/tests/python
+
+  control-plane:
+    name: Java control plane
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Compile and run unit tests
+        run: mvn -f devpilot-control-plane/pom.xml -B -ntp '-Dtest=!*IntegrationTest' test
+
+  agent-engine:
+    name: Python agent engine
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.13
+        run: uv python install 3.13
+
+      - name: Sync dependencies, lint and run unit tests
+        env:
+          PYTHONPATH: devpilot-agent-engine/src:contracts/python
+        run: |
+          uv sync --project devpilot-agent-engine --locked
+          uv run --project devpilot-agent-engine --locked --with ruff ruff check devpilot-agent-engine/src devpilot-agent-engine/tests
+          uv run --project devpilot-agent-engine --locked --with pytest pytest devpilot-agent-engine/tests/test_knowledge_upload.py -q
+
+  frontend:
+    name: Next.js frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Enable Corepack and install dependencies
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+
+      - name: Typecheck, lint, test and build
+        run: |
+          pnpm exec next typegen
+          pnpm typecheck
+          pnpm lint
+          pnpm test
+          pnpm build

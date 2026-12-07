@@ -22,6 +22,7 @@ artifacts/
 # Frontend-generated files
 node_modules/
 .next/
+.next-*/
 out/
 coverage/
 *.tsbuildinfo
@@ -34,6 +35,8 @@ deploy/backups/
 
 # others files
 INTERVIEW_NOTES.md
+.data/
+.idea/
 devpilot-control-plane/target/
 deploy/m1/runtime/
 deploy/m3/model-cache/

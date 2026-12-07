@@ -1,0 +1,142 @@
+{
+  "date": "2026-11-17",
+  "phase": 2,
+  "compose_project": "devpilot-m1-20261116",
+  "java_tests": {
+    "run": 17,
+    "failures": 0,
+    "errors": 0,
+    "mysql_tests": 6,
+    "infrastructure_for_mysql_tests": "real isolated MySQL; EngineClient and Redis mocked only for quota boundary checks"
+  },
+  "bff": {
+    "exact_bff_response_comparisons": 12,
+    "mcp_check_persisted": true,
+    "mcp_discovery": true,
+    "paid_model_calls": 0,
+    "github_writes": 0
+  },
+  "governance": {
+    "tenant": "m5-3a9e3a6311",
+    "checks": {
+      "approval_wait": true,
+      "approved_before_dispatch": true,
+      "post_response_lost": true,
+      "after_remote_before_db": true,
+      "two_workers": true,
+      "late_cancel": true,
+      "unknown_hidden": true,
+      "no_write_pending": true,
+      "no_write_rejected": true,
+      "no_write_cancelled": true,
+      "no_write_revoked": true,
+      "no_write_expired": true,
+      "no_write_role_revoked": true,
+      "source_preview_version_authority_and_config_guards": true,
+      "default_writer_disabled_preserves_unconsumed_approval": true,
+      "tampered_payload_report_and_approved_hash_zero_posts": true,
+      "expiry_after_authorization_lock_wait_prevents_consumption": true,
+      "tenant_owner_minimal_preview_and_audit_scope": true,
+      "all_operations_at_most_one_post_and_terminal_replays": true,
+      "automatic_dispatch_skips_five_unallowed_repositories": true
+    },
+    "fake_github_fixture": true,
+    "real_github_writes": 0
+  },
+  "runtime": {
+    "checks": [
+      "concurrent_idempotent_admission",
+      "java_mq_agno_projection_report_and_exact_blob_hash",
+      "persisted_sse_cursor_reconnect",
+      "expired_outbox_claim_replays_same_message_without_model_reexecution"
+    ],
+    "paid_model_calls": 0,
+    "github_writes": 0,
+    "reused_admission": true,
+    "task_id": "task-4bbd7d6a-7b9b-4e1b-aac6-5726950a1b23",
+    "execution_id": "execution-0fe04e32-7519-4499-abb0-46d414e42b3a",
+    "model_calls": 5,
+    "report_sha256": "7eca593e431a8f07875e2061094657fa3b7c0f8ea282d42d78b694d910947f89",
+    "cleanup": "created_conversation_soft_deleted_task_audit_retained"
+  },
+  "conversation": {
+    "tenant_id": "conversation-914a26d0ff",
+    "session_id": "session-delete-914a26d0ff",
+    "task_id": "task-5f9c4d2b-78a7-440d-a2ba-336fdb939b33",
+    "checks": [
+      "bff_session_csrf_owner_project_tenant_boundaries",
+      "idempotent_server_side_deletion",
+      "fresh_history_and_pagination_hide_deleted_conversation",
+      "task_center_and_task_receipt_retained",
+      "continuation_rejected_without_creating_a_task",
+      "reader_can_remove_own_history"
+    ],
+    "fixture": "synthetic_sql_conversation_and_task",
+    "model_calls": 0,
+    "github_writes": 0
+  },
+  "knowledge": {
+    "project_id": "knowledge-fix-58f594ca73",
+    "paid_model_calls": 0,
+    "github_writes": 0,
+    "checks": [
+      "real_bff_login_and_csrf",
+      "three_mib_plus_one_rejected",
+      "three_mib_bff_upload_publish_and_idempotency",
+      "full_original_roundtrip_and_hash",
+      "six_repeated_tail_searches_with_bounded_verified_evidence",
+      "four_concurrent_searches",
+      "engine_alive_no_oom"
+    ],
+    "memory_before": {
+      "memory.current": "546631680\n",
+      "memory.peak": "1068240896\n",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+    },
+    "upload_job_id": "resource-18dd7776-a9b4-4b73-94f9-4a0136dd43f7",
+    "bytes": 3145728,
+    "publication_seconds": 48.54,
+    "memory_after": {
+      "memory.current": "709234688\n",
+      "memory.peak": "1068240896\n",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+    },
+    "engine_state": {
+      "Status": "running",
+      "OOMKilled": false,
+      "ExitCode": 0
+    },
+    "delete_job_id": "resource-1b333908-94a5-4075-89ec-e76284c7c159",
+    "cleanup": "test_document_deleted_test_project_disabled"
+  },
+  "diagnostics_and_defaults": {
+    "scoped_diagnostics": true,
+    "dlq_project_attribution_null": true,
+    "default_webhook_disabled": true
+  },
+  "database_version": "V11",
+  "original_business_accesses": 163,
+  "remaining_production_jdbc_calls": 0,
+  "mapper_xml_files": 14,
+  "mapped_statements": 155,
+  "jar_sha256": "8cc8e70ac7a2b3810307bea61ce2d25ea669d88119c958a90e1013fd7523b133",
+  "image_id": "sha256:a7402480fd7639b9ca6cd40f93ba1d1a9cbeedb15f67d60e7a4021f6b91e1c14",
+  "previous_image_id": "sha256:fa467f45187c44be60e5d32fc41f8f4dc81988020f309132c5f7525d894e68ec",
+  "rollback_tag": "devpilot-control-plane:before-mybatis-phase2-20261117",
+  "services": [
+    "agent-consumer running ",
+    "agent-engine running healthy",
+    "agent-publisher running ",
+    "agent-reaper running ",
+    "agent-worker running ",
+    "control-plane running healthy",
+    "mysql running healthy",
+    "rabbitmq running healthy",
+    "redis running healthy",
+    "resource-worker running"
+  ],
+  "paid_model_calls": 0,
+  "real_github_writes": 0,
+  "browser_click_acceptance": false,
+  "full_m2_m6_fault_matrix_rerun": false
+}

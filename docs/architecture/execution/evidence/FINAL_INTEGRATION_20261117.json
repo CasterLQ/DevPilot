@@ -1,0 +1,89 @@
+{
+  "date": "2026-11-17",
+  "browser": {
+    "date": "2026-11-17",
+    "project_id": "final-46c1d79b5d",
+    "checks": [
+      "browser_login_csrf_and_authorized_project",
+      "browser_memory_create_edit_stale_version_409_delete",
+      "browser_upload_publish_full_hash_and_new_document_search",
+      "real_readonly_mcp_discovery_and_persisted_check",
+      "browser_submit_mq_agno_report_stream_and_refresh_without_duplicate_turn",
+      "task_tools_history_quota_and_scoped_diagnostics",
+      "bff_cancel_reaches_authoritative_cancelled_and_history_cleanup",
+      "browser_delete_conversation_hides_history_and_retains_task_report",
+      "browser_document_delete_publish_and_unblocked_project",
+      "mcp_quota_diagnostics_approval_pages_render_with_current_capabilities",
+      "browser_logout_invalidates_original_cookie_no_page_errors"
+    ],
+    "page_errors": [],
+    "paid_model_calls": 0,
+    "real_github_writes": 0,
+    "upload_job_id": "resource-d924ccf6-7124-40a2-9418-c8fa9d972d4f",
+    "published_knowledge_version": "index-e5e96de3-54f9-4ef1-bccc-5a612eb70f2b",
+    "report_sha256": "79a215f276b33fc89bd5afd6e569feec14bdee7327196f3a3c7c40a55dd2fab9",
+    "task_id": "task-1effdc64-1d09-46ab-89b5-8786670a0bf4",
+    "execution_id": "execution-9319a183-d22c-4aa8-824c-42eafcb5a0a2",
+    "session_id": "session-915e3cf9-d37d-4a43-b33c-37f38825af5f",
+    "mcp_task_calls": 2,
+    "cancel_task_id": "task-97701836-aab9-4aab-ac9f-377570462d37",
+    "cancel_lifecycle": "CANCELLED",
+    "success": true,
+    "output_directory": "C:\\Users\\31212\\AppData\\Local\\Temp\\devpilot-final-browser-7db556a3"
+  },
+  "native": {
+    "project_id": "final-46c1d79b5d",
+    "task_id": "task-1effdc64-1d09-46ab-89b5-8786670a0bf4",
+    "cancel_task_id": "task-97701836-aab9-4aab-ac9f-377570462d37",
+    "knowledge_version_bound_to_command": true,
+    "uploaded_document_in_report": true,
+    "report_sha256": "79a215f276b33fc89bd5afd6e569feec14bdee7327196f3a3c7c40a55dd2fab9",
+    "event_count": 22,
+    "event_coverage": "complete",
+    "mock_model_calls": 5,
+    "quota_states": [
+      {
+        "state": "UNKNOWN",
+        "count": 5
+      }
+    ],
+    "all_outbox_messages_sent": true,
+    "no_visible_test_sessions": true,
+    "test_document_removed": true,
+    "project_unblocked": true,
+    "engine_running_no_oom": true,
+    "image_id": "sha256:a7402480fd7639b9ca6cd40f93ba1d1a9cbeedb15f67d60e7a4021f6b91e1c14",
+    "cleanup": "test project disabled; test conversations hidden; document and explicit memory deleted; task audit retained",
+    "services": [
+      "agent-consumer running ",
+      "agent-engine running healthy",
+      "agent-publisher running ",
+      "agent-reaper running ",
+      "agent-worker running ",
+      "control-plane running healthy",
+      "mysql running healthy",
+      "rabbitmq running healthy",
+      "redis running healthy",
+      "resource-worker running"
+    ],
+    "quota_delivery": {
+      "reserve_state": "RESERVED",
+      "settlement_state": "DONE",
+      "count": 5
+    }
+  },
+  "reused_same_image_evidence": {
+    "governance_fixture_scenarios": 20,
+    "three_mib_upload_and_search_passed": true,
+    "file": "MYBATIS_PHASE2_20261117.json",
+    "bff_response_comparisons": 12,
+    "java_targeted_tests": 17
+  },
+  "limits": {
+    "governance_browser_write_capability_enabled": false,
+    "real_github_writes": 0,
+    "model_provider": "mock",
+    "live_external_github_webhook": false,
+    "paid_model_calls": 0
+  }
+}
