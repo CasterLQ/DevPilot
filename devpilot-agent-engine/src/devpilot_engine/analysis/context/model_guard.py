@@ -2,6 +2,8 @@ from copy import copy
 
 from agno.models.base import Model
 
+from devpilot_engine.analysis.context.tokenizer import count_json_tokens, tokenizer_backend
+
 
 class ContextBudgetExceeded(ValueError):
     """Refuse requests whose estimated full input exceeds the configured budget."""
@@ -22,15 +24,23 @@ class BudgetGuardMixin:
             )
             item.compressed_content = None
             effective.append(item)
-        count = Model.count_tokens(
+        agno_count = Model.count_tokens(
             self, effective, kwargs.get("tools"), kwargs.get("response_format")
         )
+        local_count = count_json_tokens(
+            [
+                {"role": m.role, "content": m.content}
+                for m in effective
+            ]
+        )
+        count = max(agno_count, local_count)
         if not hasattr(self, "budget_checks"):
             self.budget_checks = []
         self.budget_checks.append(
             {
                 "estimated_input_tokens": count,
                 "budget": self.input_budget,
+                "tokenizer_backend": tokenizer_backend(),
                 "accepted": count <= self.input_budget,
             }
         )

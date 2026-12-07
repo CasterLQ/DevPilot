@@ -1,23 +1,89 @@
 import asyncio
+import math
+import re
+import time
+from typing import Callable, Sequence
 
-from agno.db.in_memory import InMemoryDb
-from agno.memory import MemoryManager, UserMemory
+import numpy as np
 
-from devpilot_engine.analysis.memory.policies import MemoryCapture
+from devpilot_engine.analysis.memory.policies import (
+    MemoryCapture,
+    MemoryConflict,
+    resolve_memory_conflicts,
+)
+
+_RECENCY_HALF_LIFE_DAYS = 30.0
+_MIN_SEMANTIC_RELEVANCE = 0.22
+
+
+def _memory_terms(text: str) -> set[str]:
+    terms = set(re.findall(r"[a-z][a-z0-9_]{1,}", text.casefold()))
+    for phrase in re.findall(r"[\u4e00-\u9fff]+", text):
+        if len(phrase) == 1:
+            terms.add(phrase)
+        else:
+            terms.update(phrase[i : i + 2] for i in range(len(phrase) - 1))
+    return terms
+
+
+def _recency_decay(updated_at: float, now: float) -> float:
+    age_days = max(0.0, (now - updated_at) / 86400.0)
+    return math.exp(-math.log(2.0) * age_days / _RECENCY_HALF_LIFE_DAYS)
+
+
+def _cosine(a: Sequence[float], b: Sequence[float]) -> float:
+    va = np.asarray(a, dtype=float)
+    vb = np.asarray(b, dtype=float)
+    denom = float(np.linalg.norm(va) * np.linalg.norm(vb))
+    if denom <= 1e-12:
+        return 0.0
+    return max(0.0, float(np.dot(va, vb) / denom))
 
 
 class MemoryService:
-    def __init__(self, settings, store):
+    def __init__(
+        self,
+        settings,
+        store,
+        *,
+        embed_fn: Callable[[str], Sequence[float]] | None = None,
+    ):
         self.store = store
         self.capture = MemoryCapture(settings)
         self.settings = settings
+        self._embed_fn = embed_fn
+        self.last_conflicts: list[MemoryConflict] = []
+
+    def _get_embed_fn(self) -> Callable[[str], Sequence[float]] | None:
+        if self._embed_fn is not None:
+            return self._embed_fn
+        try:
+            from devpilot_engine.analysis.embedding import get_embedder
+
+            embedder = get_embedder(
+                self.settings.embedding_model, self.settings.embedding_dimensions
+            )
+            return embedder.get_embedding
+        except Exception:
+            return None
 
     async def capture_explicit(self, scope, message, *, authorize=None):
         candidates = await self.capture.extract(scope, message)
         if authorize:
             authorize()
+        existing = [
+            item for item in self.store.list(scope) if item.kind != "task_episode"
+        ]
+        embed_fn = self._get_embed_fn()
+        resolved, conflicts = await asyncio.to_thread(
+            resolve_memory_conflicts,
+            existing,
+            candidates,
+            embed_fn=embed_fn,
+        )
+        self.last_conflicts = conflicts
         records = []
-        for candidate in candidates:
+        for candidate in resolved:
             records.append(self.store.upsert(scope, candidate, authorize=authorize))
         if authorize:
             authorize()
@@ -42,16 +108,57 @@ class MemoryService:
         }
 
     def active_preferences(self, scope):
-        # P1.1 bounded explicit preferences; task relevance selection comes in P1.2.
         return self.store.list(scope, "user_preference")[:5]
 
-    async def recall(self, scope, goal, limit=None):
-        from devpilot_engine.analysis.models import make_model
+    def _rank_optional(self, goal: str, optional: list, now: float) -> list[str]:
+        if not optional:
+            return []
+        goal_terms = _memory_terms(goal)
+        embed_fn = self._get_embed_fn()
+        goal_vec = None
+        if embed_fn is not None and goal.strip():
+            try:
+                goal_vec = embed_fn(goal)
+            except Exception:
+                goal_vec = None
 
+        scored: list[tuple[float, str]] = []
+        for item in optional:
+            text = f"{item.key}: {item.value}"
+            item_terms = _memory_terms(text)
+            overlap = goal_terms & item_terms
+            lexical = len(overlap) / max(1, min(len(goal_terms), len(item_terms))) if overlap else 0.0
+            recency = _recency_decay(item.updated_at, now)
+
+            if goal_vec is not None and embed_fn is not None:
+                try:
+                    semantic = _cosine(goal_vec, embed_fn(text))
+                except Exception:
+                    semantic = 0.0
+                if semantic < _MIN_SEMANTIC_RELEVANCE and lexical <= 0.0:
+                    continue
+                combined = 0.65 * semantic + 0.25 * lexical + 0.10 * recency
+            else:
+                if lexical <= 0.0:
+                    continue
+                combined = 0.80 * lexical + 0.20 * recency
+
+            scored.append((combined, item.id))
+
+        scored.sort(key=lambda pair: (-pair[0], pair[1]))
+        return [memory_id for _, memory_id in scored]
+
+    async def recall(self, scope, goal, limit=None):
         limit = min(limit or self.settings.memory_recall_limit, self.settings.memory_recall_limit)
-        records = self.store.list(scope)
-        # Supported report format is an explicit user instruction applicable to
-        # every analysis result, not a fact whose relevance an LLM may discard.
+        records = [
+            item
+            for item in self.store.list(scope)
+            if item.kind in {"user_preference", "project_fact"}
+        ]
+        if not records:
+            return []
+
+        # Deterministic pinning for explicit output format & language preferences.
         policy = [
             item
             for item in records
@@ -62,48 +169,20 @@ class MemoryService:
             )
         ][:2]
         policy_ids = {item.id for item in policy}
-        user_candidates = (
-            policy
-            + [
-                item
-                for item in records
-                if item.kind == "user_preference" and item.id not in policy_ids
-            ][: 10 - len(policy)]
-        )
-        candidates = (
-            user_candidates + [item for item in records if item.kind == "project_fact"][:10]
-        )
-        if not candidates:
-            return []
         selected_ids = [item.id for item in policy][:limit]
-        # All remaining candidates are scoped before the semantic selection model.
-        projection = MemoryManager(db=InMemoryDb(), model=make_model(self.settings, "MemorySearch"))
+
         optional = [
-            item for item in candidates if item.id not in policy_ids and len(item.value) <= 1000
+            item for item in records if item.id not in policy_ids and len(item.value) <= 2000
         ]
-        for item in optional:
-            projection.add_user_memory(
-                UserMemory(memory=f"{item.key}: {item.value}", memory_id=item.id),
-                user_id=item.kind,
-            )
-        for kind in ("user_preference", "project_fact"):
-            if len(selected_ids) >= limit:
-                break
-            if not any(item.kind == kind for item in optional):
-                continue
-            found = await asyncio.to_thread(
-                projection.search_user_memories,
-                query=goal,
-                limit=limit - len(selected_ids),
-                retrieval_method="agentic",
-                user_id=kind,
-            )
-            selected_ids.extend(
-                item.memory_id for item in found if item.memory_id not in selected_ids
-            )
-        # Re-read after model latency: deleted or updated memories cannot leak into a run.
+        remaining = limit - len(selected_ids)
+        if remaining > 0 and optional:
+            now = time.time()
+            ranked_ids = await asyncio.to_thread(self._rank_optional, goal, optional, now)
+            selected_ids.extend(mid for mid in ranked_ids if mid not in selected_ids)
+
+        # Re-read after scoring latency: deleted or updated memories cannot leak into a run.
         current = {item.id: item for item in self.store.list(scope)}
-        original = {item.id: item for item in candidates}
+        original = {item.id: item for item in records}
         return [
             current[memory_id]
             for memory_id in selected_ids
