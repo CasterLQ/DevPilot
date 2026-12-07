@@ -135,28 +135,38 @@ def provision(tenant, project, version, source):
     vectors = root / "generations" / generation
     vectors.mkdir(parents=True)
     embedder = get_embedder()
-    db = LanceDb(uri=str(vectors), table_name="project_docs", embedder=embedder)
-    knowledge = Knowledge(vector_db=db)
     content_hash = sha256(document.encode()).hexdigest()
+    project_scope = digest([tenant, project])
     entry = {
         "source": "PROJECT_OVERVIEW.md",
         "content": document,
-        "project_id": digest([tenant, project]),
+        "project_id": project_scope,
         "content_hash": content_hash,
-        "evidence_id": f"knowledge:{digest([tenant, project])}:PROJECT_OVERVIEW.md:{content_hash[:12]}",
+        "evidence_id": f"knowledge:{project_scope}:PROJECT_OVERVIEW.md:{content_hash[:12]}",
     }
-    knowledge.insert(
-        name=entry["source"],
-        text_content=document,
-        metadata={key: value for key, value in entry.items() if key != "content"},
-    )
-    if not db.name_exists(entry["source"]):
-        raise RuntimeError("Index read-back failed")
+    from devpilot_engine.analysis.milvus_store import get_milvus_store, vector_backend
+
+    backend = vector_backend()
+    if backend == "milvus":
+        get_milvus_store().sync_documents(
+            project_scope, [entry], embedder.get_embedding
+        )
+    else:
+        db = LanceDb(uri=str(vectors), table_name="project_docs", embedder=embedder)
+        knowledge = Knowledge(vector_db=db)
+        knowledge.insert(
+            name=entry["source"],
+            text_content=document,
+            metadata={key: value for key, value in entry.items() if key != "content"},
+        )
+        if not db.name_exists(entry["source"]):
+            raise RuntimeError("Index read-back failed")
     (vectors / "project-documents.json").write_text(
         json.dumps([entry]), encoding="utf-8"
     )
     (vectors / ".index-state.json").write_text(
-        json.dumps({"status": "ready", "job_id": generation}), encoding="utf-8"
+        json.dumps({"status": "ready", "job_id": generation, "backend": backend}),
+        encoding="utf-8",
     )
     (vectors / ".published").write_text(generation)
     record = {

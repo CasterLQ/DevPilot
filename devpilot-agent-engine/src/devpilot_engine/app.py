@@ -105,9 +105,13 @@ def ready():
             )
         )
         connection.close()
+        from devpilot_engine.analysis.milvus_store import get_milvus_store, vector_backend
+
+        if vector_backend() == "milvus":
+            get_milvus_store().health_check()
     except Exception:
         raise HTTPException(503, detail="DEPENDENCY_UNAVAILABLE") from None
-    return {"status": "UP", "schema_version": 1}
+    return {"status": "UP", "schema_version": 1, "vector_backend": vector_backend()}
 
 
 @app.get("/internal/v1/identity")

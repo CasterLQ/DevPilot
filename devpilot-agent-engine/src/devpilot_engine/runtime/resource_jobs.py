@@ -105,17 +105,14 @@ def accept(command):
 
 
 def build(command):
-    from agno.knowledge.knowledge import Knowledge
-    from agno.vectordb.lancedb import LanceDb
-
     from devpilot_engine.analysis.embedding import get_embedder
+    from devpilot_engine.analysis.milvus_store import get_milvus_store, vector_backend
 
     authorize(command)
     record = registered(command)
     baseline = {item["filename"]: item for item in inventory(command)}
-    root = Path(os.environ.get("DEVPILOT_DATA_ROOT", "/var/lib/devpilot")) / digest(
-        [command["tenant_id"], command["project_id"]]
-    )
+    project_scope = digest([command["tenant_id"], command["project_id"]])
+    root = Path(os.environ.get("DEVPILOT_DATA_ROOT", "/var/lib/devpilot")) / project_scope
     generation = "index-" + str(uuid.uuid4())
     directory = root / "generations" / generation
     docs, vectors = directory / "documents", directory / "vectors"
@@ -156,30 +153,50 @@ def build(command):
             {
                 "source": name,
                 "content": content,
-                "project_id": digest([command["tenant_id"], command["project_id"]]),
+                "project_id": project_scope,
                 "content_hash": metadata["content_hash"],
-                "evidence_id": f"knowledge:{digest([command['tenant_id'], command['project_id']])}:{name}:{metadata['content_hash'][:12]}",
+                "evidence_id": f"knowledge:{project_scope}:{name}:{metadata['content_hash'][:12]}",
             }
         )
-    db = LanceDb(
-        uri=str(vectors),
-        table_name="project_docs",
-        embedder=get_embedder(),
-    )
-    knowledge = Knowledge(vector_db=db)
-    for entry in entries:
-        knowledge.insert(
-            name=entry["source"],
-            text_content=entry["content"],
-            metadata={k: v for k, v in entry.items() if k != "content"},
+    backend = vector_backend()
+    index_state = {"status": "ready", "job_id": command["job_id"], "backend": backend}
+    if backend == "milvus":
+        embedder = get_embedder()
+        stats = get_milvus_store().sync_documents(
+            project_scope,
+            entries,
+            embedder.get_embedding,
+            force_reindex=(command["action"] == "REINDEX"),
         )
-        if not db.name_exists(entry["source"]):
-            raise RuntimeError("INDEX_READBACK_FAILED")
+        index_state["sync_stats"] = {
+            "embedded_docs": stats.embedded_docs,
+            "skipped_docs": stats.skipped_docs,
+            "deleted_docs": stats.deleted_docs,
+            "upserted_chunks": stats.upserted_chunks,
+        }
+    else:
+        from agno.knowledge.knowledge import Knowledge
+        from agno.vectordb.lancedb import LanceDb
+
+        db = LanceDb(
+            uri=str(vectors),
+            table_name="project_docs",
+            embedder=get_embedder(),
+        )
+        knowledge = Knowledge(vector_db=db)
+        for entry in entries:
+            knowledge.insert(
+                name=entry["source"],
+                text_content=entry["content"],
+                metadata={k: v for k, v in entry.items() if k != "content"},
+            )
+            if not db.name_exists(entry["source"]):
+                raise RuntimeError("INDEX_READBACK_FAILED")
     (vectors / "project-documents.json").write_text(
         json.dumps(entries), encoding="utf-8"
     )
     (vectors / ".index-state.json").write_text(
-        json.dumps({"status": "ready", "job_id": command["job_id"]})
+        json.dumps(index_state), encoding="utf-8"
     )
     (vectors / ".published").write_text(generation)
     authorize(command)
