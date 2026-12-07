@@ -100,11 +100,31 @@ class DemoModel(Model):
         state = json.loads(next(m.content for m in reversed(messages) if m.role == "user"))
         tool_messages = [m for m in messages if m.role == "tool"]
         calls = []
-        if self.role_name == "Research":
+        if self.role_name == "Research" and not tool_messages:
             calls = [("search_project_knowledge", {"query": state["goal"]})]
         elif self.role_name == "Developer":
-            calls = [("collect_project_evidence", {})]
-        if calls and not tool_messages:
+            if not tool_messages:
+                calls = [("collect_project_evidence", {})]
+            elif len(tool_messages) == 1:
+                # Exercise autonomous multi-step follow-up exploration when source code files exist.
+                try:
+                    first_payload = json.loads(tool_messages[0].content or "{}")
+                except ValueError:
+                    first_payload = {}
+                files = (first_payload.get("project") or {}).get("files") or []
+                code_files = [
+                    f
+                    for f in files
+                    if f.endswith((".py", ".java", ".ts", ".tsx", ".js", ".go"))
+                ]
+                if code_files:
+                    calls = [
+                        (
+                            "read_file_lines",
+                            {"path": code_files[0], "start_line": 1, "end_line": 80},
+                        )
+                    ]
+        if calls:
             return ModelResponse(
                 role="assistant",
                 tool_calls=[
@@ -155,6 +175,24 @@ class DemoModel(Model):
                         "recommendation": docs[0]["content"][:500],
                     }
                 ]
+            elif not issues:
+                code_ev = (state.get("file_evidence") or {}).get("code_evidence") or []
+                pr_files = (
+                    ((state.get("snapshot") or {}).get("pr_detail") or {}).get("files") or []
+                )
+                refs = [
+                    c["evidence_id"] for c in code_ev if isinstance(c, dict) and c.get("evidence_id")
+                ] + [
+                    f["source"] for f in pr_files if isinstance(f, dict) and f.get("source")
+                ]
+                if refs:
+                    output["issues"] = [
+                        {
+                            "title": "代码与 PR 只读分析（离线模板）",
+                            "evidence": refs[:5],
+                            "recommendation": "已定位关键代码与 PR 变更片段，请结合真实模型深入评审。",
+                        }
+                    ]
             has_evidence = bool(output["issues"])
             output = {
                 "verdict": "accept" if has_evidence else "insufficient_evidence",
@@ -223,6 +261,12 @@ def make_model(settings: Settings, role: str) -> Model:
         role, call_id, response, error
     )
     model.input_budget = settings.context_token_budget
-    model.initial_required_tool = "search_project_knowledge" if role == "Research" else None
+    model.initial_required_tool = (
+        "search_project_knowledge"
+        if role == "Research"
+        else "collect_project_evidence"
+        if role == "Developer"
+        else None
+    )
     model.budget_checks = []
     return model

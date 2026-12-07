@@ -17,8 +17,9 @@ def requested_route(goal: str) -> str:
         text,
     ):
         return "knowledge_only"
-    if any(word in text for word in ("仓库", "提交")) or re.search(
-        r"\b(?:repo|repository|repositories|commits?|issues?|github|pull\s+requests?)\b", text
+    if any(word in text for word in ("仓库", "提交", "代码评审", "源码", "函数", "符号")) or re.search(
+        r"\b(?:repo|repository|repositories|commits?|issues?|github|pull\s+requests?|pr\s*#?\d+|diff)\b",
+        text,
     ):
         return "repo_analysis"
     if any(
@@ -26,6 +27,18 @@ def requested_route(goal: str) -> str:
     ):
         return "knowledge_only"
     return "repo_analysis"
+
+
+def extract_pr_number(goal: str) -> int | None:
+    """Extract an explicit GitHub PR number from the user goal (e.g. 'PR #42', 'pull/42')."""
+    match = re.search(
+        r"(?i)(?:\bpull\s+request\s*#?|\bpr\s*#?|/pull/)(\d{1,7})\b",
+        goal,
+    )
+    if not match:
+        return None
+    number = int(match.group(1))
+    return number if 1 <= number <= 10_000_000 else None
 
 
 def pure_memory_request(message: str, captured: list) -> bool:

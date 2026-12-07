@@ -74,7 +74,7 @@ jobs:
         run: |
           uv sync --project devpilot-agent-engine --locked
           uv run --project devpilot-agent-engine --locked --with ruff ruff check devpilot-agent-engine/src devpilot-agent-engine/tests
-          uv run --project devpilot-agent-engine --locked --with pytest pytest devpilot-agent-engine/tests/test_knowledge_upload.py devpilot-agent-engine/tests/test_phase2_rag.py devpilot-agent-engine/tests/test_phase2_context_memory.py -q
+          uv run --project devpilot-agent-engine --locked --with pytest pytest devpilot-agent-engine/tests/test_knowledge_upload.py devpilot-agent-engine/tests/test_phase1_code_pr_agent.py devpilot-agent-engine/tests/test_phase2_rag.py devpilot-agent-engine/tests/test_phase2_context_memory.py -q
 
   frontend:
     name: Next.js frontend

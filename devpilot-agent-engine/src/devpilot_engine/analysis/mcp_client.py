@@ -17,10 +17,16 @@ PROJECT_READ_ONLY_TOOLS = frozenset(
     {
         "list_project_files",
         "read_project_file",
+        "read_file_lines",
         "search_project_files",
+        "grep_symbol",
+        "find_references",
+        "git_diff_summary",
         "get_project_summary",
         "github_recent_commits",
         "github_open_issues",
+        "github_open_prs",
+        "github_pr_diff",
     }
 )
 
@@ -73,8 +79,14 @@ async def call_tool(tools: MCPTools, name: str, arguments: dict) -> dict:
     schema = {**function.parameters, "additionalProperties": False}
     try:
         validate(arguments, schema)
-        if name.startswith("github_") and (
-            type(arguments.get("limit", 5)) is not int or not 1 <= arguments.get("limit", 5) <= 20
+        if name in {"github_recent_commits", "github_open_issues", "github_open_prs"} and (
+            type(arguments.get("limit", 5)) is not int
+            or not 1 <= arguments.get("limit", 5) <= 20
+        ):
+            return tool_error("invalid_arguments")
+        if name == "github_pr_diff" and (
+            type(arguments.get("pr_number")) is not int
+            or not 1 <= arguments["pr_number"] <= 10_000_000
         ):
             return tool_error("invalid_arguments")
     except (ValidationError, TypeError, ValueError):

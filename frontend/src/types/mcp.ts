@@ -5,9 +5,15 @@ export const MCP_TOOL_NAMES = [
   "get_project_summary",
   "list_project_files",
   "read_project_file",
+  "read_file_lines",
   "search_project_files",
+  "grep_symbol",
+  "find_references",
+  "git_diff_summary",
   "github_recent_commits",
   "github_open_issues",
+  "github_open_prs",
+  "github_pr_diff",
 ] as const;
 export const McpToolNameSchema = z.enum(MCP_TOOL_NAMES);
 export type McpToolName = z.infer<typeof McpToolNameSchema>;

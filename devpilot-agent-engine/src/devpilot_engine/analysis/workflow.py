@@ -13,6 +13,10 @@ from pydantic import BaseModel, Field
 from devpilot_engine.analysis.agents import role_agent
 from devpilot_engine.analysis.context.contracts import ProtectedContext
 from devpilot_engine.analysis.contracts import TaskResult, TaskScope
+from devpilot_engine.analysis.guardrails import (
+    sanitize_untrusted_text,
+    summarize_security_audit,
+)
 from devpilot_engine.analysis.mcp_client import PROJECT_MCP_SERVER_ID, call_tool, project_mcp
 from devpilot_engine.analysis.mcp_server import WorkspaceFiles
 from devpilot_engine.analysis.memory.policies import reject_sensitive
@@ -22,6 +26,7 @@ from devpilot_engine.analysis.planning import (
     Report,
     ReviewDecision,
     TaskPlan,
+    extract_pr_number,
     merge_evidence,
     presentation_contract,
     pure_memory_request,
@@ -92,6 +97,26 @@ def build_workflow(settings, *, dependencies):
         if isinstance(data, dict):
             if "items" in data:
                 return sources(data["items"])
+            if "files" in data and isinstance(data["files"], list):
+                return [
+                    item["source"]
+                    for item in data["files"]
+                    if isinstance(item, dict) and item.get("source")
+                ]
+            if "definitions" in data:
+                return [
+                    item["evidence_id"]
+                    for item in data["definitions"]
+                    if isinstance(item, dict) and item.get("evidence_id")
+                ]
+            if "references" in data:
+                return [
+                    item["evidence_id"]
+                    for item in data["references"]
+                    if isinstance(item, dict) and item.get("evidence_id")
+                ]
+            if "evidence_id" in data:
+                return [data["evidence_id"]]
             return (
                 [data["path"]]
                 if "path" in data
@@ -209,6 +234,8 @@ def build_workflow(settings, *, dependencies):
                 documents=[],
                 snapshot={"mode": "none", "commits": [], "issues": []},
                 file_evidence={},
+                code_evidence=[],
+                security_alerts=[],
                 review_rounds=0,
                 supplemental_rounds=0,
             )
@@ -218,13 +245,24 @@ def build_workflow(settings, *, dependencies):
         snapshot = {}
         collected_evidence = None
         if role == "Reviewer":
-            state["allowed_sources"] = [
-                d.get("evidence_id", d["source"]) for d in state["documents"]
-            ] + [i.get("source", f"mock:issue:{i['id']}") for i in state["snapshot"]["issues"]]
-            state["allowed_sources"] += [
-                c["source"] for c in state["snapshot"]["commits"] if "source" in c
-            ]
-            state["allowed_sources"] += state.get("memory_refs", [])
+            allowed = (
+                [d.get("evidence_id", d["source"]) for d in state["documents"]]
+                + [i.get("source", f"mock:issue:{i['id']}") for i in state["snapshot"].get("issues", [])]
+                + [c["source"] for c in state["snapshot"].get("commits", []) if "source" in c]
+                + [p["source"] for p in state["snapshot"].get("pull_requests", []) if "source" in p]
+                + [
+                    f["source"]
+                    for f in (state["snapshot"].get("pr_detail") or {}).get("files", [])
+                    if isinstance(f, dict) and f.get("source")
+                ]
+                + [
+                    c["evidence_id"]
+                    for c in state.get("code_evidence", [])
+                    if isinstance(c, dict) and c.get("evidence_id")
+                ]
+                + state.get("memory_refs", [])
+            )
+            state["allowed_sources"] = list(dict.fromkeys(allowed))
 
         async def search_project_knowledge(query: str) -> str:
             """Search real local project documents. Return exact text with source names."""
@@ -285,6 +323,8 @@ def build_workflow(settings, *, dependencies):
                 key: state[key]
                 for key in (
                     "snapshot",
+                    "file_evidence",
+                    "code_evidence",
                     "allowed_sources",
                     "plan",
                     "review_rounds",
@@ -292,6 +332,8 @@ def build_workflow(settings, *, dependencies):
                 )
                 if key in state and role == "Reviewer"
             }
+            if role == "Reviewer" and state.get("security_alerts"):
+                extras["security_audit"] = summarize_security_audit(state["security_alerts"])
             if role == "Planner":
                 extras["permitted_route"] = requested_route(state["goal"])
             if role in {"Planner", "Research", "Reviewer"}:
@@ -440,6 +482,34 @@ def build_workflow(settings, *, dependencies):
             return output_type.model_validate(output).model_dump()
 
         if role == "Developer":
+            code_evidence: list[dict] = []
+            security_alerts: list[dict] = []
+            explored_reads: list[dict] = []
+
+            def record_alerts(payload: dict) -> None:
+                for alert in payload.get("security_alerts", []) if isinstance(payload, dict) else []:
+                    security_alerts.append(alert)
+
+            def sanitize_mock_snapshot(raw_snap: dict) -> dict:
+                cleaned = deepcopy(raw_snap)
+                for issue in cleaned.get("issues", []):
+                    src = issue.get("source", f"mock:issue:{issue.get('id', '?')}")
+                    if "title" in issue:
+                        issue["title"], f1 = sanitize_untrusted_text(issue["title"], src, 250)
+                        security_alerts.extend(f.to_dict() for f in f1)
+                    if "body" in issue:
+                        issue["body"], f2 = sanitize_untrusted_text(issue["body"], src, 1000)
+                        security_alerts.extend(f.to_dict() for f in f2)
+                for pr in cleaned.get("pull_requests", []):
+                    src = pr.get("source", f"mock:pr:{pr.get('number', '?')}")
+                    if "title" in pr:
+                        pr["title"], f1 = sanitize_untrusted_text(pr["title"], src, 250)
+                        security_alerts.extend(f.to_dict() for f in f1)
+                    if "body" in pr:
+                        pr["body"], f2 = sanitize_untrusted_text(pr["body"], src, 1500)
+                        security_alerts.extend(f.to_dict() for f in f2)
+                return cleaned
+
             async with project_mcp(
                 settings.workspace_root,
                 repository=project.github_repository,
@@ -447,9 +517,10 @@ def build_workflow(settings, *, dependencies):
             ) as mcp:
 
                 async def collect_raw_evidence() -> str:
-                    """Collect the repository snapshot and independent MCP project summary together."""
+                    """Collect the repository/PR snapshot and independent MCP project inventory."""
                     nonlocal collected_evidence
                     nonlocal snapshot
+                    target_pr = extract_pr_number(state["goal"])
                     if project.github_repository:
                         commits = await traced_tool(
                             scope_of(state),
@@ -465,14 +536,41 @@ def build_workflow(settings, *, dependencies):
                             lambda: call_tool(mcp, "github_open_issues", {"limit": 5}),
                             mcp=True,
                         )
-                        state["tools"].extend(["github_recent_commits", "github_open_issues"])
+                        prs = await traced_tool(
+                            scope_of(state),
+                            role,
+                            "github_open_prs",
+                            lambda: call_tool(mcp, "github_open_prs", {"limit": 5}),
+                            mcp=True,
+                        )
+                        state["tools"].extend(
+                            ["github_recent_commits", "github_open_issues", "github_open_prs"]
+                        )
                         if "error" in commits or "error" in issues:
                             raise ValueError("GitHub evidence unavailable; no Mock fallback")
+                        record_alerts(commits)
+                        record_alerts(issues)
+                        pr_items = prs.get("items", []) if isinstance(prs, dict) and "error" not in prs else []
+                        if isinstance(prs, dict):
+                            record_alerts(prs)
+                        pr_detail = None
+                        if target_pr is not None:
+                            pr_detail = await traced_tool(
+                                scope_of(state),
+                                role,
+                                "github_pr_diff",
+                                lambda: call_tool(mcp, "github_pr_diff", {"pr_number": target_pr}),
+                                mcp=True,
+                            )
+                            state["tools"].append("github_pr_diff")
+                            record_alerts(pr_detail)
                         snapshot = {
                             "mode": "github",
                             "repository": project.github_repository,
                             "commits": commits["items"],
                             "issues": issues["items"],
+                            "pull_requests": pr_items,
+                            **({"pr_detail": pr_detail} if pr_detail and "error" not in pr_detail else {}),
                             "limited_sample": True,
                         }
                     else:
@@ -483,6 +581,7 @@ def build_workflow(settings, *, dependencies):
                             lambda: asyncio.to_thread(get_repository_snapshot),
                         )
                         state["tools"].append("get_repository_snapshot")
+                        snapshot = sanitize_mock_snapshot(snapshot)
                     summary = await traced_tool(
                         scope_of(state),
                         role,
@@ -494,49 +593,161 @@ def build_workflow(settings, *, dependencies):
                         raise ValueError("MCP project summary unavailable")
                     state["tools"].append("get_project_summary")
                     state["project_summary"] = summary
-                    search = await traced_tool(
-                        scope_of(state),
-                        role,
-                        "search_project_files",
-                        lambda: call_tool(mcp, "search_project_files", {"keyword": "retry"}),
-                        mcp=True,
-                    )
-                    files = summary.get("files", [])
-                    file_data = (
-                        await traced_tool(
-                            scope_of(state),
-                            role,
-                            "read_project_file",
-                            lambda: call_tool(mcp, "read_project_file", {"path": files[0]}),
-                            mcp=True,
-                        )
-                        if files
-                        else {"content": "", "no_files": True}
-                    )
-                    if "error" in search or "error" in file_data:
-                        raise ValueError("Workspace evidence unavailable")
-                    state["tools"].append("search_project_files")
-                    if files:
-                        state["tools"].append("read_project_file")
-                    state["file_evidence"] = {"search": search, "read": file_data}
+                    state["file_evidence"] = {
+                        "files": summary.get("files", []),
+                        "code_evidence": code_evidence,
+                        "reads": explored_reads,
+                    }
                     collected_evidence = {
-                        "summary": "仓库快照和 MCP 项目摘要已读取。",
+                        "summary": "仓库/PR 快照和 MCP 项目文件清单已读取。",
                         "repository": snapshot,
                         "project": summary,
                     }
                     return json.dumps(collected_evidence, ensure_ascii=False)
 
-                @tool(stop_after_tool_call=True)
+                @tool()
                 async def collect_project_evidence() -> str:
-                    """Collect read-only repository and local file evidence."""
+                    """Collect initial read-only repository/PR snapshot and workspace file inventory."""
                     return await traced_tool(
                         scope_of(state), role, "collect_project_evidence", collect_raw_evidence
                     )
 
-                output = await run([collect_project_evidence])
+                @tool()
+                async def grep_symbol(symbol: str, file_glob: str = "") -> str:
+                    """Locate class, function, interface, or method definitions matching a symbol."""
+                    res = await traced_tool(
+                        scope_of(state),
+                        role,
+                        "grep_symbol",
+                        lambda: call_tool(
+                            mcp, "grep_symbol", {"symbol": symbol, "file_glob": file_glob}
+                        ),
+                        mcp=True,
+                    )
+                    state["tools"].append("grep_symbol")
+                    record_alerts(res)
+                    for defn in res.get("definitions", []):
+                        if defn.get("evidence_id"):
+                            code_evidence.append(defn)
+                    return json.dumps(res, ensure_ascii=False)
+
+                @tool()
+                async def find_references(symbol: str, limit: int = 20) -> str:
+                    """Find word-boundary call sites and references for a symbol across workspace code."""
+                    res = await traced_tool(
+                        scope_of(state),
+                        role,
+                        "find_references",
+                        lambda: call_tool(
+                            mcp, "find_references", {"symbol": symbol, "limit": limit}
+                        ),
+                        mcp=True,
+                    )
+                    state["tools"].append("find_references")
+                    record_alerts(res)
+                    for ref in res.get("references", []):
+                        if ref.get("evidence_id"):
+                            code_evidence.append(ref)
+                    return json.dumps(res, ensure_ascii=False)
+
+                @tool()
+                async def read_file_lines(path: str, start_line: int = 1, end_line: int = 120) -> str:
+                    """Read a bounded 1..200 line range of a source file with line-grounded evidence IDs."""
+                    res = await traced_tool(
+                        scope_of(state),
+                        role,
+                        "read_file_lines",
+                        lambda: call_tool(
+                            mcp,
+                            "read_file_lines",
+                            {"path": path, "start_line": start_line, "end_line": end_line},
+                        ),
+                        mcp=True,
+                    )
+                    state["tools"].append("read_file_lines")
+                    record_alerts(res)
+                    if res.get("evidence_id"):
+                        code_evidence.append(res)
+                        explored_reads.append(res)
+                    return json.dumps(res, ensure_ascii=False)
+
+                @tool()
+                async def search_project_files(keyword: str) -> str:
+                    """Search workspace text and source files for a literal keyword."""
+                    res = await traced_tool(
+                        scope_of(state),
+                        role,
+                        "search_project_files",
+                        lambda: call_tool(mcp, "search_project_files", {"keyword": keyword}),
+                        mcp=True,
+                    )
+                    state["tools"].append("search_project_files")
+                    record_alerts(res)
+                    for match in res.get("matches", []):
+                        if match.get("evidence_id"):
+                            code_evidence.append(match)
+                    return json.dumps(res, ensure_ascii=False)
+
+                @tool()
+                async def git_diff_summary(base_ref: str = "HEAD~1", target_ref: str = "HEAD") -> str:
+                    """Read a bounded git diff between two local refs in the workspace."""
+                    res = await traced_tool(
+                        scope_of(state),
+                        role,
+                        "git_diff_summary",
+                        lambda: call_tool(
+                            mcp,
+                            "git_diff_summary",
+                            {"base_ref": base_ref, "target_ref": target_ref},
+                        ),
+                        mcp=True,
+                    )
+                    state["tools"].append("git_diff_summary")
+                    record_alerts(res)
+                    if res.get("evidence_id"):
+                        code_evidence.append(res)
+                    return json.dumps(res, ensure_ascii=False)
+
+                dev_tools = [
+                    collect_project_evidence,
+                    grep_symbol,
+                    find_references,
+                    read_file_lines,
+                    search_project_files,
+                    git_diff_summary,
+                ]
+
+                if project.github_repository:
+
+                    @tool()
+                    async def read_pr_diff(pr_number: int) -> str:
+                        """Read a GitHub Pull Request's metadata and bounded file patches."""
+                        res = await traced_tool(
+                            scope_of(state),
+                            role,
+                            "github_pr_diff",
+                            lambda: call_tool(mcp, "github_pr_diff", {"pr_number": pr_number}),
+                            mcp=True,
+                        )
+                        state["tools"].append("github_pr_diff")
+                        record_alerts(res)
+                        if "error" not in res:
+                            snapshot["pr_detail"] = res
+                        return json.dumps(res, ensure_ascii=False)
+
+                    dev_tools.append(read_pr_diff)
+
+                output = await run(dev_tools)
             if not snapshot or "get_project_summary" not in state["tools"]:
                 raise ValueError("Developer did not collect required evidence")
             state["snapshot"] = snapshot
+            state["code_evidence"] = code_evidence
+            state["security_alerts"] = security_alerts
+            state["file_evidence"] = {
+                "files": state.get("project_summary", {}).get("files", []),
+                "code_evidence": code_evidence,
+                "reads": explored_reads,
+            }
         elif role == "Research":
             output = await run([search_project_knowledge])
             if "search_project_knowledge" not in state["tools"]:
@@ -557,7 +768,13 @@ def build_workflow(settings, *, dependencies):
                 repository=snapshot if role == "Developer" else {},
                 tool_events=state["tools"],
                 context_manifest={role: state["context_manifest"][role]},
-                details={"file_evidence": state["file_evidence"]} if role == "Developer" else {},
+                details={
+                    "file_evidence": state["file_evidence"],
+                    "code_evidence": state.get("code_evidence", []),
+                    "security_alerts": state.get("security_alerts", []),
+                }
+                if role == "Developer"
+                else {},
             )
             return StepOutput(content=branch.model_dump())
         elif role == "Reviewer":
@@ -738,6 +955,8 @@ def build_workflow(settings, *, dependencies):
             repository_mode=state["snapshot"].get("mode", "none"),
             repository=state["snapshot"].get("repository"),
             file_evidence=state["file_evidence"],
+            code_evidence=state.get("code_evidence", []),
+            security_audit=summarize_security_audit(state.get("security_alerts", [])),
             trace=state["trace"],
             tools=state["tools"],
             documents=state["documents"],
