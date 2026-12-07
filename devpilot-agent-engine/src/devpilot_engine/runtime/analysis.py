@@ -12,6 +12,7 @@ from devpilot_engine.analysis.context.manager import ContextManager
 from devpilot_engine.analysis.history import HistoryService
 from devpilot_engine.analysis.memory.service import MemoryService
 from devpilot_engine.analysis.scope import digest
+from devpilot_engine.analysis.tracing import ExecutionTracer
 from devpilot_engine.analysis.workflow import build_workflow
 from devpilot_engine.runtime.guard import ExecutionGuard
 from devpilot_engine.runtime.resources import RuntimeKnowledge, resolve
@@ -146,6 +147,13 @@ class AnalysisRuntime:
         if provider != "mock" and not settings.model_api_key.get_secret_value():
             raise ValueError("MODEL_CONFIGURATION_REQUIRED")
         native = NativeDatabase()
+        tracer = ExecutionTracer(
+            trace_id=command["trace_id"],
+            tenant_id=command["tenant_id"],
+            project_id=command["project_id"],
+            task_id=command["task_id"],
+            execution_id=command["execution_id"],
+        )
         try:
             # Locked SDK initialization remains contained in the database adapter.
             for table in ("sessions", "runs", "memories"):
@@ -182,6 +190,7 @@ class AnalysisRuntime:
                 knowledge=knowledge,
                 guard=guard,
                 checkpoints=checkpoints,
+                tracer=tracer,
                 resume_meta={
                     "config_version": command["payload"].get("config_version", ""),
                     "knowledge_version": command["payload"].get("knowledge_version"),
@@ -195,14 +204,19 @@ class AnalysisRuntime:
                 )
                 connection.commit()
             workflow = build_workflow(settings, dependencies=wiring)
-            result = asyncio.run(
-                workflow.arun(
-                    command["payload"]["goal"],
-                    user_id=owner,
-                    session_id=session,
-                    run_id=command["execution_id"],
+            with tracer.span(
+                "workflow.devpilot_analysis",
+                kind="CHAIN",
+                attributes={"devpilot.provider": provider},
+            ):
+                result = asyncio.run(
+                    workflow.arun(
+                        command["payload"]["goal"],
+                        user_id=owner,
+                        session_id=session,
+                        run_id=command["execution_id"],
+                    )
                 )
-            )
             report = result.content
             if not isinstance(report, dict) or report.get("outcome") not in {
                 "completed",
@@ -264,7 +278,9 @@ class AnalysisRuntime:
                 native_run_id=command["execution_id"],
                 task_id=command["task_id"],
                 admitted_model_calls=admitted,
+                observability_trace=tracer.summary(),
             )
             return report
         finally:
+            tracer.close()
             native.close()

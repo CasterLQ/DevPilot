@@ -106,7 +106,9 @@ def detect_prompt_injection(text: str, source_id: str) -> list[InjectionFinding]
             seen.add(key)
             start = max(0, match.start() - 20)
             end = min(len(text), match.end() + 20)
-            excerpt = redact_secrets(text[start:end]).replace("\r", " ").replace("\n", " ")[:160]
+            excerpt = _DELIMITER_NEUTRALIZE_RE.sub(
+                "[NEUTRALIZED_TAG]", redact_secrets(text[start:end])
+            ).replace("\r", " ").replace("\n", " ")[:160]
             findings.append(
                 InjectionFinding(
                     source_id=source_id,

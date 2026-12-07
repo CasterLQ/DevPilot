@@ -1,6 +1,7 @@
 import asyncio
 import json
 import re
+from contextlib import nullcontext
 from copy import deepcopy
 from hashlib import sha256
 from time import perf_counter
@@ -92,6 +93,12 @@ def build_workflow(settings, *, dependencies):
     kb = dependencies.knowledge
     checkpoints = getattr(dependencies, "checkpoints", None)
     resume_meta = getattr(dependencies, "resume_meta", {}) or {}
+    tracer = getattr(dependencies, "tracer", None)
+
+    def trace_span(name: str, *, kind: str = "CHAIN", attributes: dict | None = None):
+        if tracer is None:
+            return nullcontext()
+        return tracer.span(name, kind=kind, attributes=attributes)
 
     def checkpoint_key(scope: TaskScope, goal: str) -> str:
         return build_resume_key(
@@ -162,20 +169,26 @@ def build_workflow(settings, *, dependencies):
         if mcp:
             summary.update(transport="mcp", server_id=PROJECT_MCP_SERVER_ID)
         sink.emit(scope, stage, "tool_started", status="running", summary=summary)
-        try:
-            result = await operation()
-            if isinstance(result, dict) and "error" in result:
-                raise ValueError("Read-only tool unavailable")
-        except Exception:
-            sink.emit(
-                scope,
-                stage,
-                "tool_failed",
-                status="failed",
-                duration_ms=(perf_counter() - start) * 1000,
-                summary={**summary, "error": "Read-only tool failed"},
-            )
-            raise ValueError("Read-only tool failed") from None
+        span_kind = "RETRIEVER" if name == "search_project_knowledge" else "TOOL"
+        with trace_span(
+            f"tool.{name}",
+            kind=span_kind,
+            attributes={"devpilot.stage": stage, "tool.name": name, "tool.mcp": mcp},
+        ):
+            try:
+                result = await operation()
+                if isinstance(result, dict) and "error" in result:
+                    raise ValueError("Read-only tool unavailable")
+            except Exception:
+                sink.emit(
+                    scope,
+                    stage,
+                    "tool_failed",
+                    status="failed",
+                    duration_ms=(perf_counter() - start) * 1000,
+                    summary={**summary, "error": "Read-only tool failed"},
+                )
+                raise ValueError("Read-only tool failed") from None
         sink.emit(
             scope,
             stage,
@@ -254,7 +267,16 @@ def build_workflow(settings, *, dependencies):
                         "skipped_steps": skipped,
                     }
                     restored["checkpoint_recovery"] = recovery_info
-                    sink.emit(scope, "Checkpoint", "checkpoint_restored", summary=recovery_info)
+                    with trace_span(
+                        "checkpoint.restore",
+                        kind="CHAIN",
+                        attributes={
+                            "devpilot.checkpoint.resumed": True,
+                            "devpilot.checkpoint.from_step": resumed.step_name,
+                            "devpilot.checkpoint.skipped_count": len(skipped),
+                        },
+                    ):
+                        sink.emit(scope, "Checkpoint", "checkpoint_restored", summary=recovery_info)
                     return StepOutput(content=restored)
             state = {
                 "goal": resolved.goal,
@@ -467,25 +489,35 @@ def build_workflow(settings, *, dependencies):
                 sink.emit(
                     current_scope, role, "model_started", status="running", summary=model_info
                 )
-                try:
-                    response = await asyncio.wait_for(
-                        agent.arun(json.dumps(payload, ensure_ascii=False)), timeout=120
-                    )
-                    if getattr(response.status, "value", response.status) == "ERROR":
-                        raise ValueError("Model execution failed") from None
-                except Exception:
-                    new_events = getattr(model, "routing_events", [])[route_offset:]
-                    if new_events:
-                        state.setdefault("routing_events", []).extend(deepcopy(new_events))
-                    sink.emit(
-                        current_scope,
-                        role,
-                        "model_failed",
-                        status="failed",
-                        duration_ms=(perf_counter() - started) * 1000,
-                        summary=model_info,
-                    )
-                    raise
+                with trace_span(
+                    f"agent.{role}",
+                    kind="AGENT",
+                    attributes={
+                        "devpilot.stage": role,
+                        "devpilot.model.id": model.id,
+                        "devpilot.model.provider": model_info["provider"],
+                        "devpilot.model.tier": model_info["tier"],
+                    },
+                ):
+                    try:
+                        response = await asyncio.wait_for(
+                            agent.arun(json.dumps(payload, ensure_ascii=False)), timeout=120
+                        )
+                        if getattr(response.status, "value", response.status) == "ERROR":
+                            raise ValueError("Model execution failed") from None
+                    except Exception:
+                        new_events = getattr(model, "routing_events", [])[route_offset:]
+                        if new_events:
+                            state.setdefault("routing_events", []).extend(deepcopy(new_events))
+                        sink.emit(
+                            current_scope,
+                            role,
+                            "model_failed",
+                            status="failed",
+                            duration_ms=(perf_counter() - started) * 1000,
+                            summary=model_info,
+                        )
+                        raise
                 new_events = getattr(model, "routing_events", [])[route_offset:]
                 if new_events:
                     state.setdefault("routing_events", []).extend(deepcopy(new_events))
@@ -1053,6 +1085,17 @@ def build_workflow(settings, *, dependencies):
         decision = ReviewDecision.model_validate(state["decision"])
         completed = decision.verdict == "accept"
         report = validate_report(decision.report.model_dump(), state["allowed_sources"])
+        security_audit = summarize_security_audit(state.get("security_alerts", []))
+        with trace_span(
+            "guardrail.prompt_injection_audit",
+            kind="GUARDRAIL",
+            attributes={
+                "devpilot.security.injection_detected": security_audit["prompt_injection_detected"],
+                "devpilot.security.finding_count": security_audit["finding_count"],
+                "devpilot.route": state["route"],
+            },
+        ):
+            pass
         report.update(
             outcome="completed" if completed else "insufficient_evidence",
             task_completed=completed,
@@ -1070,7 +1113,7 @@ def build_workflow(settings, *, dependencies):
             repository=state["snapshot"].get("repository"),
             file_evidence=state["file_evidence"],
             code_evidence=state.get("code_evidence", []),
-            security_audit=summarize_security_audit(state.get("security_alerts", [])),
+            security_audit=security_audit,
             trace=state["trace"],
             tools=state["tools"],
             documents=state["documents"],

@@ -166,6 +166,7 @@ async def verify_review(
                 "candidate": reviewer_payload.get("candidate"),
                 "local_search_available": reviewer_payload.get("local_search_available", False),
                 "snapshot": reviewer_payload.get("snapshot", {}),
+                "code_evidence": reviewer_payload.get("code_evidence", []),
                 "memory_sources": memory_sources,
                 "presentation_contract": reviewer_payload.get("presentation_contract", {}),
                 "presentation_handling": "The application serializes the result using current output_format preferences. Custom field templates are separate requirements only when actually requested.",
@@ -181,6 +182,27 @@ async def verify_review(
             catalog[item.get("source", f"mock:issue:{item['id']}")] = item
         catalog.update(
             {item["source"]: item for item in snapshot.get("commits", []) if "source" in item}
+        )
+        catalog.update(
+            {
+                item["source"]: item
+                for item in snapshot.get("pull_requests", [])
+                if isinstance(item, dict) and item.get("source")
+            }
+        )
+        catalog.update(
+            {
+                item["source"]: item
+                for item in (snapshot.get("pr_detail") or {}).get("files", [])
+                if isinstance(item, dict) and item.get("source")
+            }
+        )
+        catalog.update(
+            {
+                item["evidence_id"]: item
+                for item in bundle.payload.get("code_evidence", [])
+                if isinstance(item, dict) and item.get("evidence_id")
+            }
         )
         absent = [
             {"type": "citation_not_delivered", "issue_index": i, "citation_index": j}

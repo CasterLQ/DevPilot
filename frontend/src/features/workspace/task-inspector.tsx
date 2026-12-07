@@ -31,7 +31,7 @@ export function TaskInspector({ task, events, taskId }: { task?: TaskView; event
       setTab(tabs[next]); document.getElementById(`inspector-tab-${tabs[next]}`)?.focus();
     }}>{name}</button>)}</div>
     <section role="tabpanel" id={`inspector-${tab}`} aria-labelledby={`inspector-tab-${tab}`} className="inspector-section">
-      {tab === "Trace" && showEvents(events)}
+      {tab === "Trace" && <>{showEvents(events)}{task?.content?.observability_trace !== undefined && <Json value={{ observability_trace: task.content.observability_trace }} />}</>}
       {tab === "Tools" && showEvents(toolEvents)}
       {tab === "Agents" && showEvents(agentEvents)}
       {tab === "Context" && <>{showEvents(contextEvents)}{task?.content?.context_manifest !== undefined && <Json value={task.content.context_manifest} />}{task?.content?.model_routing !== undefined && <Json value={{ model_routing: task.content.model_routing }} />}{task?.content?.checkpoint_recovery !== undefined && <Json value={{ checkpoint_recovery: task.content.checkpoint_recovery }} />}</>}

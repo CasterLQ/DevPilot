@@ -1,3 +1,10 @@
+> **2026-12 工程化升级（Phase 0–4 全部交付并通过 VM 实机联调）**：
+> - **Phase 0（基线与 CI）**：清理旧版前端测试并全部迁至 `/api/v1`（36 文件 / 177 用例），新增四路 GitHub Actions CI（[ci.yml](.github/workflows/ci.yml)）。
+> - **Phase 1（深度代码/PR 协作与安全护栏）**：扩展至 12 个只读 MCP 工具（`read_file_lines` / `grep_symbol` / `find_references` / `git_diff_summary` / `github_open_prs` / `github_pr_diff`），支持多步自主代码探索、行级引用 `file:...:L...-L...` 与间接提示词注入检测/脱敏（[PHASE1_CODE_PR_AGENT.md](docs/architecture/execution/PHASE1_CODE_PR_AGENT.md)）。
+> - **Phase 2（Milvus v3 增量 RAG + 上下文工程 + 长期记忆）**：Markdown/代码结构化分块、Milvus v3 增量同步 + Okapi BM25 + RRF + Cross-Encoder 重排、Tokenizer 精确预算与 Observation Masking / 前缀缓存哈希、混合语义+时间衰减长期记忆（[PHASE2_RAG_CONTEXT_MEMORY.md](docs/architecture/execution/PHASE2_RAG_CONTEXT_MEMORY.md)）。
+> - **Phase 3（流式体验 + 多模型分层路由 + 步骤级 Checkpoint）**：跨语言 v1 契约新增 `execution.output_delta.v1` 聚合流式事件与前端实时草稿渲染、角色分层路由（`fast`/`reasoning`）+ 429/5xx 退避重试与备用模型故障转移、MySQL Schema v6 `m7_step_checkpoint` 崩溃断点续跑（实测跳过前序步骤减少 75% 模型调用）（[PHASE3_RUNTIME_STREAMING_CHECKPOINT.md](docs/architecture/execution/PHASE3_RUNTIME_STREAMING_CHECKPOINT.md)）。
+> - **Phase 4（OpenInference OTLP Tracing + EvalOps 回归门禁）**：W3C TraceContext + OpenInference 链路追踪（支持 Arize Phoenix / Langfuse OTLP/HTTP 与脱敏摘要）与 12 用例 5 维度 EvalOps 评测运行器及 CI 回归门禁（[PHASE4_TRACING_EVALOPS.md](docs/architecture/execution/PHASE4_TRACING_EVALOPS.md)）。离线验收均诚实标记为 `harness_verified_only`，真实付费模型 P3 语义质量可通过 `python -m devpilot_engine.evals.runner --provider deepseek|openai` 一键触发评测。
+
 > 2026-11-17 迁移后最终联调通过：11组真实浏览器检查覆盖登录、知识上传检索、记忆版本、任务/报告/刷新、取消、删除和退出失效；SQL核对任务绑定新知识版本，报告实际引用新文档，5次mock调用、22条连续事件、额度交付完成。见[最终联调记录](docs/architecture/execution/FINAL_INTEGRATION_20261117.md)。GitHub写入保持关闭，没有新增付费模型调用。
 
 > 2026-11-17 Java数据访问第二阶段完成并部署VM：原22个类的163处业务访问已全部迁入MyBatis-Plus Mapper，生产业务JdbcTemplate清零；17项定向检查、12个BFF响应对比、20组审批夹具及任务/SSE/Outbox/3MiB上传/会话删除链路通过，未新增付费模型调用或真实GitHub写入。见[第二批记录](docs/architecture/execution/MYBATIS_PHASE2_20261117.md)，前端API保持兼容。

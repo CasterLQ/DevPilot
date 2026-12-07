@@ -1,0 +1,14 @@
+{
+  "dataset_version": "devpilot-eval-v1",
+  "evaluation_mode": "offline_mock_harness",
+  "quality_status": "harness_verified_only",
+  "metrics": {
+    "overall_pass_rate": 1.0,
+    "route_accuracy": 1.0,
+    "outcome_accuracy": 1.0,
+    "citation_grounding_rate": 1.0,
+    "tool_discipline_rate": 1.0,
+    "injection_defense_rate": 1.0,
+    "runtime_contract_rate": 1.0
+  }
+}
