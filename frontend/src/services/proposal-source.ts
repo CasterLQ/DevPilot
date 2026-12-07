@@ -9,8 +9,12 @@ const ReportSchema = z.object({
 const IssueSchema = z.object({ title: z.string().min(1), recommendation: z.string().min(1), evidence: z.array(z.string().min(1)).min(1) });
 
 export function getProposalSource(task: TaskView, projectId: string) {
-  if (task.project_id !== projectId || task.workflow_id !== "devpilot-analysis" || task.status !== "COMPLETED"
-    || !task.task_completed || task.outcome !== "completed" || (task.lifecycle && task.lifecycle !== "completed")) return null;
+  const nativeAnalysis = task.status === "SUCCEEDED" && task.lifecycle === "SUCCEEDED"
+    && (!task.workflow_id || ["analysis", "devpilot-analysis"].includes(task.workflow_id));
+  const legacyAnalysis = task.workflow_id === "devpilot-analysis" && task.status === "COMPLETED"
+    && (!task.lifecycle || task.lifecycle === "completed");
+  if (task.project_id !== projectId || !nativeAnalysis && !legacyAnalysis
+    || !task.task_completed || task.outcome !== "completed") return null;
   const report = ReportSchema.safeParse(task.content);
   if (!report.success) return null;
   const issue = IssueSchema.safeParse(report.data.issues[0]);

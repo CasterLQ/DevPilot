@@ -1,11 +1,13 @@
 import { create } from "zustand";
 import { clearProposalIntents } from "@/services/action-intent";
+import { clearTaskIntents } from "@/services/task-intent";
 
 type WorkspaceState = {
+  tenantId: string | null;
   userId: string | null;
   projectId: string | null;
   streams: Set<AbortController>;
-  setIdentity: (userId: string, authorizedProjects: string[], preferredProject?: string | null) => void;
+  setIdentity: (userId: string, authorizedProjects: string[], preferredProject?: string | null, tenantId?: string) => void;
   selectProject: (projectId: string) => void;
   registerStream: (controller: AbortController) => () => void;
   abortStreams: () => void;
@@ -13,19 +15,21 @@ type WorkspaceState = {
 };
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
+  tenantId: null,
   userId: null,
   projectId: null,
   streams: new Set(),
-  setIdentity: (userId, authorizedProjects, preferredProject) => {
+  setIdentity: (userId, authorizedProjects, preferredProject, tenantId) => {
     const current = get();
-    if (current.userId && current.userId !== userId) clearProposalIntents(current.userId);
+    const changedIdentity = current.userId !== userId || current.tenantId !== (tenantId ?? null);
+    if (current.userId && changedIdentity) { clearProposalIntents(current.userId); clearTaskIntents(); }
     const projectId = preferredProject && authorizedProjects.includes(preferredProject)
       ? preferredProject
       : authorizedProjects.includes(current.projectId ?? "") ? current.projectId : authorizedProjects[0] ?? null;
-    if ((current.userId && current.userId !== userId) || (current.projectId && current.projectId !== projectId)) {
+    if (changedIdentity || (current.projectId && current.projectId !== projectId)) {
       get().abortStreams();
     }
-    set({ userId, projectId });
+    set({ userId, projectId, tenantId: tenantId ?? null });
   },
   selectProject: (projectId) => {
     if (get().projectId === projectId) return;
@@ -46,11 +50,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
   reset: () => {
     clearProposalIntents();
+    clearTaskIntents();
     get().abortStreams();
-    set({ userId: null, projectId: null });
+    set({ userId: null, projectId: null, tenantId: null });
   },
 }));
 
 export function scopedQueryKey(userId: string, projectId: string, ...parts: (string | number)[]) {
-  return ["user", userId, "project", projectId, ...parts] as const;
+  return ["user", userId, "tenant", useWorkspaceStore.getState().tenantId ?? "", "project", projectId, ...parts] as const;
 }

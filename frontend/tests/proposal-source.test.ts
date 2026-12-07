@@ -6,6 +6,10 @@ describe("proposal entry conditions", () => {
   it("exposes the completed GitHub report's first supported issue", () => {
     expect(getProposalSource(sourceTask(), "project-1")).toMatchObject({ repository: "test-org/demo", title: "Retry policy", evidence: ["knowledge:project-1:guide:v1"] });
   });
+  it("accepts a Java SUCCEEDED analysis with a supported GitHub report", () => {
+    expect(getProposalSource(sourceTask({ workflow_id: undefined, status: "SUCCEEDED", lifecycle: "SUCCEEDED" }), "project-1"))
+      .toMatchObject({ repository: "test-org/demo", title: "Retry policy" });
+  });
   it.each(["project", "workflow", "incomplete", "repository", "evidence", "outcome"])("withholds entry for an unsupported %s", (field) => {
     const task = sourceTask();
     if (field === "project") task.project_id = "other";

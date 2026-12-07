@@ -53,7 +53,7 @@ export function TaskDetail({ taskId, userId, projectId, canOperate, onAccessDeni
       {issueUrl && <a className="text-link" href={issueUrl} target="_blank" rel="noreferrer">查看 Issue #{current.issue_number}</a>}
     </>}
     <section className="task-events-panel"><h3 className="panel-title">持久化执行轨迹 · {current.events.length}</h3>
-      {current.events.length === 0 ? <p className="resource-state">当前没有持久化事件</p> : <ol className="event-list">{current.events.map((event) => <li className="event-item" key={event.event_id}>
+      {current.events.length === 0 ? <Link className="text-link" href={workspaceUrl}>在工作台读取执行轨迹</Link> : <ol className="event-list">{current.events.map((event) => <li className="event-item" key={event.event_id}>
         <span className="event-icon"><Clock3 size={12} /></span><span className="event-body"><span className="event-name">{event.stage || event.event_type}</span><span className="event-meta">{new Date(event.timestamp).toLocaleString("zh-CN")} · {event.status || event.event_type}</span>
           {event.summary && <span className="event-summary">{Object.entries(event.summary).map(([key, value]) => `${key} ${typeof value === "object" ? JSON.stringify(value) : String(value)}`).join(" · ")}</span>}
         </span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useIdentity } from "@/hooks/use-identity";
@@ -11,6 +11,9 @@ import { SessionList } from "./session-list";
 import { ChatThread } from "./chat-thread";
 import { TaskComposer } from "./task-composer";
 import { TaskInspector } from "./task-inspector";
+import { projectPermissions } from "@/types/identity";
+import { useResourceBoundary } from "@/hooks/use-resource-boundary";
+import { cancelTask } from "@/services/tasks";
 import { ApiError } from "@/types/api";
 
 const subscribeToHydration = () => () => {};
@@ -31,14 +34,15 @@ export function WorkspaceView() {
   if (!identity.data.projects.length) return <div className="workspace-state">当前账号没有可访问项目，请联系管理员分配角色。</div>;
   if (urlProject && !allowedUrlProject) return <div className="workspace-alert" role="alert">当前账号无权访问 URL 中的项目。<a href="/workspace" className="text-link">返回授权项目</a></div>;
   if (!projectId || selectedProject !== projectId) return <div className="workspace-state">正在切换项目…</div>;
-  return <WorkspaceContent key={`${identity.data.user_id}:${projectId}`} userId={identity.data.user_id} projectId={projectId} canRun={identity.data.projects.some((project) => project.project_id === projectId && project.roles.includes("developer"))} />;
+  return <WorkspaceContent key={`${identity.data.tenant_id}:${identity.data.user_id}:${projectId}:${identity.data.projects.find((project) => project.project_id === projectId)?.role}`} userId={identity.data.user_id} projectId={projectId} canRun={projectPermissions(identity.data, projectId).analyze} canPropose={projectPermissions(identity.data, projectId).propose} />;
 }
 
-function WorkspaceContent({ userId, projectId, canRun }: { userId: string; projectId: string; canRun: boolean }) {
+function WorkspaceContent({ userId, projectId, canRun, canPropose }: { userId: string; projectId: string; canRun: boolean; canPropose: boolean }) {
   const params = useSearchParams();
   const taskFromUrl = params.get("task") ?? "";
   const sessionFromUrl = params.get("session") ?? "";
   const stream = useTaskStream(userId, projectId);
+  const cancellation = useResourceBoundary(userId, projectId, "analysis-cancel");
   const queryClient = useQueryClient();
   const requested = useRef("");
   const lastUrlTask = useRef("");
@@ -58,16 +62,14 @@ function WorkspaceContent({ userId, projectId, canRun }: { userId: string; proje
     enabled: Boolean(sessionFromUrl) && !historyAccessError, retry: false,
   });
   const sessionMismatch = Boolean(sessionFromUrl && stream.task?.task_id === taskFromUrl && stream.task.session_id !== sessionFromUrl);
-  const historyUnavailable = Boolean(historyAccessError || session.isError || sessionMismatch || stream.accessDenied);
+  const historyUnavailable = Boolean(historyAccessError || session.isError || sessionMismatch || stream.accessDenied || cancellation.accessError);
   const historyReady = !historyUnavailable && (!sessionFromUrl || session.isSuccess);
   const showStream = !historyUnavailable && (!sessionFromUrl || stream.sessionId === sessionFromUrl);
   const publishSession = stream.task?.workflow_id === "devpilot-publish-issue"
     || session.data?.pages.some((page) => page.items.some((item) => item.task.workflow_id === "devpilot-publish-issue"));
-  const canSubmit = canRun && historyReady && !publishSession
+  const canSubmit = canRun && !stream.hasPendingSubmission && historyReady && !publishSession
     && (!taskFromUrl || busy || stream.task?.task_id === taskFromUrl);
-  const onProposalAccessDenied = useCallback((message: string) => {
-    setHistoryDenial({ id: sessionFromUrl, message });
-  }, [sessionFromUrl, setHistoryDenial]);
+
 
   useEffect(() => {
     if (!stream.accessDenied && !historyAccessError) return;
@@ -75,7 +77,7 @@ function WorkspaceContent({ userId, projectId, canRun }: { userId: string; proje
     if (stream.accessDenied) void queryClient.invalidateQueries({ queryKey: scopedQueryKey(userId, projectId, "session", sessionFromUrl) });
   }, [historyAccessError, projectId, queryClient, sessionFromUrl, stream.accessDenied, userId]);
 
-  // Receiving X-Task-ID updates the URL without replacing the active POST stream.
+  // Bind the accepted task ID without interrupting its GET event stream.
   const restoreFromUrl = useEffectEvent((id: string) => { void stream.restore(id, true); });
   const clearFromUrl = useEffectEvent(() => { stream.newSession(); });
   const isResolvedSession = useEffectEvent(() => stream.task?.task_id === taskFromUrl && stream.task.session_id === sessionFromUrl);
@@ -108,6 +110,14 @@ function WorkspaceContent({ userId, projectId, canRun }: { userId: string; proje
   }, [taskFromUrl, sessionFromUrl]);
 
   useEffect(() => {
+    const latest = session.data?.pages[0]?.items[0]?.task;
+    if (sessionFromUrl && !taskFromUrl && latest && !busy) {
+      const query = new URLSearchParams({ project: projectId, session: sessionFromUrl, task: latest.task_id });
+      window.history.replaceState(null, "", `/workspace?${query}`);
+    }
+  }, [sessionFromUrl, taskFromUrl, session.data, projectId, busy]);
+
+  useEffect(() => {
     if (sessionFromUrl || !taskFromUrl || stream.task?.task_id !== taskFromUrl) return;
     const query = new URLSearchParams({ project: projectId, task: taskFromUrl, session: stream.task.session_id });
     window.history.replaceState(null, "", `/workspace?${query}`);
@@ -134,22 +144,37 @@ function WorkspaceContent({ userId, projectId, canRun }: { userId: string; proje
 
   const turns = new Map<string, WorkspaceTurn>();
   for (const page of !historyUnavailable ? session.data?.pages ?? [] : []) for (const item of page.items) turns.set(item.task.task_id, { id: item.task.task_id, task: item.task, prompt: item.user_message ?? undefined });
-  for (const turn of showStream ? stream.turns : []) turns.set(turn.id, { ...turns.get(turn.id), ...turn, prompt: turn.prompt ?? turns.get(turn.id)?.prompt });
+  for (const turn of showStream ? stream.turns : []) turns.set(turn.id, { ...turns.get(turn.id), ...turn, task: turn.task ? { ...turns.get(turn.id)?.task, ...turn.task } : turns.get(turn.id)?.task, prompt: turn.prompt ?? turns.get(turn.id)?.prompt });
 
   return <div className="workspace-product">
     <div className="workspace-mobile-tabs" aria-label="工作台布局">{[["sessions", "会话"], ["chat", "对话"], ["inspector", "执行轨迹"]].map(([id, label]) => <button key={id} className="filter-button" type="button" aria-pressed={panel === id} onClick={() => setPanel(id)}>{label}</button>)}</div>
     <div className={`workspace-layout workspace-panel-${panel}`}>
-      <SessionList userId={userId} projectId={projectId} busy={busy} onAccessDenied={(message) => setHistoryDenial({ id: sessionFromUrl, message })} onRetryAccess={retryHistory} onSelect={(id, taskId) => restoreTask(taskId, id)} onRestore={(id) => restoreTask(id)} onNew={() => { requested.current = ""; stream.newSession(); navigate(); setPanel("chat"); }} />
-      <section className="workspace-chat panel" aria-label="Agent 对话"><div className="chat-header"><div><p className="panel-overline">{projectId}</p><h1 className="panel-title">Agent 工作台</h1></div><span className="run-indicator" role="status">{stream.phase === "reconnecting" ? `正在重连（${stream.retryAttempt}/5）` : busy ? "读取执行事件中" : "连接就绪"}</span></div>
+      <SessionList userId={userId} projectId={projectId} activeSessionId={sessionFromUrl || stream.sessionId} busy={busy} onAccessDenied={(message) => setHistoryDenial({ id: sessionFromUrl, message })} onRetryAccess={retryHistory} onSelect={(id, taskId) => restoreTask(taskId, id)} onRestore={(id) => restoreTask(id)} onNew={() => { requested.current = ""; stream.newSession(); navigate(); setPanel("chat"); }} onDeleted={(id) => {
+        if (id === sessionFromUrl || id === stream.sessionId) {
+          requested.current = "";
+          stream.newSession(id);
+          setHistoryDenial(undefined);
+          navigate();
+          setPanel("chat");
+        }
+      }} />
+      <section className="workspace-chat panel" aria-label="Agent 对话"><div className="chat-header"><div><p className="panel-overline">{projectId}</p><h1 className="panel-title">Agent 工作台</h1></div><span className="run-indicator" role="status">{stream.phase === "reconnecting" ? `正在重连（${stream.retryAttempt}）` : busy ? "读取执行事件中" : "连接就绪"}</span></div>
         <div className="workspace-state workspace-history-note">会话历史由服务器保存，可从左侧选择会话或刷新后继续。</div>
         {sessionFromUrl && session.isPending && !historyUnavailable && <p className="workspace-state">正在读取会话历史…</p>}
         {sessionMismatch && <div className="workspace-alert" role="alert">任务与会话不匹配，请从会话列表重新选择。</div>}
         {(historyAccessError || session.isError) && <div className="workspace-alert" role="alert">会话详情不可用：{historyAccessError ?? session.error?.message}<button className="text-link" type="button" onClick={retryHistory}>重新读取会话</button></div>}
         {!historyUnavailable && session.hasNextPage && <button className="text-link" type="button" disabled={session.isFetchingNextPage} onClick={() => void session.fetchNextPage()}>读取更多会话轮次</button>}
-        <ChatThread turns={[...turns.values()]} proposalScope={{ userId, projectId, canPropose: canRun }} onProposalAccessDenied={onProposalAccessDenied} />
+        <ChatThread turns={[...turns.values()].sort((a, b) => Number(a.task?.started_at ?? Infinity) - Number(b.task?.started_at ?? Infinity))} proposalScope={{ userId, projectId, canPropose }} onProposalAccessDenied={(message) => setHistoryDenial({ id: sessionFromUrl, message })} />
         {stream.error && <div className="workspace-alert workspace-alert-error" role="alert">{stream.error}</div>}
+        {cancellation.operationError && <div className="workspace-alert workspace-alert-error" role="alert">{cancellation.operationError}</div>}
         {stream.events.length > 0 && busy && <p className="live-stage">当前阶段：{stream.events.at(-1)?.stage ?? stream.events.at(-1)?.event_type}</p>}
         {stream.taskId && !busy && <div className="result-actions"><button type="button" className="text-link" onClick={() => void stream.restore(stream.taskId!, true)}>恢复事件流 / 刷新状态</button></div>}
+        {stream.hasPendingSubmission && <div className="workspace-alert" role="alert">上次提交结果尚未确认。<button className="text-link" disabled={busy} onClick={() => void stream.retrySubmission((id) => { requested.current = id; navigate(id); })}>核对本次提交</button></div>}
+        {stream.task && canRun && !stream.task.is_terminal && <button className="button button-stop" disabled={cancellation.busy || Boolean(cancellation.accessError)} onClick={async () => {
+          stream.stop();
+          const result = await cancellation.run((signal) => cancelTask(stream.taskId!, projectId, signal));
+          if (result) await stream.restore(result.task.task_id, true);
+        }}>取消后端任务</button>}
         <TaskComposer busy={busy} enabled={canSubmit} initialStarter={params.get("starter")} onStop={stream.stop} onSubmit={(text) => {
           void stream.submit(text, (id) => {
             requested.current = id;

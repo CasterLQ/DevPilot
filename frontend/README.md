@@ -1,10 +1,12 @@
 # DevPilot Frontend
 
+2026-11-16，Java 控制面接入第四批已完成。新增 M5 治理动作/审批账本、M6 Token 配额及管理员诊断与 Webhook 投递统计，均调用真实 `/api/v1` API。类型检查、lint、定向合同测试和生产构建通过；第四批未做 VM 浏览器联调。详见 [第四批记录](docs/M4_BATCH4_EXECUTION.md) 与 [后端同步项](../docs/architecture/M4_FRONTEND_BACKEND_SYNC.md)。下文旧版云发布及各模块验收记录对应旧 Python 架构。
+
 云部署已完成：https://devpilot.lqtoday.top 。登录令牌读取与服务器启动/备份命令见 [运维手册](../docs/CLOUD_SERVER_OPERATIONS.md)，真实验收边界见 [云部署记录](../docs/CLOUD_DEPLOYMENT_EXECUTION.md)。
 
 前端内部设计和实施计划位于 `docs/`；前后端契约、联调和进度同步从 [项目共享 docs](../docs/README.md) 进入。
 
-独立的 Next.js App Router + React + TypeScript 前端，通过同源 BFF 连接 `../backend/` 的 Python + Agno + AgentOS。需求为工作区根目录 `DevPilot_Frontend_Codex_Spec.md`，参考图位于 `docs/picture_reference/`。
+独立的 Next.js App Router + React + TypeScript 前端，通过同源 BFF 连接 Java 控制面。Python Agent 引擎由控制面调度。需求为工作区根目录 `DevPilot_Frontend_Codex_Spec.md`，参考图位于 `docs/picture_reference/`。
 
 ## 当前状态
 
@@ -32,27 +34,28 @@ pnpm install --frozen-lockfile
 Copy-Item .env.example .env.local
 ```
 
-编辑 `.env.local`，开发时删除模板中的 `NODE_ENV=production`，由 Next.js 设置开发模式：
+编辑 `.env.local`。Next.js 开发服务默认使用 development 环境。
 
 ```dotenv
-BACKEND_INTERNAL_URL=http://127.0.0.1:7777
+BACKEND_INTERNAL_URL=http://127.0.0.1:38080
 APP_ORIGIN=http://localhost:3000
-AUTH_SECRET=<32 字节随机值的 64 位十六进制编码>
+CONTROL_SESSION_COOKIE=SESSION
+WEB_RATE_LIMIT_DB=.data/rate-limits.db
 ```
 
-使用下面命令生成 AUTH_SECRET，将输出保存在本地环境文件，不提交或粘贴到问题报告：
+连接现有虚拟机时，先在独立终端建立 Java 端口转发。
 
 ```powershell
-node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+ssh -N -L 38080:127.0.0.1:38080 lqtoday@192.168.88.128
 ```
 
-后端初始化、启动和业务访问令牌发放按 [后端 README](../backend/README.md) 操作。只输入当前用户的业务令牌登录，不要输入 AgentOS 管理密钥或模型 API Key。当前不是密码注册或企业 SSO。
+Java 的本地 HTTP 联调需配置 `DEVPILOT_SECURE_COOKIE=false`，其初始化和凭据位置见 [M1 运行说明](../deploy/m1/README.md)。使用个人业务 Bearer 令牌在登录页换取 Java 会话，Cookie 为 HttpOnly。Cookie 变更请求自动获取 Java CSRF token。Java / Redis 管理登录状态，前端 SQLite 仅保留限流计数。
 
 ```powershell
 pnpm dev
 ```
 
-访问 `http://localhost:3000`。后端、认证数据库和授权项目必须就绪；只启动前端不能产生 Agent 结果。现阶段配置不作为公网部署验收结果。
+访问 `http://localhost:3000`。健康检查通过 `/api/ready` 查询 Java `/actuator/health/readiness`。
 
 ## 检查与构建
 
@@ -64,7 +67,7 @@ pnpm test
 pnpm build
 ```
 
-已交付隔离浏览器测试，首次先在 `backend/` 执行 `uv sync --locked`，再在 `frontend/` 执行：
+以下为旧 Python 架构的隔离浏览器测试命令，待对应模块迁移后再更新。首次先在 `backend/` 执行 `uv sync --locked`，再在 `frontend/` 执行：
 
 ```powershell
 pnpm exec playwright install chromium
@@ -78,7 +81,7 @@ pnpm test:e2e -- workspace.spec.ts
 ## 代码组织与能力来源
 
 - `src/app/`：页面、布局、登录及 BFF。
-- `src/lib/server/`：加密 Cookie、代理白名单。
+- `src/lib/server/`：Java 会话 Cookie 转发、业务代理白名单和限流计数。
 - `src/services/`：任务请求、SSE adapter。
 - `src/features/`：工作台、任务、审批、记忆。
 - `src/components/`、`src/styles/`：共享 Shell、状态和样式。
@@ -87,7 +90,9 @@ pnpm test:e2e -- workspace.spec.ts
 
 Agent、模型、MCP、检索和运行持久化复用后端 Agno/AgentOS；身份、项目授权、任务事件及治理审批复用 DevPilot 业务 API。当前协议是业务 SSE，未启用 AG-UI，不向浏览器开放 AgentOS 原生管理接口。
 
-## 安全与功能边界
+## 旧版安全与功能边界记录
+
+以下描述对应旧 Python 架构，当前会话实现以本文开头的 Java 接入说明为准。
 
 业务令牌由服务端校验并加密封装到 HttpOnly Cookie，不存 localStorage；AUTH_SECRET、BACKEND_INTERNAL_URL 仅供服务端。Cookie 是有时限的加密令牌封装，退出清除 Cookie 不等于服务端撤销令牌。BFF 错误脱敏和任务跨用户浏览器拒绝已验证；生产可撤销会话、限流、CSP 和构建产物秘密扫描仍待 B8。
 

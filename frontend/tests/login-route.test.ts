@@ -1,28 +1,30 @@
 // @vitest-environment node
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
-import { POST } from "@/app/api/session/route";
-
-let directory: string;
-beforeEach(() => { directory = mkdtempSync(path.join(tmpdir(), "devpilot-login-")); vi.stubEnv("WEB_SESSION_DB", path.join(directory, "session.db")); });
-afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); rmSync(directory, { recursive: true, force: true }); });
-
-it("accepts the login page's native URL-encoded form and sets an HttpOnly session", async () => {
-  vi.stubEnv("AUTH_SECRET", "23".repeat(32));
-  vi.stubEnv("APP_ORIGIN", "http://app.test");
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ user_id: "alice", projects: [] }))));
-  const response = await POST(new Request("http://app.test/api/session", { method: "POST", headers: { Origin: "http://app.test" }, body: new URLSearchParams({ token: "test-only-token" }) }));
-  expect(response.headers.get("location")).toBe("http://app.test/dashboard");
-  expect(response.headers.get("set-cookie")).toContain("HttpOnly");
+import { afterEach, expect, it, vi } from "vitest";
+import { POST, DELETE } from "@/app/api/session/route";
+vi.mock("@/lib/server/rate-limit", () => ({ loginRateLimit: () => ({ allowed: true }) }));
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+it("exchanges a native login form for a Java cookie without retaining the Bearer", async () => {
+  vi.stubEnv("APP_ORIGIN", "https://app.test");
+  const fetch = vi.fn().mockResolvedValue(new Response("{}", { headers: { "Set-Cookie": "SESSION=java-id; Path=/; HttpOnly" } }));
+  vi.stubGlobal("fetch", fetch);
+  const response = await POST(new Request("http://internal/api/session", { method: "POST", headers: { Origin: "https://app.test", Cookie: "SESSION=old" }, body: new URLSearchParams({ token: "test-only-bearer" }) }));
+  expect(String(fetch.mock.calls[0][0])).toContain("/api/v1/auth/session");
+  expect(fetch.mock.calls[0][1].headers.get("Authorization")).toBe("Bearer test-only-bearer");
+  expect(fetch.mock.calls[0][1].headers.get("Cookie")).toBe("SESSION=old");
+  expect(response.headers.get("location")).toBe("https://app.test/dashboard");
+  expect(response.headers.get("set-cookie")).toContain("SESSION=java-id");
+  expect(response.headers.get("set-cookie")).not.toContain("bearer");
 });
-
-it("uses the configured public origin for redirects when the internal request host differs", async () => {
-  vi.stubEnv("AUTH_SECRET", "23".repeat(32));
-  vi.stubEnv("APP_ORIGIN", "http://127.0.0.1:3100");
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ user_id: "alice", projects: [] }))));
-  const response = await POST(new Request("http://localhost:3100/api/session", { method: "POST", headers: { Origin: "http://127.0.0.1:3100" }, body: new URLSearchParams({ token: "test-only-token" }) }));
-  expect(response.headers.get("location")).toBe("http://127.0.0.1:3100/dashboard");
+it("logs out through Java with the session CSRF token, and keeps failures visible", async () => {
+  vi.stubEnv("APP_ORIGIN", "https://app.test");
+  const fetch = vi.fn().mockResolvedValueOnce(new Response(null, { status: 204 })).mockResolvedValueOnce(new Response(null, { status: 503 }));
+  vi.stubGlobal("fetch", fetch);
+  const request = () => new Request("https://app.test/api/session", { method: "DELETE", headers: { Origin: "https://app.test", Cookie: "SESSION=java-id", "X-CSRF-TOKEN": "csrf" } });
+  const response = await DELETE(request());
+  expect(response.status).toBe(200);
+  expect(fetch.mock.calls[0][1].headers.get("X-CSRF-TOKEN")).toBe("csrf");
+  expect(response.headers.get("set-cookie")).toContain("Max-Age=0");
+  const failure = await DELETE(request());
+  expect(failure.status).toBe(503);
+  expect(failure.headers.get("set-cookie")).toBeNull();
 });

@@ -1,8 +1,9 @@
 import type { z } from "zod";
 import type { ActionPreviewSchema, ApprovalPageSchema, TaskPageSchema, TaskSummarySchema } from "./schemas";
+import type { ControlIdentity } from "./identity";
 
 export type ProjectAccess = { project_id: string; roles: string[] };
-export type CurrentIdentity = { user_id: string; projects: ProjectAccess[] };
+export type CurrentIdentity = ControlIdentity & { projects: (ControlIdentity["projects"][number] & ProjectAccess)[] };
 
 export type TaskEvent = {
   event_id: string;
@@ -66,8 +67,9 @@ export type TaskLifecycle = "pending" | "running" | "completed" | "failed" | "ca
   | "waiting_approval" | "recovering" | "cancel_requested" | "reconciliation_required";
 export type ApprovalExecutionState = "pending" | "ready" | "rejected" | "expired" | "revoked" | "consumed";
 export type TaskFilters = {
+  session_id?: string;
   q?: string;
-  lifecycle?: TaskLifecycle;
+  lifecycle?: TaskLifecycle | import("./control-task").ControlTask["lifecycle"];
   workflow_id?: string;
   started_from?: number;
   started_before?: number;
@@ -89,7 +91,7 @@ export type ReconcileResult =
 export type TaskResult = TaskView;
 
 export class ApiError extends Error {
-  constructor(public readonly status: number, message: string, public readonly retryAfterMs?: number) {
+  constructor(public readonly status: number, message: string, public readonly retryAfterMs?: number, public readonly code?: string) {
     super(message);
     this.name = "ApiError";
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { decodeSseChunk, mapTaskEvent, parseSseFrame } from "@/services/events";
+import { decodeSseChunk, mapTaskEvent, mergeTaskEvents, parseSseFrame } from "@/services/events";
 
 describe("business SSE adapter", () => {
   it("parses split frames and multiline data without consuming the next frame", () => {
@@ -31,5 +31,14 @@ describe("business SSE adapter", () => {
 
   it("returns no mapped event for malformed frames", () => {
     expect(mapTaskEvent({ id: "", event: "x", data: "not-json" })).toBeNull();
+  });
+
+  it("deduplicates and sorts merged events by sequence while preserving unknown events", () => {
+    const base = (id: string, sequence: number, event_type = "execution.stage_changed.v1") => ({
+      event_id: id, sequence, task_id: "t1", run_id: "r1", timestamp: "2026-11-16T00:00:02.000Z", event_type,
+    });
+    expect(
+      mergeTaskEvents([base("e2", 2)], [base("e1", 1), base("e2", 2), base("e3", 3, "future_event")]).map((e) => e.event_id),
+    ).toEqual(["e1", "e2", "e3"]);
   });
 });

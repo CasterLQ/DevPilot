@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { isIP } from "node:net";
-import { consumeRateLimit } from "./web-session-store";
-import type { BackendSession } from "./session";
+import { consumeRateLimit } from "./rate-limit-store";
+
 
 function configuredLimit(name: string, fallback: number) {
   const value = Number(process.env[name] ?? fallback);
@@ -16,8 +16,8 @@ export function loginRateLimit(request: Request) {
   return consumeRateLimit("login", source, configuredLimit("WEB_LOGIN_LIMIT", 10), 15 * 60_000);
 }
 
-export function writeRateLimit(session: BackendSession) {
+export function writeRateLimit(cookie: string) {
   if (!enabled()) return { allowed: true, retryAfter: 0 };
-  const subject = session.userId ?? createHash("sha256").update(session.token).digest("hex");
+  const subject = createHash("sha256").update(cookie).digest("hex");
   return consumeRateLimit("write", subject, configuredLimit("WEB_WRITE_LIMIT", 30), 60_000);
 }

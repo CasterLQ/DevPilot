@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  devIndicators: false,
   poweredByHeader: false,
   output: "standalone",
   distDir: process.env.DEVPILOT_NEXT_DIST_DIR ?? ".next",

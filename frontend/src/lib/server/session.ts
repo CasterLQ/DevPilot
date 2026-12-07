@@ -1,80 +1,47 @@
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
-
-export const SESSION_COOKIE = "devpilot_session";
-export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 8;
-
-export type BackendSession = { token: string; expiresAt: number; userId?: string };
-
-function encryptionKey() {
-  const secret = process.env.AUTH_SECRET_FILE ? readFileSync(process.env.AUTH_SECRET_FILE, "utf8").trim() : process.env.AUTH_SECRET;
-  if (!secret || !/^[a-f0-9]{64}$/i.test(secret)) {
-    throw new Error("AUTH_SECRET must be a 32-byte hexadecimal value");
-  }
-  return Buffer.from(secret, "hex");
-}
-
-export function validateSessionSecret() { encryptionKey(); }
-
-export function encryptSession(session: BackendSession) {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", encryptionKey(), iv);
-  const ciphertext = Buffer.concat([
-    cipher.update(JSON.stringify(session), "utf8"),
-    cipher.final(),
-  ]);
-  return Buffer.concat([iv, cipher.getAuthTag(), ciphertext]).toString("base64url");
-}
-
-export function decryptSession(value: string | undefined): BackendSession | null {
-  if (!value || value.length > 4096) return null;
-  try {
-    const encoded = Buffer.from(value, "base64url");
-    if (encoded.length < 29) return null;
-    const decipher = createDecipheriv("aes-256-gcm", encryptionKey(), encoded.subarray(0, 12));
-    decipher.setAuthTag(encoded.subarray(12, 28));
-    const plain = Buffer.concat([
-      decipher.update(encoded.subarray(28)),
-      decipher.final(),
-    ]).toString("utf8");
-    const session = JSON.parse(plain) as Partial<BackendSession>;
-    if (
-      typeof session.token !== "string" ||
-      !session.token ||
-      session.token.length > 1024 ||
-      typeof session.expiresAt !== "number" ||
-      session.expiresAt <= Date.now()
-    ) return null;
-    return session as BackendSession;
-  } catch {
-    return null;
-  }
-}
+export const SESSION_COOKIE = process.env.CONTROL_SESSION_COOKIE ?? "SESSION";
 
 export function backendUrl(path: string) {
-  const base = process.env.BACKEND_INTERNAL_URL ?? "http://127.0.0.1:7777";
+  const base = process.env.BACKEND_INTERNAL_URL ?? "http://127.0.0.1:38080";
   return new URL(path, base.endsWith("/") ? base : `${base}/`);
 }
 
 export function isSameOriginRequest(request: Request) {
-  const origin = request.headers.get("origin");
-  const configuredOrigin = process.env.APP_ORIGIN;
-  let expectedOrigin: string;
   try {
-    if (!configuredOrigin && process.env.NODE_ENV === "production") return false;
-    expectedOrigin = configuredOrigin ? new URL(configuredOrigin).origin : new URL(request.url).origin;
-  } catch {
-    return false;
-  }
-  return origin === expectedOrigin;
+    if (!process.env.APP_ORIGIN && process.env.NODE_ENV === "production") return false;
+    return request.headers.get("origin") === new URL(process.env.APP_ORIGIN ?? request.url).origin;
+  } catch { return false; }
 }
 
-export function sessionCookieOptions() {
-  return {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict" as const,
-    path: "/",
-    maxAge: SESSION_MAX_AGE_SECONDS,
-  };
+export function sessionCookieHeader(request: Request) {
+  return (request.headers.get("cookie") ?? "").split(";").map((part) => part.trim())
+    .find((part) => part.startsWith(`${SESSION_COOKIE}=`)) ?? "";
+}
+
+export function expireSession(headers: Headers) {
+  const secure = process.env.APP_ORIGIN?.startsWith("https://") ? "; Secure" : "";
+  headers.append("Set-Cookie", `${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict${secure}`);
+}
+
+// Java owns the session. Scope its cookie to the public frontend host and paths.
+export function forwardSessionCookies(upstream: Response, headers: Headers) {
+  for (const cookie of upstream.headers.getSetCookie()) {
+    const [pair, ...attributes] = cookie.split(";").map((part) => part.trim());
+    if (!pair.startsWith(`${SESSION_COOKIE}=`)) continue;
+    const retained = attributes.filter((attribute) => !/^(domain|path|httponly|samesite|secure)(=|$)/i.test(attribute));
+    const secure = attributes.some((attribute) => /^secure$/i.test(attribute)) || process.env.APP_ORIGIN?.startsWith("https://");
+    headers.append("Set-Cookie", [pair, ...retained, "Path=/", "HttpOnly", "SameSite=Strict", ...(secure ? ["Secure"] : [])].join("; "));
+  }
+}
+
+export function upstreamHeaders(request: Request) {
+  const headers = new Headers({ Accept: request.headers.get("accept") ?? "application/json" });
+  const cookie = sessionCookieHeader(request);
+  if (cookie) headers.set("Cookie", cookie);
+  return headers;
+}
+
+export function publicUpstreamLocation(value: string) {
+  const target = new URL(value, backendUrl("/"));
+  if (target.origin !== backendUrl("/").origin || !target.pathname.startsWith("/api/v1/")) return null;
+  return `/api/proxy${target.pathname.slice(4)}${target.search}`;
 }
