@@ -701,3 +701,44 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @media (max-width: 600px) { .breadcrumb-muted, .breadcrumb-slash { display: none; } }
 @media (max-width: 480px) { .topbar .theme-toggle span { display: none; } .topbar .theme-toggle { padding: 0 8px; } .workspace-guide { gap: 9px; } .login-panel { padding: 25px; } }
 @media (max-width: 380px) { .topbar .connection-state { display: none; } }
+
+/* Phase 4 Visual Upgrade: Span Waterfall, Model Routing, Checkpoint & Security Audit cards */
+.security-audit-banner { margin: 8px 0 12px; padding: 10px 12px; border: 1px solid var(--danger-border); border-radius: 8px; background: var(--danger-background); color: var(--danger); font-size: 11px; }
+.security-audit-compact { margin: 10px 0 0; padding: 8px 10px; }
+.security-audit-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 11px; }
+.security-audit-details { margin-top: 6px; color: var(--muted-strong); font-size: 10px; }
+.security-audit-details summary { cursor: pointer; }
+.security-finding-list { margin: 6px 0 0; padding-left: 16px; display: grid; gap: 6px; }
+.security-finding-list p { margin: 3px 0 0; color: var(--muted); font-family: monospace; font-size: 10px; overflow-wrap: anywhere; }
+.runtime-cards-grid { display: grid; gap: 8px; margin-top: 10px; }
+.runtime-card { padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-raised); display: grid; gap: 7px; }
+.runtime-card-head { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--foreground); flex-wrap: wrap; }
+.runtime-card-metric { margin-left: auto; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+.runtime-card-body { display: grid; gap: 5px; }
+.runtime-card-note { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+.runtime-card-label { color: var(--muted); font-size: 10px; }
+.runtime-chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.runtime-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--muted-strong); font-size: 10px; line-height: 1.4; }
+.runtime-chip-accent { border-color: var(--accent-border); background: var(--accent-dim); color: var(--accent); }
+.runtime-chip-purple { border-color: color-mix(in srgb, var(--syntax-purple) 35%, transparent); background: color-mix(in srgb, var(--syntax-purple) 10%, var(--surface)); color: var(--syntax-purple); }
+.runtime-chip-warn { border-color: var(--warning-border); background: var(--warning-background); color: var(--amber); }
+.runtime-chip-danger { border-color: var(--danger-border); background: var(--danger-background); color: var(--danger); }
+.runtime-trace-id { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: var(--surface); border: 1px solid var(--border-soft); color: var(--muted-strong); }
+.span-waterfall { margin-bottom: 12px; }
+.waterfall-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 7px; }
+.waterfall-row { display: grid; gap: 3px; }
+.waterfall-meta { display: flex; align-items: center; gap: 6px; font-size: 10px; }
+.waterfall-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--foreground); font-family: monospace; }
+.waterfall-ms { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.waterfall-track { height: 6px; border-radius: 999px; background: var(--border-soft); overflow: hidden; }
+.waterfall-bar { height: 100%; border-radius: 999px; background: var(--accent); }
+.waterfall-bar.span-kind-chain { background: var(--accent); }
+.waterfall-bar.span-kind-agent { background: var(--syntax-purple); }
+.waterfall-bar.span-kind-retriever { background: var(--amber); }
+.waterfall-bar.span-kind-tool { background: var(--muted-strong); }
+.waterfall-bar.span-kind-guardrail { background: var(--danger); }
+.waterfall-bar.waterfall-bar-error { background: var(--danger); }
+.runtime-chip.span-kind-chain { border-color: var(--accent-border); background: var(--accent-dim); color: var(--accent); }
+.runtime-chip.span-kind-agent { border-color: color-mix(in srgb, var(--syntax-purple) 35%, transparent); color: var(--syntax-purple); }
+.runtime-chip.span-kind-retriever { border-color: var(--warning-border); background: var(--warning-background); color: var(--amber); }
+.runtime-chip.span-kind-guardrail { border-color: var(--danger-border); background: var(--danger-background); color: var(--danger); }

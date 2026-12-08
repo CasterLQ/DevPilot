@@ -7,6 +7,7 @@ import { reportMarkdown } from "./report";
 import { getTaskPresentation } from "@/services/task-state";
 import type { WorkspaceTurn } from "@/hooks/use-task-stream";
 import { ProposalPreview } from "./proposal-preview";
+import { SecurityAuditBanner } from "./runtime-cards";
 
 function ResultActions({ text, id }: { text: string; id: string }) {
   const [feedback, setFeedback] = useState("");
@@ -27,7 +28,7 @@ export function ChatThread({ turns, proposalScope, onProposalAccessDenied, strea
       {turn.prompt && <article className="message-row message-user"><span className="message-avatar">你</span><div className="message-content"><span className="message-author">你</span><p className="user-prompt">{turn.prompt}</p></div></article>}
       {!turn.prompt && turn.task && <p className="inspector-empty">原始输入暂不可用</p>}
       {turn.task && <article className="message-row message-assistant"><span className="message-avatar">DP</span><div className="message-content"><span className="message-author">DevPilot · {getTaskPresentation(turn.task).label}</span>
-        {turn.task.content ? <><SafeMarkdown text={reportMarkdown(turn.task.content)} /><ResultActions text={reportMarkdown(turn.task.content)} id={turn.task.task_id} /><details><summary>查看结构化结果</summary><pre className="report-text">{JSON.stringify(turn.task.content, null, 2)}</pre></details>{proposalScope?.canPropose && <ProposalPreview task={turn.task} userId={proposalScope.userId} projectId={proposalScope.projectId} onAccessDenied={onProposalAccessDenied} />}</> : showDraftOnTurn(turn, index) ? <div data-testid="streaming-draft"><SafeMarkdown text={streamingText!} /><p className="inspector-empty">实时流式生成中…</p></div> : <p className="inspector-empty">后端尚无最终报告。状态：{getTaskPresentation(turn.task).label}</p>}
+        {turn.task.content ? <><SecurityAuditBanner content={turn.task.content} /><SafeMarkdown text={reportMarkdown(turn.task.content)} /><ResultActions text={reportMarkdown(turn.task.content)} id={turn.task.task_id} /><details><summary>查看结构化结果</summary><pre className="report-text">{JSON.stringify(turn.task.content, null, 2)}</pre></details>{proposalScope?.canPropose && <ProposalPreview task={turn.task} userId={proposalScope.userId} projectId={proposalScope.projectId} onAccessDenied={onProposalAccessDenied} />}</> : showDraftOnTurn(turn, index) ? <div data-testid="streaming-draft"><SafeMarkdown text={streamingText!} /><p className="inspector-empty">实时流式生成中…</p></div> : <p className="inspector-empty">后端尚无最终报告。状态：{getTaskPresentation(turn.task).label}</p>}
       </div></article>}
       {!turn.task && showDraftOnTurn(turn, index) && <article className="message-row message-assistant" data-testid="streaming-draft"><span className="message-avatar">DP</span><div className="message-content"><span className="message-author">DevPilot · 实时生成中…</span><SafeMarkdown text={streamingText!} /></div></article>}
     </Fragment>)}
