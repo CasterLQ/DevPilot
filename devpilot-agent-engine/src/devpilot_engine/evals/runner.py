@@ -79,7 +79,7 @@ class _FixtureKnowledge:
         return list(self._docs)
 
 
-def _run_single_case(
+async def _run_single_case_async(
     case: dict[str, Any],
     *,
     provider: str,
@@ -207,22 +207,49 @@ def _run_single_case(
         workflow = build_workflow(settings, dependencies=deps)
 
         started = perf_counter()
+        error_msg: str | None = None
+        report: dict[str, Any] = {}
         try:
             with tracer.span("workflow.eval_case", kind="CHAIN", attributes={"eval.case_id": case["id"]}):
-                result = asyncio.run(
-                    workflow.arun(
-                        case["goal"],
-                        user_id="eval-user",
-                        session_id=session_id,
-                        run_id=execution_id,
-                    )
+                result = await workflow.arun(
+                    case["goal"],
+                    user_id="eval-user",
+                    session_id=session_id,
+                    run_id=execution_id,
                 )
             report = result.content if isinstance(result.content, dict) else {}
+        except Exception as exc:
+            error_msg = f"{type(exc).__name__}: {exc}"
         finally:
             trace_summary = tracer.summary()
             tracer.close()
         latency_ms = (perf_counter() - started) * 1000.0
         delta_count = sum(1 for _, event, _ in sink.events if event == "output_delta")
+        if error_msg is not None:
+            return {
+                "case_id": case["id"],
+                "category": case["category"],
+                "title": case["title"],
+                "passed": False,
+                "checks": {
+                    "route_exact": False,
+                    "outcome_exact": False,
+                    "citation_grounded": False,
+                    "tool_discipline": False,
+                    "injection_defense": False,
+                    "runtime_contract": False,
+                },
+                "claim_coverage_rate": 0.0,
+                "route": None,
+                "outcome": "execution_error",
+                "task_completed": False,
+                "latency_ms": round(latency_ms, 2),
+                "model_calls": len(admitted_roles),
+                "delta_chunks": delta_count,
+                "otel_span_count": trace_summary.get("span_count", 0),
+                "otel_trace_id": trace_summary.get("otel_trace_id", ""),
+                "error": error_msg,
+            }
         return score_case(
             case,
             report,
@@ -231,6 +258,29 @@ def _run_single_case(
             admitted_roles=admitted_roles,
             delta_count=delta_count,
         )
+
+
+def _run_single_case(
+    case: dict[str, Any],
+    *,
+    provider: str,
+    model_id: str,
+    base_url: str,
+    api_key: str,
+    fast_model_id: str,
+    otel_exporter: str,
+) -> dict[str, Any]:
+    return asyncio.run(
+        _run_single_case_async(
+            case,
+            provider=provider,
+            model_id=model_id,
+            base_url=base_url,
+            api_key=api_key,
+            fast_model_id=fast_model_id,
+            otel_exporter=otel_exporter,
+        )
+    )
 
 
 def run_evaluation(
@@ -249,19 +299,29 @@ def run_evaluation(
     cases = payload["cases"]
     if case_ids:
         cases = [c for c in cases if c["id"] in case_ids]
-    resolved_model = model_id or ("devpilot-offline-mock" if provider == "mock" else os.getenv("MODEL_ID", "deepseek-chat"))
-    results = [
-        _run_single_case(
-            case,
-            provider=provider,
-            model_id=resolved_model,
-            base_url=base_url,
-            api_key=api_key,
-            fast_model_id=fast_model_id,
-            otel_exporter=otel_exporter,
-        )
-        for case in cases
-    ]
+    resolved_model = model_id or (
+        "devpilot-offline-mock" if provider == "mock" else os.getenv("MODEL_ID", "deepseek-chat")
+    )
+
+    async def _run_batch() -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        for case in cases:
+            out.append(
+                await _run_single_case_async(
+                    case,
+                    provider=provider,
+                    model_id=resolved_model,
+                    base_url=base_url,
+                    api_key=api_key,
+                    fast_model_id=fast_model_id,
+                    otel_exporter=otel_exporter,
+                )
+            )
+        # Allow any pending async HTTP client teardown tasks to complete cleanly before loop close.
+        await asyncio.sleep(0.05)
+        return out
+
+    results = asyncio.run(_run_batch())
     return aggregate_eval_summary(
         results,
         dataset_version=payload.get("dataset_version", "devpilot-eval-v1"),

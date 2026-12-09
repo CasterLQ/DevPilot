@@ -2,7 +2,7 @@
 
 **DevPilot** 是一个面向研发团队的**双服务架构多智能体协作平台**，由 **Java Spring Boot 控制面**（身份认证、多租户授权、审批治理、配额结算、Transactional Outbox、SSE 事件流）与 **Python Agno Agent 引擎**（多智能体编排、Milvus v3 增量混合检索、12 工具只读代码/PR MCP 探索、提示词注入防护、多模型分层路由/容灾、步骤级 Checkpoint 断点续跑、OpenInference OTLP 链路追踪与 EvalOps 评测门禁）组成，配以 **Next.js 16 实时工作台**。
 
-> **工程诚实性声明**：本平台严格区分 **执行生命周期**（`SUCCEEDED`）、**业务完成判定**（`outcome=completed && task_completed=true`）与 **真实模型语义质量（P3）**。所有离线 CI 与虚拟机全链路验收均明确标注为 `offline_mock_harness`（`quality_status=harness_verified_only`），绝不将 Mock 跑通等同于真实大模型语义质量得分；内置 EvalOps CLI 支持配置真实 API Key 后一键产出真实模型 P3 评测报告。
+> **工程诚实性声明**：本平台严格区分 **执行生命周期**（`SUCCEEDED`）、**业务完成判定**（`outcome=completed && task_completed=true`）与 **真实模型语义质量（P3）**。离线 CI / VM 工程门禁明确标注为 `offline_mock_harness`（`quality_status=harness_verified_only`），真实大模型评测结果单独标注为 `real_llm_p3`（`quality_status=evaluated`）并如实披露单次采样波动。
 
 ---
 
@@ -61,7 +61,7 @@ flowchart LR
 | **Phase 1 代码/PR 与注入防御** | 12 MCP 工具发现通过；多步探索生成 `file:retry_worker.py:L1-L3` 行级引用；间接提示词注入检出率 100% 且零密钥泄露 | [PHASE1_CODE_PR_AGENT.md](docs/architecture/execution/PHASE1_CODE_PR_AGENT.md) |
 | **Phase 2 Milvus v3 增量 RAG** | 增量上传跳过未变更文档（~3.0s）；`milvus+bm25` 混合检索命中目标章节（score 0.85）；增量删除 ~3.0s | [PHASE2_RAG_CONTEXT_MEMORY.md](docs/architecture/execution/PHASE2_RAG_CONTEXT_MEMORY.md) |
 | **Phase 3 流式与 Checkpoint 续跑** | SSE 实时推送 `execution.output_delta.v1` 且 `Last-Event-ID` 精准重放无重复；崩溃后从 `EvidenceMerged` 续跑跳过 3 步，**模型调用从 8 次降至 2 次（-75%）** | [PHASE3_RUNTIME_STREAMING_CHECKPOINT.md](docs/architecture/execution/PHASE3_RUNTIME_STREAMING_CHECKPOINT.md) |
-| **Phase 4 Tracing 与 EvalOps** | 实时任务产出 12 个 OpenInference Span（覆盖全部 5 类 kind）；12 用例 EvalOps 基准 **12/12 PASS（0 回归）** | [PHASE4_TRACING_EVALOPS.md](docs/architecture/execution/PHASE4_TRACING_EVALOPS.md) |
+| **Phase 4 Tracing 与 EvalOps** | 实时任务产出 12 个 OpenInference Span（覆盖全部 5 类 kind）；离线 CI 门禁 **12/12 PASS（0 回归）**；真实 `deepseek-flash` P3 评测从 v1 **8/12 (66.7%)** 提升至 v2 **11/12 (91.7%)**（RAG 3/3、注入防御 3/3、断点续跑 2.9–3.9s/2 次调用） | [PHASE4_TRACING_EVALOPS.md](docs/architecture/execution/PHASE4_TRACING_EVALOPS.md) |
 
 ---
 
