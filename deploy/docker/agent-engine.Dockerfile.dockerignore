@@ -1,0 +1,6 @@
+**
+!devpilot-agent-engine/
+!devpilot-agent-engine/dist/
+!devpilot-agent-engine/dist/wheels/
+!devpilot-agent-engine/dist/wheels/*.whl
+!devpilot-agent-engine/dist/wheels/requirements.txt

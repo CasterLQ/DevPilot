@@ -38,15 +38,16 @@ export function McpInventory({ server, userId, projectId, canCheck, onAccessErro
       try {
         if (kind === "discover") {
           const result = await discoverMcpTools(projectId, controller.signal);
-          return { check: result.check, discovery: result };
+          return { check: result, discovery: result };
         }
-        return { check: await checkMcpServer(projectId, controller.signal), discovery: null };
+        const result = await checkMcpServer(projectId, controller.signal);
+        return { check: result, discovery: result };
       } finally { unregister(); }
     },
     onSuccess: (result, input) => {
       if (!active.current || input.controller.signal.aborted) return;
       setCheck(result.check);
-      if (input.kind === "discover") setDiscovery(result.discovery);
+      setDiscovery(result.discovery);
       if (result.check.status !== "ok") setDiscovery(null);
     },
     onError: (error, input) => {
@@ -81,7 +82,7 @@ export function McpInventory({ server, userId, projectId, canCheck, onAccessErro
       <p className="mcp-note">点击后检查连接并发现工具。协议发现结果与配置可用情况供参考，实际工具调用结果见下方历史。</p>
       {operationError && <p className="workspace-alert workspace-alert-error" role="alert">{mcpErrorMessage(operation.error)}</p>}
     </section>
-    <section aria-label="工具目录" className="mcp-tools-section"><div className="mcp-section-heading"><h2 className="panel-title">工具目录</h2><span className="tiny-label">{discovery ? `${discovery.tools.length} 个只读工具 · ${mcpTime(discovery.check.checked_at)}` : "等待发现"}</span></div>
+    <section aria-label="工具目录" className="mcp-tools-section"><div className="mcp-section-heading"><h2 className="panel-title">工具目录</h2><span className="tiny-label">{discovery ? `${discovery.tools.length} 个只读工具 · ${mcpTime(discovery.checked_at)}` : "等待发现"}</span></div>
       {!discovery ? <div className="panel mcp-empty"><Search size={22} /><p>点击“发现工具”读取当前工具与参数说明</p></div> : <div className="mcp-tool-grid">{discovery.tools.map((tool) => <article className="panel mcp-tool-card" key={tool.name}><div className="mcp-tool-heading"><h3>{tool.name}</h3><span className={`status-tag ${tool.configured_available ? "" : "status-pending"}`}>{tool.configured_available ? "配置可用" : "仓库未配置"}</span></div><p>{tool.description}</p><div className="mcp-meta"><CheckCircle2 size={13} />只读</div><details><summary>查看参数 Schema</summary><pre className="mcp-schema">{JSON.stringify(tool.input_schema, null, 2)}</pre></details></article>)}</div>}
     </section>
   </>;

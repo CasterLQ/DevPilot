@@ -1,0 +1,203 @@
+{
+  "stage": "M3 Agent extraction",
+  "date": "2026-11-16",
+  "base_commit": "b30a4dc5c0ce69f21eb211ca238b83b8a72f1844",
+  "core_acceptance": {
+    "checks": {
+      "native_agno_router_parallel_loop_readonly_mcp_and_memory_commit": true,
+      "native_memory_scope_snapshot_update_delete_revocation_and_call_cap": true,
+      "history_gap_backfill_crosses_100_event_page": true,
+      "expired_lease_discards_staged_memory": true,
+      "native_run_before_application_exit_reconciles_without_model_replay": true
+    },
+    "execution_ids": [
+      "execution-c012b3a0-373e-4ed4-b576-cd404ddb5990",
+      "execution-ba3a35e0-ccfa-492c-bd78-db58e2766773",
+      "execution-25705179-702d-4ada-a8f9-5c0bf452162e",
+      "execution-92953c6f-d88c-49cb-9937-3f99bbf7bb4a",
+      "execution-bb25b51c-7f9e-40bf-8aae-3da12f6cb179"
+    ]
+  },
+  "capacity": {
+    "size_bytes": 16777216,
+    "engine_and_control_storage_http_hash_verified": true
+  },
+  "live_readonly": {
+    "task": {
+      "outcome": "completed",
+      "task_id": "task-54bfdf36-17de-4296-8807-a5dcfb912570",
+      "lifecycle": "SUCCEEDED",
+      "attempt_no": 1,
+      "generation": 1,
+      "project_id": "devpilot",
+      "session_id": "session-53267798-80ce-4a49-a3bd-ddd687821ffd",
+      "execution_id": "execution-79cd4055-8e72-4a22-92f6-8031cba39448",
+      "task_completed": true,
+      "event_coverage": "complete",
+      "report_ref": {
+        "sha256": "2b52b1a09aa89307e331e6ee203da75f9f59cd609e4ce3289148ae01b90292e1",
+        "size_bytes": 16810,
+        "artifact_id": "artifact-1d611b25-f9c0-46cc-955f-a4c024bf1eba",
+        "content_type": "application/json"
+      }
+    },
+    "usage": {
+      "calls": 5,
+      "returned": 5,
+      "input_tokens": null,
+      "output_tokens": null,
+      "missing_usage_count": 5,
+      "reported_call_count": 0
+    },
+    "limit": 8,
+    "read_only": true,
+    "usage_note": "Original call records have missing provider token usage. Null totals are unavailable, not zero. Recorder corrected after this run; no second live task."
+  },
+  "final_focused_tests": {
+    "container_tests_passed": 2,
+    "ruff_check": true,
+    "ruff_format": true,
+    "note": "Final usage correction tested offline only. Core acceptance and single live task preceded the recorder correction."
+  },
+  "review": {
+    "independent_reviews": 1,
+    "critical": 0,
+    "important": 0,
+    "note": "Documented native report verification before delivery metadata is added. Review predates final module split; repository method equivalence and real-service gates checked after split."
+  },
+  "runtime": {
+    "project": "devpilot-m1-20261116",
+    "services": [
+      "agent-consumer|running||",
+      "agent-engine|running|healthy|127.0.0.1:38081->8000/tcp",
+      "agent-publisher|running||",
+      "agent-reaper|running||",
+      "agent-worker|running||",
+      "control-plane|running|healthy|127.0.0.1:38080->8080/tcp",
+      "mysql|running|healthy|3306/tcp, 33060/tcp",
+      "rabbitmq|running|healthy|4369/tcp, 5671-5672/tcp, 15671-15672/tcp, 15691-15692/tcp, 25672/tcp",
+      "redis|running|healthy|6379/tcp"
+    ],
+    "engine_image": "sha256:3130d00df0ca61082658a3c018afae2214303779fdb876a9fba7231ea198ef80",
+    "control_image": "sha256:242b5461103747eac3b09029e40594796946aa1e01a8b45de90c8fae231eb633",
+    "live_model_env_removed": true
+  },
+  "artifacts_sha256": {
+    "devpilot-agent-engine/dist/wheels/devpilot_agent_engine-0.1.0-py3-none-any.whl": "31b3dc00b3b30acc66d26be3d9934e97b171fdb68390df8f39a47f7e41bce2c5",
+    "devpilot-control-plane/target/devpilot-control-plane-0.1.0.jar": "5cb32b73f3edad1409c2ad6707dc9f57eb379b0660945966e8e21811344f88d4"
+  },
+  "source_sha256": {
+    "deploy/m3/README.md": "8f1258cc8936e55a99f0d93623c7b067125291dfca0811f60870977d2024c9dc",
+    "deploy/m3/build_wheels.py": "c707dcb83ee3734fc2e64e3388404fe2a403a95ec0e77ccc2f1c3ad84956a1c1",
+    "deploy/m3/initialize.py": "5a95481d2671eab4fb4dd336285234482daa3603fc4a5a9eabcbe6c8573f9ae2",
+    "deploy/m3/live_check.py": "9bb49a4d4dda1f31b5cf5156475595b68ca86c364fda05d77dd4c48bea79b5b2",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/agents.py": "16540075af4107a81d6be35f0d9c19471be22c3a376ca01b21e3ad2dde86935a",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/config.py": "4488e1be6aa52cb86282c011b3fbc2a25b51127bf5a1b4d6b32224e5bff006b1",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/context/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/context/contracts.py": "dfb6201859ac304fbe1c200a101358e0cf1bb85f1352aa64772ab7ad94174fe7",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/context/manager.py": "d1e4d968c07cfdad9437e64b537de56fcc49a45667340c12d544ef7a703c81f3",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/context/model_guard.py": "e64f7d3d4d79b94042b4d3e889d6567ddeee287826db65f0b8fafc374976c258",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/contracts.py": "83afcaa32911bbdf8adfd6bfd812da1e0bf31e554f587f7e966f47ff3710052d",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/history.py": "883c3d7b796ede6b8757b1b78a67f69cacd59b06c664d3b5936e195ba0f17182",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/knowledge.py": "f55bd4af8f90aec2ef650b3b94c9a8ac465caf3f9ef754c2c4c491e48bfa63de",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/knowledge_control.py": "ae147956fe41ed9cbd3887030db77f75a035202c80598160f45ac6f950c0e1f7",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/mcp_client.py": "fe471a4c1cc7ce6d7546afec11fe710968e7765ac0f6cd2dad87cc4bf0129557",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/mcp_server.py": "7b59c933ae70d3cb542865a04885cb0f110c7ee81e693264088c85168d9d2e6a",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/memory/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/memory/policies.py": "522701ecdcc189bc2100480f27fc9a972682e6c97ac181284a01df435ade20fe",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/memory/service.py": "50072dea56c142608f20caedb85d81a268dd07362a08727c56c7ebdd73950cfa",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/models.py": "cef738fa292b6aae5884403e2c1f8c9c1ea7ddc8de626ddaa7bc5ddb19d3bd61",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/planning.py": "57593eb16b857df5dc8d992e2139d10489e164ac75ba0c94daa343b30ff0c33d",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/redaction.py": "5e6123514ea44e252a0848d740be186819665bff59f39329bcbb0f2380c89386",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/repository.py": "482083824c7aabc7c1075dce5a280cb957de941144f7ad70b2d8c2bb9162a46b",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/review_guard.py": "2cd0f5cdb619f825de6b42beee68274aa8e2e99f4fd28e1a3dee6dc07ed88d1e",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/scope.py": "834c26ee84827c520cac84bd68f264247c18bf024f9a428578e09778ccd6d17a",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/structured_output.py": "410fe51981cd3b2f7db35f04132292204e7c46579f099233f2b54722ae2ef740",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/tool_policy.py": "735e4d89fdec61f8ee1f4b91153149943b015417547dbf7fd6c85c1ed035dc39",
+    "devpilot-agent-engine/src/devpilot_engine/analysis/workflow.py": "217e536bae9e95c96a6a83c2a09599a2f75c8154de7debed35468133d923583c",
+    "devpilot-agent-engine/src/devpilot_engine/migrations/0003_analysis.sql": "38ec55f2d2bca15f394cc56471e6eb507ef343a39d4718b9cce9ad608b15662d",
+    "devpilot-agent-engine/src/devpilot_engine/runtime/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "devpilot-agent-engine/src/devpilot_engine/runtime/analysis.py": "5b94bd05d916d5a1fd4388b8dd4c6a7d8cee0d17f0115f1af7981890d192cd2c",
+    "devpilot-agent-engine/src/devpilot_engine/runtime/guard.py": "c3dfab502b517b3d9846afc950cdd145c04176fda8f340c17f4e20ac62dd4d16",
+    "devpilot-agent-engine/src/devpilot_engine/runtime/resources.py": "1ff9b38e776db668f1cfdae4b04078dfb6e043831b13543ecf582fe0de98df93",
+    "devpilot-agent-engine/src/devpilot_engine/storage/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "devpilot-agent-engine/src/devpilot_engine/storage/analysis.py": "13f8469456744be66d72b1ed2572b85081a95d008ded615ea331b93932711332",
+    "devpilot-agent-engine/src/devpilot_engine/storage/json_values.py": "5acfca690134c7f36932baafb539c8fe8ddb163591c75a553c2955eb217b2033",
+    "devpilot-agent-engine/tests/integration/test_m3_runtime.py": "2e503fc9c3616cf271229f236757c52e2cb6f6845727e8fed513d657492ee12c",
+    "devpilot-control-plane/src/main/resources/db/migration/V6__report_capacity.sql": "675a50b29cd8293034e2a3649897096b0bb5ffb6dd3780fba82d075066e952e1",
+    "tests/acceptance/m3_capacity.py": "526e394a479dab680797687e53c2a44db0690d6fbda431111a690fec4f131951",
+    "tests/acceptance/m3_runtime.py": "4aaa0cc4cf8e159a5b04a70483ef0b34bdbb777fb61c3dde63ef4ecb61047453",
+    "tests/acceptance/m3_storage_probe.py": "1a3dd7194ad690fc2444f567f6e1876a93bc46ff4c98fed349992052dbb6e033",
+    "deploy/docker-compose.yml": "53b6cd90f5b9c5a1024d1a93fd81df942a4e61bb45ca7dcead6e814c3b949e03",
+    "deploy/docker/agent-engine.Dockerfile": "bc96164f8b8977c058cc1adabe1d999cd3cededcfe85fce37522577bd35b801f",
+    "deploy/docker/agent-engine.Dockerfile.dockerignore": "f018861bbb75746d47b14a3e290e60b90a8ce8aa3ff3e43d6bd2a93b6132615e",
+    "deploy/m1/bootstrap.py": "2a3984c841a80b94f6a2482ce6fc8d18164f7547a378be1ce32e22208c1ab78c",
+    "devpilot-agent-engine/src/devpilot_engine/execution.py": "1263d22ca3576e6872f69c791da618502f94d7e3208bdbcf777924c3dc4fb496",
+    "devpilot-agent-engine/src/devpilot_engine/worker.py": "268d7543590f2c595badd01affc43cb1f971a9ee87079fe4af04039f0ac7d44e",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/execution/EngineClient.java": "9f8cbbc171a2ced2db7d718a97a907303b535329ad7ad751b30f3f66a978ee51",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/execution/TaskProjectionService.java": "412442c6734de760cd993db88d381ad5e408b144ac7e65bad51cb47cbd4e6cbc",
+    "devpilot-agent-engine/src/devpilot_engine/messaging/__init__.py": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+    "devpilot-agent-engine/src/devpilot_engine/messaging/connection.py": "5e47d26f0636cfea6b1f5eeeeb86728d78304c6551f2e360be643cb53f952673",
+    "devpilot-agent-engine/src/devpilot_engine/messaging/consumer.py": "c7f336a32e80ac1e3b273cc1de3a84e8de79e60fb583e75d06e10092e4205dec",
+    "devpilot-agent-engine/src/devpilot_engine/messaging/events.py": "f3891e040b4587530760800db3d5c8b1c612b06cc4ee000079049404dcbeb64a",
+    "devpilot-agent-engine/src/devpilot_engine/messaging/outbox.py": "4177295c2b0e826255fefb7d447c46218748a0c3ecfa0e00ee0cd28ce82d4714",
+    "devpilot-agent-engine/src/devpilot_engine/runtime/authorization.py": "a542cb9559e2ba79faa03e0eec60481a35fb5e960e74984de7c220a693c7cc33",
+    "devpilot-agent-engine/src/devpilot_engine/runtime/executor.py": "e2995e3b36323646333ba2f09b03c8ac200308dc801f240653e671c312d60a27",
+    "devpilot-agent-engine/src/devpilot_engine/runtime/stub_executor.py": "3ccace1b9d63524cf185626bec338504633cffb7c7a45092a0cf642d2374a286",
+    "devpilot-agent-engine/src/devpilot_engine/serialization.py": "cbf2430b093137d6139c6668f156c5c973a5316b2babcdd2a4a3331500c975e4",
+    "devpilot-agent-engine/src/devpilot_engine/storage/database.py": "40ba680caeb4afe9daf71f359942d4bc71884d6a0d0884190f32ade73a431514",
+    "devpilot-agent-engine/src/devpilot_engine/storage/execution_repository.py": "a158e581dffc7e747894515d7281e2b6edb9d4ed16386e674b8b03987d3e7b2e",
+    "devpilot-agent-engine/src/devpilot_engine/storage/outbox.py": "35fe9fb047e8b6dd705f874bb0f53c54b424f7c373df1878e43dfa65a66b2f8c",
+    "devpilot-agent-engine/src/devpilot_engine/app.py": "bbc01859401a450f61baf9413d2c0b5a08448383cf7e621475eeadc0de9b9f66"
+  },
+  "log_sha256": {
+    "artifacts/m3-runtime/acceptance.log": "dec0aa6b680e5df217be35ce7e6cfd1ff0fb32b25df729e85f655e2182609643",
+    "artifacts/m3-runtime/capacity.log": "5475ab817b1ddc84c992de9e706115dbbf0900e648cd0893d9b1a59c11578737",
+    "artifacts/m3-runtime/live.log": "9e24b0bd67a915a8dc49a3afdbd04a800d6e2ce9c08fafde63b55373f65e2845",
+    "artifacts/m3-runtime/closeout.log": "0c7514d272d00681eacdb64e1c187c249767f9e36e43149a74877d82291396f3",
+    "artifacts/m3-runtime/package.log": "66e3cf7677eba8b205f63ac05a6e7b8a39cf78fcf01e635304ac9a558d703218",
+    "artifacts/m3-runtime/module-first.log": "9e950e280f675948131b4abc26ec03687218d161ae7cc3fe7acf17241dc75147",
+    "artifacts/m3-runtime/module-second.log": "479bc314c923a7d664007564439df7fdf64c8a2ed1d8945786db1357128f2add",
+    "artifacts/m3-runtime/module-final.log": "48e0cccb5ff73870639ec460cf886b19571baa2d9434185711ae57eb487b2bae"
+  },
+  "limits": [
+    "No new GitHub write or live GitHub GET verification",
+    "Resource publication via operator CLI; product API and frontend adaptation remain M4",
+    "Live per-call token usage unavailable; final recorder fix verified without a second live call",
+    "Core native JSON floats tolerate 1e-12; artifact SHA remains exact",
+    "Historical P3 semantic acceptance remains not passed"
+  ],
+  "initial_core_acceptance": {
+    "checks": {
+      "native_agno_router_parallel_loop_readonly_mcp_and_memory_commit": true,
+      "native_memory_scope_snapshot_update_delete_revocation_and_call_cap": true,
+      "history_gap_backfill_crosses_100_event_page": true,
+      "expired_lease_discards_staged_memory": true,
+      "native_run_before_application_exit_reconciles_without_model_replay": true
+    },
+    "execution_ids": [
+      "execution-453eac00-fc24-440c-9a8c-e3ee4e17b5de",
+      "execution-ecf38ac1-031c-4b32-b29c-9eaab756664a",
+      "execution-1e328eee-5b19-4f75-bae3-48dc2fc25c00",
+      "execution-a396b357-c1ad-4192-9ddc-2e5d0a611b00",
+      "execution-51e45dee-3f64-42c7-81de-c1b633895fa1"
+    ]
+  },
+  "final_module_closure": {
+    "base_commit": "4ba06c59c699bcdfafbc200867895b5e33193126",
+    "all_m3_plan_items_complete": true,
+    "repository_methods_preserved": true,
+    "legacy_imports_compatible": true,
+    "focused_container_tests_passed": 3,
+    "real_service_groups_passed": 5,
+    "additional_live_calls": 0,
+    "static_checks_passed": true,
+    "lock_check_passed": true,
+    "notes": [
+      "Direct repository fixture run with background execution roles stopped",
+      "Crash-window gate now waits for asynchronous RUNNING projection",
+      "Engine V3 version marker follows the final capacity DDL"
+    ]
+  }
+}

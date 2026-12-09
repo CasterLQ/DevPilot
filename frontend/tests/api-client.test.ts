@@ -21,3 +21,13 @@ it("emits session expiry for a current request's 401", async () => {
   expect(response.status).toBe(401);
   expect(dispatch.mock.calls.filter(([event]) => event.type === "devpilot:session-expired")).toHaveLength(1);
 });
+
+it("gets session CSRF before a Java mutation and forwards its header", async () => {
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(Response.json({ token: "csrf-test", header_name: "X-CSRF-TOKEN" }))
+    .mockResolvedValueOnce(Response.json({ ok: true }));
+  vi.stubGlobal("fetch", fetch);
+  await apiFetch("/api/proxy/v1/tasks", { method: "POST", body: "{}" });
+  expect(fetch.mock.calls[0][0]).toBe("/api/session/csrf");
+  expect(fetch.mock.calls[1][1].headers.get("X-CSRF-TOKEN")).toBe("csrf-test");
+});

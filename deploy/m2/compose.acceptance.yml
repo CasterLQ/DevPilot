@@ -1,0 +1,15 @@
+services:
+  control-plane-peer:
+    image: devpilot-control-plane:m2
+    env_file: ./m1/runtime/control.env
+    environment:
+      DEVPILOT_PUBLISHER_ENABLED: "false"
+      SPRING_RABBITMQ_LISTENER_SIMPLE_AUTO_STARTUP: "false"
+    ports: ["127.0.0.1:38082:8080"]
+    mem_limit: 768m
+    profiles: [m2-check]
+    healthcheck:
+      test: [CMD, java, /app/Healthcheck.java, "http://127.0.0.1:8080/actuator/health/readiness"]
+      interval: 5s
+      timeout: 10s
+      retries: 15

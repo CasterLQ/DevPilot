@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.devpilot.control.persistence.mapper.KnowledgeQueryMapper">
+  <sql id="documentScope">tenant_id=#{tenantId} AND project_id=#{projectId} AND enabled</sql>
+  <select id="listDocuments" resultType="com.devpilot.control.persistence.row.ResourceRows$DocumentRow">
+    SELECT filename,content_hash,size_bytes FROM knowledge_document WHERE <include refid="documentScope"/>
+    ORDER BY filename LIMIT #{limit} OFFSET #{offset}
+  </select>
+  <select id="countDocuments" resultType="int">
+    SELECT COUNT(*) FROM knowledge_document WHERE <include refid="documentScope"/>
+  </select>
+  <select id="documentExists" resultType="boolean">
+    SELECT COUNT(*)=1 FROM knowledge_document WHERE <include refid="documentScope"/> AND filename=#{filename}
+  </select>
+  <select id="recentJobs" resultType="com.devpilot.control.persistence.row.ResourceRows$JobRow">
+    SELECT job_id,status,action,error_code FROM resource_job
+    WHERE tenant_id=#{tenantId} AND project_id=#{projectId} ORDER BY created_at DESC LIMIT 10
+  </select>
+</mapper>

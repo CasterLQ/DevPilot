@@ -1,0 +1,37 @@
+# Compose overlay connecting DevPilot Agent Engine services to an external Milvus v3 network.
+# Usage:
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.milvus.yml -p devpilot-m1-20261116 up -d --build --wait
+services:
+  agent-engine:
+    environment:
+      DEVPILOT_VECTOR_BACKEND: milvus
+      DEVPILOT_MILVUS_URI: http://milvus-standalone:19530
+      DEVPILOT_MILVUS_DB: devpilot
+      DEVPILOT_MILVUS_COLLECTION: devpilot_knowledge_chunks
+      DEVPILOT_RERANKER_ENABLED: ${DEVPILOT_RERANKER_ENABLED:-false}
+    networks:
+      - default
+      - milvus
+  agent-worker:
+    environment:
+      DEVPILOT_VECTOR_BACKEND: milvus
+      DEVPILOT_MILVUS_URI: http://milvus-standalone:19530
+      DEVPILOT_MILVUS_DB: devpilot
+      DEVPILOT_MILVUS_COLLECTION: devpilot_knowledge_chunks
+      DEVPILOT_RERANKER_ENABLED: ${DEVPILOT_RERANKER_ENABLED:-false}
+    networks:
+      - default
+      - milvus
+  resource-worker:
+    environment:
+      DEVPILOT_VECTOR_BACKEND: milvus
+      DEVPILOT_MILVUS_URI: http://milvus-standalone:19530
+      DEVPILOT_MILVUS_DB: devpilot
+      DEVPILOT_MILVUS_COLLECTION: devpilot_knowledge_chunks
+    networks:
+      - default
+      - milvus
+
+networks:
+  milvus:
+    external: true

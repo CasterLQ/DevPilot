@@ -1,0 +1,4 @@
+services:
+  control-plane:
+    environment:
+      DEVPILOT_PUBLISHER_ENABLED: "false"

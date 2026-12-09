@@ -1,0 +1,941 @@
+[
+  {
+    "id": "analysis-basic",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "valid": true
+  },
+  {
+    "id": "task-request",
+    "schema": "task-request",
+    "file": "examples/task-request.json",
+    "valid": true
+  },
+  {
+    "id": "cancel-requested",
+    "schema": "cancel-requested",
+    "file": "examples/cancel-requested.json",
+    "valid": true
+  },
+  {
+    "id": "execution-accepted",
+    "schema": "execution-event",
+    "file": "examples/execution-accepted.json",
+    "valid": true
+  },
+  {
+    "id": "execution-started",
+    "schema": "execution-event",
+    "file": "examples/execution-started.json",
+    "valid": true
+  },
+  {
+    "id": "execution-heartbeat",
+    "schema": "execution-event",
+    "file": "examples/execution-heartbeat.json",
+    "valid": true
+  },
+  {
+    "id": "execution-stage-changed",
+    "schema": "execution-event",
+    "file": "examples/execution-stage-changed.json",
+    "valid": true
+  },
+  {
+    "id": "execution-context-prepared",
+    "schema": "execution-event",
+    "file": "examples/execution-context-prepared.json",
+    "valid": true
+  },
+  {
+    "id": "execution-tool-completed",
+    "schema": "execution-event",
+    "file": "examples/execution-tool-completed.json",
+    "valid": true
+  },
+  {
+    "id": "execution-usage-reported",
+    "schema": "execution-event",
+    "file": "examples/execution-usage-reported.json",
+    "valid": true
+  },
+  {
+    "id": "execution-report-ready",
+    "schema": "execution-event",
+    "file": "examples/execution-report-ready.json",
+    "valid": true
+  },
+  {
+    "id": "execution-finished",
+    "schema": "execution-event",
+    "file": "examples/execution-finished.json",
+    "valid": true
+  },
+  {
+    "id": "execution-failed",
+    "schema": "execution-event",
+    "file": "examples/execution-failed.json",
+    "valid": true
+  },
+  {
+    "id": "execution-cancelled",
+    "schema": "execution-event",
+    "file": "examples/execution-cancelled.json",
+    "valid": true
+  },
+  {
+    "id": "execution-lost",
+    "schema": "execution-event",
+    "file": "examples/execution-lost.json",
+    "valid": true
+  },
+  {
+    "id": "task-receipt",
+    "schema": "task-receipt",
+    "file": "examples/task-receipt.json",
+    "valid": true
+  },
+  {
+    "id": "knowledge-only-null-repository",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "valid": true,
+    "changes": {
+      "payload.repository_ref": null,
+      "payload.knowledge_version": null
+    }
+  },
+  {
+    "id": "completed-is-business-success",
+    "schema": "execution-event",
+    "file": "examples/execution-finished.json",
+    "valid": true,
+    "changes": {
+      "payload.outcome": "completed",
+      "payload.task_completed": true
+    }
+  },
+  {
+    "id": "needs-clarification-is-not-complete",
+    "schema": "execution-event",
+    "file": "examples/execution-finished.json",
+    "valid": true,
+    "changes": {
+      "payload.outcome": "needs_clarification"
+    }
+  },
+  {
+    "id": "uncollected-usage-is-null",
+    "schema": "execution-event",
+    "file": "examples/execution-usage-reported.json",
+    "valid": true,
+    "changes": {
+      "payload.usage_status": "unavailable",
+      "payload.input_tokens": null,
+      "payload.output_tokens": null,
+      "payload.total_tokens": null
+    }
+  },
+  {
+    "id": "binding-matches",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "valid": true,
+    "binding": {
+      "tenant_id": "tenant-demo",
+      "project_id": "project-demo",
+      "task_id": "task-demo-001",
+      "execution_id": "execution-demo-001",
+      "attempt_no": 1,
+      "generation": 1
+    }
+  },
+  {
+    "id": "unknown-version",
+    "schema": "analysis-requested",
+    "file": "examples/invalid/unknown-version.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "zero-budget",
+    "schema": "analysis-requested",
+    "file": "examples/invalid/zero-budget.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "unknown-field",
+    "schema": "analysis-requested",
+    "file": "examples/invalid/unknown-field.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "wrong-type",
+    "schema": "analysis-requested",
+    "file": "examples/invalid/wrong-type.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "negative-generation",
+    "schema": "analysis-requested",
+    "file": "examples/invalid/negative-generation.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "forged-repository-url",
+    "schema": "analysis-requested",
+    "file": "examples/invalid/forged-repository-url.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "missing-grant",
+    "schema": "analysis-requested",
+    "file": "examples/invalid/missing-grant.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "bad-calendar",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID",
+    "changes": {
+      "occurred_at": "2026-02-30T02:00:00Z"
+    }
+  },
+  {
+    "id": "non-utc-offset",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID",
+    "changes": {
+      "occurred_at": "2026-11-16T10:00:00+08:00"
+    }
+  },
+  {
+    "id": "unsafe-js-integer",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID",
+    "changes": {
+      "generation": 9007199254740992
+    }
+  },
+  {
+    "id": "unknown-minor",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID",
+    "changes": {
+      "schema_version": "1.1"
+    }
+  },
+  {
+    "id": "empty-goal",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID",
+    "changes": {
+      "payload.goal": ""
+    }
+  },
+  {
+    "id": "deadline-before-issued",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "valid": false,
+    "error": "SEMANTIC_INVALID",
+    "changes": {
+      "payload.deadline_at": "2026-11-16T01:00:00Z"
+    }
+  },
+  {
+    "id": "binding-tenant_id",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "valid": false,
+    "error": "SCOPE_MISMATCH",
+    "binding": {
+      "tenant_id": "other",
+      "project_id": "project-demo",
+      "task_id": "task-demo-001",
+      "execution_id": "execution-demo-001",
+      "attempt_no": 1,
+      "generation": 1
+    }
+  },
+  {
+    "id": "binding-project_id",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "valid": false,
+    "error": "SCOPE_MISMATCH",
+    "binding": {
+      "tenant_id": "tenant-demo",
+      "project_id": "other",
+      "task_id": "task-demo-001",
+      "execution_id": "execution-demo-001",
+      "attempt_no": 1,
+      "generation": 1
+    }
+  },
+  {
+    "id": "binding-task_id",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "valid": false,
+    "error": "SCOPE_MISMATCH",
+    "binding": {
+      "tenant_id": "tenant-demo",
+      "project_id": "project-demo",
+      "task_id": "other",
+      "execution_id": "execution-demo-001",
+      "attempt_no": 1,
+      "generation": 1
+    }
+  },
+  {
+    "id": "binding-execution_id",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "valid": false,
+    "error": "SCOPE_MISMATCH",
+    "binding": {
+      "tenant_id": "tenant-demo",
+      "project_id": "project-demo",
+      "task_id": "task-demo-001",
+      "execution_id": "other",
+      "attempt_no": 1,
+      "generation": 1
+    }
+  },
+  {
+    "id": "binding-attempt_no",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "valid": false,
+    "error": "SCOPE_MISMATCH",
+    "binding": {
+      "tenant_id": "tenant-demo",
+      "project_id": "project-demo",
+      "task_id": "task-demo-001",
+      "execution_id": "execution-demo-001",
+      "attempt_no": 2,
+      "generation": 1
+    }
+  },
+  {
+    "id": "binding-generation",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "valid": false,
+    "error": "SCOPE_MISMATCH",
+    "binding": {
+      "tenant_id": "tenant-demo",
+      "project_id": "project-demo",
+      "task_id": "task-demo-001",
+      "execution_id": "execution-demo-001",
+      "attempt_no": 1,
+      "generation": 2
+    }
+  },
+  {
+    "id": "insufficient-cannot-complete",
+    "schema": "execution-event",
+    "file": "examples/execution-finished.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID",
+    "changes": {
+      "payload.task_completed": true
+    }
+  },
+  {
+    "id": "completed-needs-complete",
+    "schema": "execution-event",
+    "file": "examples/execution-finished.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID",
+    "changes": {
+      "payload.outcome": "completed"
+    }
+  },
+  {
+    "id": "negative-sequence",
+    "schema": "execution-event",
+    "file": "examples/execution-started.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID",
+    "changes": {
+      "sequence": 0
+    }
+  },
+  {
+    "id": "started-needs-lease",
+    "schema": "execution-event",
+    "file": "examples/execution-started.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID",
+    "changes": {
+      "lease_epoch": 0
+    }
+  },
+  {
+    "id": "accepted-has-no-worker",
+    "schema": "execution-event",
+    "file": "examples/execution-accepted.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID",
+    "changes": {
+      "lease_epoch": 1
+    }
+  },
+  {
+    "id": "invalid-artifact-hash",
+    "schema": "execution-event",
+    "file": "examples/execution-finished.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID",
+    "changes": {
+      "payload.report_ref.sha256": "invalid"
+    }
+  },
+  {
+    "id": "artifact-cannot-be-url",
+    "schema": "execution-event",
+    "file": "examples/execution-finished.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID",
+    "changes": {
+      "payload.report_ref.artifact_id": "https://example.invalid/report"
+    }
+  },
+  {
+    "id": "report-too-big",
+    "schema": "execution-event",
+    "file": "examples/execution-finished.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID",
+    "changes": {
+      "payload.report_ref.size_bytes": 16777217
+    }
+  },
+  {
+    "id": "heartbeat-expired",
+    "schema": "execution-event",
+    "file": "examples/execution-heartbeat.json",
+    "valid": false,
+    "error": "SEMANTIC_INVALID",
+    "changes": {
+      "payload.lease_expires_at": "2026-11-16T01:00:00Z"
+    }
+  },
+  {
+    "id": "usage-sum-mismatch",
+    "schema": "execution-event",
+    "file": "examples/execution-usage-reported.json",
+    "valid": false,
+    "error": "SEMANTIC_INVALID",
+    "changes": {
+      "payload.total_tokens": 121
+    }
+  },
+  {
+    "id": "unknown-usage-not-zero",
+    "schema": "execution-event",
+    "file": "examples/execution-usage-reported.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID",
+    "changes": {
+      "payload.usage_status": "unavailable",
+      "payload.input_tokens": 0,
+      "payload.output_tokens": 0,
+      "payload.total_tokens": 0
+    }
+  },
+  {
+    "id": "finished-cannot-be-approval",
+    "schema": "execution-event",
+    "file": "examples/execution-finished.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID",
+    "changes": {
+      "payload.outcome": "pending_approval"
+    }
+  },
+  {
+    "id": "event-type-not-registered",
+    "schema": "execution-event",
+    "file": "examples/execution-started.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID",
+    "changes": {
+      "message_type": "execution.arbitrary.v1"
+    }
+  },
+  {
+    "id": "empty-request",
+    "schema": "task-request",
+    "file": "examples/task-request.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID",
+    "changes": {
+      "message": ""
+    }
+  },
+  {
+    "id": "cannot-impersonate-requester",
+    "schema": "task-request",
+    "file": "examples/task-request.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID",
+    "changes": {
+      "user_id": "somebody-else"
+    }
+  },
+  {
+    "id": "cannot-inject-tenant",
+    "schema": "task-request",
+    "file": "examples/task-request.json",
+    "valid": false,
+    "error": "SCHEMA_INVALID",
+    "changes": {
+      "tenant_id": "tenant-other"
+    }
+  },
+  {
+    "id": "optional-session-null",
+    "schema": "task-request",
+    "file": "examples/task-request.json",
+    "valid": true,
+    "changes": {
+      "session_id": null
+    }
+  },
+  {
+    "id": "command-at-byte-limit",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "valid": true,
+    "pad_to_bytes": 262144
+  },
+  {
+    "id": "command-over-byte-limit",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "valid": false,
+    "error": "TOO_LARGE",
+    "pad_to_bytes": 262145
+  },
+  {
+    "id": "event-at-byte-limit",
+    "schema": "execution-event",
+    "file": "examples/execution-stage-changed.json",
+    "valid": true,
+    "pad_to_bytes": 65536
+  },
+  {
+    "id": "event-over-byte-limit",
+    "schema": "execution-event",
+    "file": "examples/execution-stage-changed.json",
+    "valid": false,
+    "error": "TOO_LARGE",
+    "pad_to_bytes": 65537
+  },
+  {
+    "id": "duplicate-key",
+    "schema": "task-request",
+    "wire": "{\"project_id\":\"a\",\"project_id\":\"b\",\"message\":\"text\"}",
+    "valid": false,
+    "error": "INVALID_JSON"
+  },
+  {
+    "id": "nan",
+    "schema": "task-request",
+    "wire": "{\"project_id\":\"a\",\"message\":NaN}",
+    "valid": false,
+    "error": "INVALID_JSON"
+  },
+  {
+    "id": "trailing-json",
+    "schema": "task-request",
+    "wire": "{} {}",
+    "valid": false,
+    "error": "INVALID_JSON"
+  },
+  {
+    "id": "bom",
+    "schema": "task-request",
+    "wire": "﻿{}",
+    "valid": false,
+    "error": "INVALID_JSON"
+  },
+  {
+    "id": "unpaired-surrogate",
+    "schema": "task-request",
+    "wire": "{\"project_id\":\"a\",\"message\":\"\\ud800\"}",
+    "valid": false,
+    "error": "INVALID_JSON"
+  },
+  {
+    "id": "floating-number",
+    "schema": "task-request",
+    "wire": "{\"attempt_no\":1.0}",
+    "valid": false,
+    "error": "INVALID_JSON"
+  },
+  {
+    "id": "exponent-number",
+    "schema": "task-request",
+    "wire": "{\"attempt_no\":1e0}",
+    "valid": false,
+    "error": "INVALID_JSON"
+  },
+  {
+    "id": "deep-nesting",
+    "schema": "task-request",
+    "wire": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+    "valid": false,
+    "error": "INVALID_JSON"
+  },
+  {
+    "id": "invalid-utf8",
+    "schema": "task-request",
+    "wire_hex": "fffe",
+    "valid": false,
+    "error": "INVALID_JSON"
+  },
+  {
+    "id": "blank-wire",
+    "schema": "task-request",
+    "wire": "   \r\n",
+    "valid": false,
+    "error": "INVALID_JSON"
+  },
+  {
+    "id": "empty-wire",
+    "schema": "task-request",
+    "wire": "",
+    "valid": false,
+    "error": "INVALID_JSON"
+  },
+  {
+    "id": "year-zero",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "changes": {
+      "occurred_at": "0000-01-01T00:00:00Z"
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "newline-in-identifier",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "changes": {
+      "tenant_id": "tenant-demo\n"
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "whitespace-only-goal",
+    "schema": "task-request",
+    "file": "examples/task-request.json",
+    "changes": {
+      "message": " \r\n\t"
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "trusted-binding-bool-not-integer",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "binding": {
+      "tenant_id": "tenant-demo",
+      "project_id": "project-demo",
+      "task_id": "task-demo-001",
+      "execution_id": "execution-demo-001",
+      "attempt_no": 1,
+      "generation": true
+    },
+    "valid": false,
+    "error": "SCOPE_MISMATCH"
+  },
+  {
+    "id": "blank-message-u00a0",
+    "schema": "task-request",
+    "file": "examples/task-request.json",
+    "changes": {
+      "message": " "
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "blank-message-u1680",
+    "schema": "task-request",
+    "file": "examples/task-request.json",
+    "changes": {
+      "message": " "
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "blank-message-u2003",
+    "schema": "task-request",
+    "file": "examples/task-request.json",
+    "changes": {
+      "message": " "
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "blank-message-u2028",
+    "schema": "task-request",
+    "file": "examples/task-request.json",
+    "changes": {
+      "message": " "
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "blank-message-u2029",
+    "schema": "task-request",
+    "file": "examples/task-request.json",
+    "changes": {
+      "message": " "
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "blank-message-u202f",
+    "schema": "task-request",
+    "file": "examples/task-request.json",
+    "changes": {
+      "message": " "
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "blank-message-u3000",
+    "schema": "task-request",
+    "file": "examples/task-request.json",
+    "changes": {
+      "message": "　"
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "blank-analysis-unicode",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "changes": {
+      "payload.goal": "\t\n\u000b\f\r                  　"
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "blank-execution-tool-completed-source_refs",
+    "schema": "execution-event",
+    "file": "examples/execution-tool-completed.json",
+    "changes": {
+      "payload.source_refs": [
+        "　"
+      ]
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "blank-execution-usage-reported-model_id",
+    "schema": "execution-event",
+    "file": "examples/execution-usage-reported.json",
+    "changes": {
+      "payload.model_id": "　"
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "blank-execution-failed-message",
+    "schema": "execution-event",
+    "file": "examples/execution-failed.json",
+    "changes": {
+      "payload.message": "　"
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "blank-execution-lost-message",
+    "schema": "execution-event",
+    "file": "examples/execution-lost.json",
+    "changes": {
+      "payload.message": "　"
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "unicode-line-separator-in-id",
+    "schema": "task-request",
+    "file": "examples/task-request.json",
+    "changes": {
+      "project_id": "project-demo "
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "unicode-line-separator-in-error-code",
+    "schema": "execution-event",
+    "file": "examples/execution-failed.json",
+    "changes": {
+      "payload.error_code": "TOOL_FAILED "
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "unicode-line-separator-after-utc",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "changes": {
+      "occurred_at": "2026-11-16T02:00:00Z "
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "unicode-space-with-text",
+    "schema": "task-request",
+    "file": "examples/task-request.json",
+    "changes": {
+      "message": " 　分析 "
+    },
+    "valid": true
+  },
+  {
+    "id": "unicode-space-with-model-id",
+    "schema": "execution-event",
+    "file": "examples/execution-usage-reported.json",
+    "changes": {
+      "payload.model_id": "　fixture-model "
+    },
+    "valid": true
+  },
+  {
+    "id": "integer-digits-1000-positive",
+    "schema": "task-request",
+    "wire": "{\"n\":1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111}",
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "integer-digits-1000-negative",
+    "schema": "task-request",
+    "wire": "{\"n\":-1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111}",
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "integer-digits-1001-positive",
+    "schema": "task-request",
+    "wire": "{\"n\":11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111}",
+    "valid": false,
+    "error": "INVALID_JSON"
+  },
+  {
+    "id": "integer-digits-1001-negative",
+    "schema": "task-request",
+    "wire": "{\"n\":-11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111}",
+    "valid": false,
+    "error": "INVALID_JSON"
+  },
+  {
+    "id": "task-view-valid",
+    "schema": "task-view",
+    "file": "examples/task-view.json",
+    "valid": true
+  },
+  {
+    "id": "task-event-valid",
+    "schema": "task-event",
+    "file": "examples/task-event.json",
+    "valid": true
+  },
+  {
+    "id": "analysis-repository-full-name",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "changes": {
+      "payload.repository_ref": "suite/test"
+    },
+    "valid": true
+  },
+  {
+    "id": "analysis-repository-path-injection",
+    "schema": "analysis-requested",
+    "file": "examples/analysis-requested.json",
+    "changes": {
+      "payload.repository_ref": "suite/../other"
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "execution-output-delta",
+    "schema": "execution-event",
+    "file": "examples/execution-output-delta.json",
+    "valid": true
+  },
+  {
+    "id": "execution-output-delta-empty",
+    "schema": "execution-event",
+    "file": "examples/execution-output-delta.json",
+    "changes": {
+      "payload.delta": ""
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "execution-output-delta-negative-chunk",
+    "schema": "execution-event",
+    "file": "examples/execution-output-delta.json",
+    "changes": {
+      "payload.chunk_index": -1
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  },
+  {
+    "id": "execution-output-delta-extra-field",
+    "schema": "execution-event",
+    "file": "examples/execution-output-delta.json",
+    "changes": {
+      "payload.unexpected": "nope"
+    },
+    "valid": false,
+    "error": "SCHEMA_INVALID"
+  }
+]

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.devpilot.control.persistence.mapper.ConversationMapper">
+  <select id="lockCredential" resultType="string">
+    SELECT credential_id FROM access_credential WHERE credential_id=#{credentialId} AND tenant_id=#{tenantId}
+      AND user_id=#{userId} AND enabled AND (expires_at IS NULL OR expires_at&gt;CURRENT_TIMESTAMP(6)) FOR UPDATE
+  </select>
+  <sql id="sessionScope">tenant_id=#{tenantId} AND project_id=#{projectId} AND user_id=#{userId} AND session_id=#{sessionId}</sql>
+  <select id="lockOwnedSession" resultType="string">
+    SELECT session_id FROM analysis_session WHERE <include refid="sessionScope"/> FOR UPDATE
+  </select>
+  <update id="markDeleted">
+    UPDATE analysis_session SET deleted_at=COALESCE(deleted_at,CURRENT_TIMESTAMP(6)) WHERE <include refid="sessionScope"/>
+  </update>
+</mapper>

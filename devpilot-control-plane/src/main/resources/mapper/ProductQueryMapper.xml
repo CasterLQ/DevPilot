@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.devpilot.control.persistence.mapper.ProductQueryMapper">
+  <select id="listProjects" resultType="com.devpilot.control.persistence.row.ProductRows$ProjectRow">
+    SELECT p.project_id,m.role FROM project p JOIN project_membership m
+      ON p.tenant_id=m.tenant_id AND p.project_id=m.project_id
+    WHERE m.tenant_id=#{tenantId} AND m.user_id=#{userId} AND m.enabled AND p.enabled ORDER BY p.project_id
+  </select>
+  <sql id="taskScope">tenant_id=#{tenantId} AND project_id=#{projectId} AND requester_id=#{userId}</sql>
+  <sql id="taskFilter">
+    <include refid="taskScope"/>
+    <if test="lifecycle != null">AND lifecycle=#{lifecycle}</if>
+    <if test="sessionId != null">AND session_id=#{sessionId}</if>
+  </sql>
+  <select id="findTasks" resultType="com.devpilot.control.persistence.row.ProductRows$TaskRow">
+    SELECT task_id,execution_id,session_id,goal,lifecycle,outcome,task_completed,attempt_no,generation,created_at,updated_at
+    FROM analysis_task WHERE <include refid="taskFilter"/>
+    ORDER BY created_at DESC,task_id DESC LIMIT #{limit} OFFSET #{offset}
+  </select>
+  <select id="countTasks" resultType="int">
+    SELECT COUNT(*) FROM analysis_task WHERE <include refid="taskFilter"/>
+  </select>
+  <select id="findVisibleSession" resultType="string">
+    SELECT session_id FROM analysis_session WHERE tenant_id=#{tenantId} AND project_id=#{projectId}
+      AND user_id=#{userId} AND session_id=#{sessionId} AND deleted_at IS NULL
+  </select>
+  <sql id="conversationScope">s.tenant_id=#{tenantId} AND s.project_id=#{projectId} AND s.user_id=#{userId} AND s.deleted_at IS NULL</sql>
+  <select id="findConversations" resultType="com.devpilot.control.persistence.row.ProductRows$ConversationRow">
+    SELECT s.session_id,s.created_at,COUNT(t.task_id) AS task_count,MAX(t.created_at) AS last_task_at
+    FROM analysis_session s LEFT JOIN analysis_task t ON t.tenant_id=s.tenant_id AND t.session_id=s.session_id
+      AND t.project_id=s.project_id AND t.requester_id=s.user_id
+    WHERE <include refid="conversationScope"/> GROUP BY s.session_id,s.created_at
+    ORDER BY s.created_at DESC,s.session_id DESC LIMIT #{limit} OFFSET #{offset}
+  </select>
+  <select id="countConversations" resultType="int">
+    SELECT COUNT(*) FROM analysis_session s WHERE <include refid="conversationScope"/>
+  </select>
+  <select id="taskTotals" resultType="com.devpilot.control.persistence.row.ProductRows$TaskTotals">
+    SELECT COUNT(*) AS tasks,COALESCE(SUM(task_completed),0) AS completed,COALESCE(SUM(lifecycle='FAILED'),0) AS failed
+    FROM analysis_task WHERE <include refid="taskScope"/>
+  </select>
+  <select id="taskDurations" resultType="com.devpilot.control.persistence.row.ProductRows$TaskDurations">
+    SELECT COUNT(*) AS measured_tasks,AVG(TIMESTAMPDIFF(MICROSECOND,created_at,updated_at)/1000) AS average_task_wall_ms
+    FROM analysis_task WHERE <include refid="taskScope"/> AND lifecycle IN ('SUCCEEDED','FAILED','CANCELLED')
+  </select>
+  <select id="usageEvents" resultType="string">
+    SELECT e.payload FROM execution_event e JOIN analysis_task t ON t.execution_id=e.execution_id
+    WHERE t.tenant_id=#{tenantId} AND t.project_id=#{projectId} AND t.requester_id=#{userId}
+      AND JSON_UNQUOTE(JSON_EXTRACT(e.payload,'$.message_type'))='execution.usage_reported.v1'
+  </select>
+</mapper>

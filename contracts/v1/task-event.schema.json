@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.devpilot.invalid/v1/task-event.schema.json",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+    },
+    "task_id": {
+      "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+    },
+    "task_sequence": {
+      "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+    },
+    "event": {
+      "$ref": "https://contracts.devpilot.invalid/v1/execution-event.schema.json"
+    }
+  },
+  "required": [
+    "event_id",
+    "task_id",
+    "task_sequence",
+    "event"
+  ],
+  "additionalProperties": false
+}

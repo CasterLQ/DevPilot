@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.devpilot.invalid/v1/task-receipt.schema.json",
+  "type": "object",
+  "properties": {
+    "task_id": {
+      "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+    },
+    "execution_id": {
+      "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+    },
+    "attempt_no": {
+      "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+    },
+    "generation": {
+      "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+    },
+    "project_id": {
+      "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+    },
+    "session_id": {
+      "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+    },
+    "lifecycle": {
+      "const": "QUEUED"
+    },
+    "outcome": {
+      "type": "null"
+    },
+    "task_completed": {
+      "const": false
+    }
+  },
+  "required": [
+    "task_id",
+    "execution_id",
+    "attempt_no",
+    "generation",
+    "project_id",
+    "session_id",
+    "lifecycle",
+    "outcome",
+    "task_completed"
+  ],
+  "additionalProperties": false
+}

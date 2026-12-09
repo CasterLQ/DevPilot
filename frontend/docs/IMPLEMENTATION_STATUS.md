@@ -1,5 +1,37 @@
 # 实施状态与验收边界
 
+## 2026-11-17 会话删除
+
+会话列表新增删除按钮与确认框，接入Java `DELETE /api/v1/conversations/{sessionId}?project_id=...`。服务端软删除后刷新列表/分页持续生效，删除当前会话会清理对话视图、缓存、URL、事件连接和关联待确认续聊。任务中心保留任务/报告，后台任务继续运行。VM真实BFF验证会话/CSRF、本人/跨项目/跨租户隔离、重复删除、分页隐藏、续聊拒绝和READER本人删除通过，夹具为独立合成SQL记录，模型调用为0。前端相关17项、typecheck/lint和生产构建通过。本次采用组件交互及真实BFF验证，浏览器点击截图尚未单独执行。
+
+## 2026-11-17 知识上传前端同步及浏览器补验
+
+已核对3MiB容量、上传专属BFF请求上限及禁用原因，并补修UTF-8 BOM原文字节保留、请求发送期间的忙碌提示。浏览器拒绝3MiB+1字节文件，完成96KiB文档上传→SUCCEEDED→全文hash一致→尾部唯一词命中→删除发布的真实VM闭环。临时文档已清理，项目文件选择恢复可用。本轮20项定向测试、typecheck/lint/build通过。恰好3MiB及重复/并发检索沿用后端真实BFF验收，前端全量旧契约失败数量未重新评估。详见 [专项验收及前端补验](../../docs/architecture/execution/KNOWLEDGE_UPLOAD_REPAIR_20261117.md)。
+
+## 2026-11-17 知识上传与检索专项修复
+
+用户授权将上传扩为3MiB，已同步前端文件校验/BFF传输上限/禁用原因及Java、Python链路。VM真实BFF完成3MiB发布、全文hash、6次连续及4路并发检索，无OOM；engine峰值1018.39MiB。也修复了大JSON作业排序触发MySQL 1038的阻塞。前端相关19项、typecheck/定向lint/build通过。下文旧记录的Knowledge OOM阻塞由本次关闭；M5多身份、READER浏览器复验和86项旧契约测试失败仍保留。见 [专项验收](../../docs/architecture/execution/KNOWLEDGE_UPLOAD_REPAIR_20261117.md)。
+
+## 2026-11-17 Java 前端真实修复
+
+已修复任务 GET/SSE 恢复与 Retry-After、提交后重复提问、Java 成功报告的治理入口、审批撤权快照清理和切换后的晚到写回、审批有效期/操作状态门控。真实 VM 浏览器完成三轮 mock 会话、中断补读、取消、记忆创建/版本冲突/项目隔离、Knowledge 上传与删除发布、MCP 发现；独立旧会话重放返回 401。相关 83 项测试及 typecheck/lint/build 通过；全量 250 项仍有 86 项旧契约测试失败。Knowledge 搜索遇到 engine OOMKilled（137、restart_policy=no），已恢复该容器，后端稳定检索和 M5 多身份浏览器审批仍需验收。详见 [本批修复记录](M4_M5_M6_FIX_EXECUTION_20261117.md) 与 [共享交接](../../docs/architecture/M4_M5_M6_BROWSER_INTEGRATION_HANDOFF.md)。
+
+## 2026-11-16 Java 新架构第四批
+
+M5 治理动作账本、完整审批快照、审批版本/hash 决定与撤销、动作继续/取消/只读核对和审计已接入；工作台提案入口使用源任务 ID 与幂等键。M6 Token 配额和 ADMIN 诊断接真实 API，展示 Webhook 投递计数并保留 DLQ 未知归属。定向合同/identity 测试、typecheck、lint、build 通过；未做 VM 浏览器联调。详见 [第四批记录](M4_BATCH4_EXECUTION.md) 与 [后端同步项](../../docs/architecture/M4_FRONTEND_BACKEND_SYNC.md)。
+
+## 2026-11-16 Java 新架构第三批
+
+Knowledge 发布作业与文档操作、Memory 显式事实与版本冲突、MCP 发现/检查/终态历史、Dashboard 和基础 Observability 已接真实 Java 接口。虚拟机浏览器完成资源闭环、跨项目隔离与 READER 拒绝，模型配置为 mock。47 项定向检查及 typecheck/lint/build 通过，本机生产启动被自动审批策略阻止。临时项目和身份已停用，详见 [第三批记录](M4_BATCH3_EXECUTION.md)。第四批接治理、配额、Webhook 和诊断，同时修正已记录的登出提示竞态。
+
+## 2026-11-16 Java 新架构第二批
+
+任务提交、持久 SSE 补读、独立报告、多轮会话、刷新历史、分析取消和任务中心已接真实 Java 接口。VM 浏览器完成登录/退出重放、流中断/恢复、两轮续聊、状态筛选、响应丢失幂等核对及 READER/跨项目拒绝，模型使用 mock。19 项相关检查和 typecheck/lint/build 通过，见 [第二批记录](M4_BATCH2_EXECUTION.md)。后续接资源与基础 insights。
+
+## 2026-11-16 Java 新架构第一批
+
+身份、Java Redis 会话、CSRF、同源 BFF、新角色和 capabilities 已完成代码接入，16 项定向检查及 typecheck/lint/build 通过。首页与设置展示真实身份，其他模块按后续批次迁移并显示接入状态。真实 VM 浏览器联调待连接入口，详见 [第一批记录](M4_BATCH1_EXECUTION.md)，后端协作见 [共享进度](../../docs/architecture/M4_FRONTEND_PROGRESS.md)。以下均为旧架构阶段记录。
+
 ## 2026-11-08 侧栏布局修复
 
 r4已上线：桌面侧栏限制到视口高度，设置与身份保持底部，导航在矮屏独立滚动。实际长页面滚动、480px矮屏及390px移动抽屉验证通过，只更新前端。见 [修复记录](SIDEBAR_LAYOUT_FIX.md)。

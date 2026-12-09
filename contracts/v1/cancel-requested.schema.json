@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.devpilot.invalid/v1/cancel-requested.schema.json",
+  "allOf": [
+    {
+      "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "message_type": {
+      "const": "execution.cancel.requested.v1"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "requested_by": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+        },
+        "reason": {
+          "enum": [
+            "user_requested",
+            "authorization_revoked",
+            "deadline_exceeded"
+          ]
+        }
+      },
+      "required": [
+        "requested_by",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "unevaluatedProperties": false
+}

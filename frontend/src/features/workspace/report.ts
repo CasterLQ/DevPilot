@@ -3,6 +3,7 @@ function record(value: unknown): Record<string, unknown> {
 }
 
 export function reportMarkdown(content: Record<string, unknown>) {
+  if (typeof content.markdown === "string" && content.markdown.trim()) return content.markdown;
   const sections: string[] = [];
   if (typeof content.goal === "string") sections.push(`## ${content.goal}`);
   for (const key of ["message", "summary", "recommendation"]) if (typeof content[key] === "string") sections.push(content[key]);

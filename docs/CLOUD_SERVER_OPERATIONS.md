@@ -1,5 +1,34 @@
 # DevPilot 云服务器启动与运维
 
+## 2026-11-20 新版部署
+
+公网入口已切换至新版。真实浏览器确认预填后可直接点击登录，并能访问 3 个已完成的样例任务、3 份文档、5 条记忆（含 2 条显式项目事实）及 6 个只读工具。报告哈希和公网 SSE 已核对，访客提交任务返回 403，读取私有项目返回 404。样例运行使用离线 mock 模型，GitHub 写入保持关闭。
+
+新版发布目录为 `/home/lq/apps/devpilot/releases/20261120-control-plane`，Compose 项目为 `devpilot-control-cloud`。Java 控制面、Python 执行面和 Next.js 前端使用独立数据卷。旧版数据仍在旧卷，`/home/lq/apps/devpilot/current` 仍指向旧发布，以供原 HTTPS 网关与证书续期服务使用。
+
+```bash
+cd /home/lq/apps/devpilot/releases/20261120-control-plane
+docker compose --env-file release.env -f deploy/docker-compose.yml -f deploy/compose.control-plane.server.yml -p devpilot-control-cloud ps
+docker compose --env-file release.env -f deploy/docker-compose.yml -f deploy/compose.control-plane.server.yml -p devpilot-control-cloud up -d --no-build --wait
+curl -fsS https://devpilot.lqtoday.top/api/ready
+```
+
+新版登录页预填 `showcase/visitor`，该账户仅加入 `devpilot-demo`，角色为 `READER`。展示令牌位于新版 `deploy/m1/runtime/frontend.env`，通过 `DEVPILOT_PUBLIC_DEMO_TOKEN` 注入登录页。新版私有管理员 `local/operator` 的令牌位于新版 `deploy/m1/runtime/credentials.json` 的 `access_token` 字段。该文件还存放基础设施密钥。
+
+旧版与新版并行生成样例时，4 GiB 主机发生全局 OOM，SSH 和 HTTPS 一度超时。恢复后将索引发布与任务执行分开，启用了 `/var/tmp/devpilot-control-cloud.swap` 的 2 GiB 交换空间。它未加入 `/etc/fstab`，主机重启后可用 `swapon --show` 确认，必要时执行 `sudo swapon /var/tmp/devpilot-control-cloud.swap`。旧前端和后端在切换后停止，旧容器、旧卷和 HTTPS 网关均保留。
+
+HTTPS 由 `devpilot-edge-1` 终结。切换脚本 `switch-edge.sh` 将上游指向 Docker 网络 `devpilot_private` 上的 `devpilot-showcase` 别名，切换时备份原 Nginx 配置到新版发布目录的 `edge-before.conf`。切换后的回退操作先启动旧前端和旧后端，再把备份写回现有挂载文件并验证、重载。新版数据卷保留，可继续用于排查。
+
+```bash
+cd /home/lq/apps/devpilot/releases/20261120-control-plane
+docker start devpilot-backend-1 devpilot-frontend-1
+docker exec devpilot-edge-1 wget -qO- http://frontend:3000/api/ready
+cat edge-before.conf > /home/lq/apps/devpilot/current/deploy/nginx/default.conf
+docker exec devpilot-edge-1 nginx -t && docker exec devpilot-edge-1 nginx -s reload
+```
+
+## 旧版部署记录
+
 更新：2026-11-08（Asia/Shanghai）。网站入口 https://devpilot.lqtoday.top ，SSH地址继续使用hk.lqtoday.top。当前部署根 `/home/lq/apps/devpilot`，活动版本通过current软链接指向release目录。服务器现有MySQL/PostgreSQL保持独立，DevPilot使用自己的三个命名卷。
 
 当前 current 指向 `20261108-r4`。r4仅修复桌面侧栏固定与内部滚动，见 [修复记录](../frontend/docs/SIDEBAR_LAYOUT_FIX.md)；r3增加双主题与使用引导，见 [主题记录](../frontend/docs/THEME_CONTENT_EXECUTION.md)。后端仍运行原 r2 镜像，已核对源码/锁/配置相同并补充等价 r4 标签。操作命令继续使用 current，无需改密钥或重建数据。前端默认浅色，右上角按钮或设置页可切换，设备记住偏好。

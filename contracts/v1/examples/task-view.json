@@ -1,0 +1,13 @@
+{
+  "task_id": "task-demo-001",
+  "execution_id": "execution-demo-001",
+  "attempt_no": 1,
+  "generation": 1,
+  "project_id": "project-demo",
+  "session_id": "session-demo",
+  "lifecycle": "QUEUED",
+  "outcome": null,
+  "task_completed": false,
+  "event_coverage": "complete",
+  "report_ref": null
+}

@@ -1,0 +1,78 @@
+{
+  "agents.py": {
+    "source": "backend/src/devpilot/agents.py",
+    "sha256": "16540075af4107a81d6be35f0d9c19471be22c3a376ca01b21e3ad2dde86935a"
+  },
+  "planning.py": {
+    "source": "backend/src/devpilot/planning.py",
+    "sha256": "25ae22710cd8713e7cf1eab2ff100a1def3ea17c8c3df4e8920348bd6bed342f"
+  },
+  "structured_output.py": {
+    "source": "backend/src/devpilot/structured_output.py",
+    "sha256": "410fe51981cd3b2f7db35f04132292204e7c46579f099233f2b54722ae2ef740"
+  },
+  "review_guard.py": {
+    "source": "backend/src/devpilot/review_guard.py",
+    "sha256": "987ff57b23652709ea2a2cd348468baa7a8d01fdf0bdace642afbc778b3ade65"
+  },
+  "models.py": {
+    "source": "backend/src/devpilot/models.py",
+    "sha256": "f4facbdca1a923d2e7d6e1c47c90e2f4f90c50213ba6a2d585bb4e7e23030338"
+  },
+  "tool_policy.py": {
+    "source": "backend/src/devpilot/tool_policy.py",
+    "sha256": "9118504e765de8ee6f8062bea82d4c017e0061f1bbcd2feffd09b633fac9c98d"
+  },
+  "contracts.py": {
+    "source": "backend/src/devpilot/contracts.py",
+    "sha256": "4cff36e570ea423b8b4fab48b08bfe7b421a38f357302d4ba2797dd7e714b931"
+  },
+  "history.py": {
+    "source": "backend/src/devpilot/history.py",
+    "sha256": "82f7bb94882b6417a2dc398b20ae868ae0864fc19c1ec601f283e5413761f8aa"
+  },
+  "mcp_client.py": {
+    "source": "backend/src/devpilot/mcp_client.py",
+    "sha256": "32ea2a266ca94ad73ca3d15b0495a81362d460860e53a7a90c578353a86769ce"
+  },
+  "mcp_server.py": {
+    "source": "backend/src/devpilot/mcp_server.py",
+    "sha256": "967e3f6028a8fefce229a4b224c58ea9c2211742c881cdc3392aa1165f8a465d"
+  },
+  "repository.py": {
+    "source": "backend/src/devpilot/repository.py",
+    "sha256": "c7c0e4b9f748bdbc78559ca80b333abcf260ed948d03954fab9df71ccc09e024"
+  },
+  "knowledge.py": {
+    "source": "backend/src/devpilot/knowledge.py",
+    "sha256": "74306c9a7c0c94d8098f6dbeb7cbec19bc803b2b941437fee149dad029014ef9"
+  },
+  "knowledge_control.py": {
+    "source": "backend/src/devpilot/knowledge_control.py",
+    "sha256": "502cf68ad4a6e96e30c08af1a57db6695a5478503aae52282867589762451601"
+  },
+  "context/contracts.py": {
+    "source": "backend/src/devpilot/context/contracts.py",
+    "sha256": "01c2cb98950dd1286bafbf09a26d41b7d60e589d105e21b79741a13ef2e1de61"
+  },
+  "context/model_guard.py": {
+    "source": "backend/src/devpilot/context/model_guard.py",
+    "sha256": "868366d463d10b68df56e48ff6f6068394444de75bcaafc3e1ad32dd492dab94"
+  },
+  "context/manager.py": {
+    "source": "backend/src/devpilot/context/manager.py",
+    "sha256": "5572e0d9e58ba06ecccf6548b027991a2aab67975574b4b5c455adc9babf2bf9"
+  },
+  "memory/policies.py": {
+    "source": "backend/src/devpilot/memory/policies.py",
+    "sha256": "379e3d239cef3a0789196d15cd73d7b3ded926ca647fb873709629e702f41367"
+  },
+  "memory/service.py": {
+    "source": "backend/src/devpilot/memory/service.py",
+    "sha256": "b05b7fae11543aa81503ace3cc3131d416a16a4712337159477e333aef78dc76"
+  },
+  "workflow.py": {
+    "source": "backend/src/devpilot/workflow.py",
+    "sha256": "f341e20ba041c1171659b85a68e632058913b27039e3f14be1f90ed0aa7356d2"
+  }
+}

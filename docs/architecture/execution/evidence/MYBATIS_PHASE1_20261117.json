@@ -1,0 +1,93 @@
+{
+  "date": "2026-11-17",
+  "phase": 1,
+  "compose_project": "devpilot-m1-20261116",
+  "database_version": "V11",
+  "isolated_test_schema": "devpilot_mybatis_phase1",
+  "java_tests": {
+    "run": 15,
+    "failures": 0,
+    "errors": 0,
+    "new_mysql_integration_tests": 4
+  },
+  "migrated_controllers": 4,
+  "migrated_database_calls": 18,
+  "remaining_phase2_classes": 18,
+  "remaining_phase2_calls": 145,
+  "bff": {
+    "exact_bff_response_comparisons": 12,
+    "mcp_check_persisted": true,
+    "mcp_discovery": true,
+    "paid_model_calls": 0,
+    "github_writes": 0
+  },
+  "conversation": {
+    "tenant_id": "conversation-6c979c968f",
+    "session_id": "session-delete-6c979c968f",
+    "task_id": "task-79d96710-bd86-400e-94e3-c2382b6063fe",
+    "checks": [
+      "bff_session_csrf_owner_project_tenant_boundaries",
+      "idempotent_server_side_deletion",
+      "fresh_history_and_pagination_hide_deleted_conversation",
+      "task_center_and_task_receipt_retained",
+      "continuation_rejected_without_creating_a_task",
+      "reader_can_remove_own_history"
+    ],
+    "fixture": "synthetic_sql_conversation_and_task",
+    "model_calls": 0,
+    "github_writes": 0
+  },
+  "knowledge": {
+    "project_id": "knowledge-fix-be0f156aa7",
+    "paid_model_calls": 0,
+    "github_writes": 0,
+    "checks": [
+      "real_bff_login_and_csrf",
+      "three_mib_plus_one_rejected",
+      "three_mib_bff_upload_publish_and_idempotency",
+      "full_original_roundtrip_and_hash",
+      "six_repeated_tail_searches_with_bounded_verified_evidence",
+      "four_concurrent_searches",
+      "engine_alive_no_oom"
+    ],
+    "memory_before": {
+      "memory.current": "982986752\n",
+      "memory.peak": "1067859968\n",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+    },
+    "upload_job_id": "resource-1f5b76ad-6e78-4de9-a26b-30dc8bf4087a",
+    "bytes": 3145728,
+    "publication_seconds": 50.47,
+    "memory_after": {
+      "memory.current": "1060052992\n",
+      "memory.peak": "1068240896\n",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+    },
+    "engine_state": {
+      "Status": "running",
+      "OOMKilled": false,
+      "ExitCode": 0
+    },
+    "delete_job_id": "resource-3a945434-8d6b-4bea-b392-70534dae57b4",
+    "cleanup": "test_document_deleted_test_project_disabled"
+  },
+  "jar_sha256": "fc069061ee1bb174d3f29928892c9b4fd1f41e8a98b7fc2d3a8ef49f30aaf8ba",
+  "image_id": "sha256:fa467f45187c44be60e5d32fc41f8f4dc81988020f309132c5f7525d894e68ec",
+  "previous_image_id": "sha256:b621bf16d9c9a505ff122e375fb4e1ddec18738fdc6926c42d3a3aea4e346491",
+  "rollback_tag": "devpilot-control-plane:before-mybatis-phase1-20261117",
+  "paid_model_calls": 0,
+  "github_writes": 0,
+  "browser_click_acceptance": false,
+  "services": [
+    "agent-consumer running ",
+    "agent-engine running healthy",
+    "agent-publisher running ",
+    "agent-reaper running ",
+    "agent-worker running ",
+    "control-plane running healthy",
+    "mysql running healthy",
+    "rabbitmq running healthy",
+    "redis running healthy",
+    "resource-worker running"
+  ]
+}

@@ -1,37 +1,42 @@
-const methods: Record<string, string[]> = {
-  "devpilot/me": ["GET"],
-  "devpilot/dashboard": ["GET"],
-  "devpilot/observability/summary": ["GET"],
-  "devpilot/tasks": ["GET", "POST"],
-  "devpilot/sessions": ["GET"],
-  "devpilot/memories": ["GET", "POST"],
-  "devpilot/memories/capture": ["POST"],
-  "devpilot/knowledge/documents": ["GET", "POST"],
-  "devpilot/knowledge/index": ["GET"],
-  "devpilot/knowledge/reindex": ["POST"],
-  "devpilot/knowledge/search": ["POST"],
-  "devpilot/actions": ["POST"],
-  "devpilot/approvals": ["GET"],
-  "devpilot/mcp/servers": ["GET"],
-  "devpilot/mcp/calls": ["GET"],
-  "devpilot/mcp/servers/project-readonly/tools": ["GET"],
-  "devpilot/mcp/servers/project-readonly/check": ["POST"],
-};
+import { MAX_KNOWLEDGE_UPLOAD_BODY_BYTES } from "@/lib/knowledge-limits";
 
-export const MAX_PROXY_BODY_BYTES = 1024 * 1024;
+const methods: Record<string, string[]> = {
+  "v1/me": ["GET"], "v1/insights": ["GET"],
+  "v1/tasks": ["GET", "POST"], "v1/conversations": ["GET"],
+  "v1/memory": ["GET", "POST"],
+  "v1/knowledge/documents": ["GET", "POST"], "v1/knowledge/index": ["GET"],
+  "v1/knowledge/reindex": ["POST"], "v1/knowledge/search": ["POST"],
+  "v1/mcp/servers": ["GET"], "v1/mcp/calls": ["GET"],
+  "v1/mcp/servers/project-readonly/tools": ["GET"],
+  "v1/mcp/servers/project-readonly/check": ["POST"],
+  "v1/governance/actions": ["GET", "POST"], "v1/governance/approvals": ["GET"],
+  "v1/quota": ["GET"], "v1/ops/diagnostics": ["GET"],
+};
+export const MAX_PROXY_BODY_BYTES = 262144;
+
+export function businessRequestBodyLimit(method: string, path: string[]) {
+  return method === "POST" && path.join("/") === "v1/knowledge/documents"
+    ? MAX_KNOWLEDGE_UPLOAD_BODY_BYTES
+    : MAX_PROXY_BODY_BYTES;
+}
 
 export function isAllowedBusinessRequest(method: string, path: string[]) {
-  if (path.some((segment) => !/^[a-zA-Z0-9_-]+$/.test(segment))) return false;
   const endpoint = path.join("/");
+  if (path.length === 4 && path.slice(0, 3).join("/") === "v1/knowledge/documents") {
+    const name = path[3];
+    return !name.startsWith(".") && !/[\\/\u0000-\u001f]/.test(name) && /\.(md|txt)$/i.test(name)
+      && name.length <= 128 && new TextEncoder().encode(name).length <= 240 && ["GET", "DELETE"].includes(method);
+  }
+  if (path.some((segment) => !/^[a-zA-Z0-9_-]+$/.test(segment))) return false;
   if (methods[endpoint]) return methods[endpoint].includes(method);
-  if (/^devpilot\/sessions\/[a-zA-Z0-9_-]+$/.test(endpoint)) return method === "GET";
-  if (/^devpilot\/tasks\/[a-zA-Z0-9_-]+(?:\/events)?$/.test(endpoint)) return method === "GET";
-  if (/^devpilot\/tasks\/[a-zA-Z0-9_-]+\/(cancel|resume|reconcile)$/.test(endpoint)) return method === "POST";
-  if (/^devpilot\/memories\/[a-zA-Z0-9_-]+$/.test(endpoint)) return ["PATCH", "DELETE"].includes(method);
-  if (/^devpilot\/knowledge\/documents\/[a-zA-Z0-9_-]+$/.test(endpoint)) return method === "DELETE";
-  if (/^devpilot\/knowledge\/documents\/[a-zA-Z0-9_-]+\/reindex$/.test(endpoint)) return method === "POST";
-  if (/^devpilot\/(actions|approvals)\/[a-zA-Z0-9_-]+$/.test(endpoint)) return method === "GET";
-  if (/^devpilot\/approvals\/[a-zA-Z0-9_-]+\/(decision|revoke)$/.test(endpoint)) return method === "POST";
+  if (/^v1\/conversations\/[a-zA-Z0-9_-]+$/.test(endpoint)) return method === "DELETE";
+  if (/^v1\/tasks\/[a-zA-Z0-9_-]+(?:\/(report|stream))?$/.test(endpoint)) return method === "GET";
+  if (/^v1\/tasks\/[a-zA-Z0-9_-]+\/cancel$/.test(endpoint)) return method === "POST";
+  if (/^v1\/memory\/[a-zA-Z0-9_-]+$/.test(endpoint)) return ["PUT", "DELETE"].includes(method);
+  if (/^v1\/knowledge\/jobs\/[a-zA-Z0-9_-]+$/.test(endpoint)) return method === "GET";
+  if (/^v1\/governance\/actions\/[a-zA-Z0-9_-]+(?:\/audit)?$/.test(endpoint)) return method === "GET";
+  if (/^v1\/governance\/actions\/[a-zA-Z0-9_-]+\/(resume|cancel|reconcile)$/.test(endpoint)) return method === "POST";
+  if (/^v1\/governance\/approvals\/[a-zA-Z0-9_-]+\/(decision|revoke)$/.test(endpoint)) return method === "POST";
   return false;
 }
 

@@ -1,0 +1,1336 @@
+{
+  "date": "2026-11-17",
+  "phase2_call_count": 145,
+  "phase1_call_count": 18,
+  "original_total": 163,
+  "production_jdbc_call_count": 0,
+  "mapper_xml_files": 14,
+  "mapped_statements": 155,
+  "classes": {
+    "event\\TaskStreamController.java": 2,
+    "execution\\ExecutionAuthorizationController.java": 2,
+    "execution\\TaskProjectionService.java": 23,
+    "governance\\ApprovalService.java": 5,
+    "governance\\GovernanceStore.java": 10,
+    "governance\\OperationDispatcher.java": 1,
+    "governance\\OperationService.java": 12,
+    "governance\\ProposalService.java": 9,
+    "messaging\\OutboxPublisher.java": 4,
+    "ops\\DiagnosticsController.java": 3,
+    "project\\AuthorizationService.java": 1,
+    "quota\\QuotaService.java": 15,
+    "resource\\IndexJobService.java": 15,
+    "resource\\ResourceAuthorizationController.java": 1,
+    "resource\\ResourceJobDispatcher.java": 12,
+    "security\\CredentialService.java": 2,
+    "task\\TaskApplicationService.java": 19,
+    "integration\\github\\webhook\\WebhookService.java": 9
+  },
+  "calls": [
+    {
+      "original_call": 0,
+      "source": "event\\TaskStreamController.java",
+      "mapper": "ExecutionMapper",
+      "method": "findStreamCursor",
+      "result_record": "StreamCursorRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "a5816b402c5c8949db75e762f9a4c5b587e98e8eb1cc0943d34887392b345f7a"
+    },
+    {
+      "original_call": 1,
+      "source": "event\\TaskStreamController.java",
+      "mapper": "ExecutionMapper",
+      "method": "listStreamEvents",
+      "result_record": "StreamEventRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "97038bfd1650e8818aaf54a9732c57ad4cd5afba99c081415a22c650074ff58d"
+    },
+    {
+      "original_call": 2,
+      "source": "execution\\ExecutionAuthorizationController.java",
+      "mapper": "ExecutionMapper",
+      "method": "findAuthorizedCommand",
+      "result_record": "ExecutionCommandRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "9913cbe2361032791710657a2ee56bbd4e47b208ec06703f4056f2fbc846ab25"
+    },
+    {
+      "original_call": 3,
+      "source": "execution\\ExecutionAuthorizationController.java",
+      "mapper": "ExecutionMapper",
+      "method": "countActiveGrant",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "577ed7c13f29f278994df1e56507598f9477386a11a32a6918f43280602595c5"
+    },
+    {
+      "original_call": 4,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "findTaskBinding",
+      "result_record": "TaskBindingRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "5c3509be4b0e92558d9b1d251a8c4b2d401e436b5f8bde9eeb2f632a7a56b5f3"
+    },
+    {
+      "original_call": 5,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "eventCoverage",
+      "result_record": "EventCoverageRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "8117a7cf07358211dfdf058542dcdf30d2b26a20c50139736e210243d4545bc2"
+    },
+    {
+      "original_call": 6,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "firstSequence",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "fdbb8d99230daa9939db9cc7c852e3b210e480e9f6ffefc57d17133cb03f04ac"
+    },
+    {
+      "original_call": 7,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "lastContiguousSequence",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "fd95e1d7fa19706bb6e4a72a8a1f7b653f1cfac232cc263ca5e54dcf7b9c9420"
+    },
+    {
+      "original_call": 8,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "findInbox",
+      "result_record": "InboxRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "785bc4438478555a4a5d586f9c70e2e50b79afb9b2e8a845d1e2ef13da25deb7"
+    },
+    {
+      "original_call": 9,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "lockProjectionTask",
+      "result_record": "TaskStateRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "8546dd34a54e2dbea6ab4fa32813ac6dbcc5eae1575bcebb832a0511e9dae840"
+    },
+    {
+      "original_call": 10,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "findInbox",
+      "result_record": "InboxRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "785bc4438478555a4a5d586f9c70e2e50b79afb9b2e8a845d1e2ef13da25deb7"
+    },
+    {
+      "original_call": 11,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "findExecutionEvent",
+      "result_record": "ExecutionEventRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "e4ad649242b73a4ab57d4849a4f7445494cf2a8c661c6fe3aabe5ee25269d672"
+    },
+    {
+      "original_call": 12,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "insertInbox",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "f22470618b967993e261086d8d4580bddc7c3b129fa7ac7ad1884853a03e3aca"
+    },
+    {
+      "original_call": 13,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "lockAttempt",
+      "result_record": "AttemptEpochRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "62e40b329e7bfc3bfb4610e77bbf07790ba9767e8223688c461e3477b14dc7ed"
+    },
+    {
+      "original_call": 14,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "insertInbox",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "f22470618b967993e261086d8d4580bddc7c3b129fa7ac7ad1884853a03e3aca"
+    },
+    {
+      "original_call": 15,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "insertExecutionEvent",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "91ba24151805fe048768bf77c95c57c3f2fad0e0efea85da08c0d6695eca08df"
+    },
+    {
+      "original_call": 16,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "advanceLease",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "73bf26fd64fda9fa2410d7e6ce384b25973a78e4d3aa018fdef0db6ba9536074"
+    },
+    {
+      "original_call": 17,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "markDispatched",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "3bfc804bcb122a0dc792da922b326b6974d5ea1322fb3ee5360278308f08620e"
+    },
+    {
+      "original_call": 18,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "markAttemptAccepted",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "ac4ddaf39d094b0f11a870c65d5610bc67b2ab611367cfadca14b02a4ea99be6"
+    },
+    {
+      "original_call": 19,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "markRunning",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "af8b496f5190be94e6e8af5ec28b1405babf2aab8a4002d4b6bd55e466c04260"
+    },
+    {
+      "original_call": 20,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "markAttemptRunning",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "2e9b199d6d39fa94783c29afc427f3f10bf8964281b8007970ab3a89f32d4915"
+    },
+    {
+      "original_call": 21,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "insertReport",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "8b05662a6a742cfefacb5960f998f5b9c2cf2d74cf89939fbb25ff5170cf79c1"
+    },
+    {
+      "original_call": 22,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "finishTask",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "8c9e5c28ce18e9553d319e458d6df10dba03aa2c2e08b0b1a29a47e1925561c4"
+    },
+    {
+      "original_call": 23,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "finishAttempt",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "351fd10891304d0463c76d0bdc6a4dd2827fa65fa6a2c4c9a35b26a0c014be1a"
+    },
+    {
+      "original_call": 24,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "insertTaskEvent",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "3b578dbffd5f58946ce62e7eca48a7d9c1fd69d962dfe9f06bb815d11d85478b"
+    },
+    {
+      "original_call": 25,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "advanceTaskSequence",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "b74f39a6e0572ba672870dea5ebe1ae3b36fa97975873ccd7e3e47bb58465115"
+    },
+    {
+      "original_call": 26,
+      "source": "execution\\TaskProjectionService.java",
+      "mapper": "ExecutionMapper",
+      "method": "findGapEvents",
+      "result_record": "ExecutionEventRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "5b39ac6e9b103f00233bb30b6ac3167cfb527c077912634aa7de886264b9c6b4"
+    },
+    {
+      "original_call": 27,
+      "source": "governance\\ApprovalService.java",
+      "mapper": "GovernanceMapper",
+      "method": "decideApproval",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "c0fab2f5d836c108fc54b5568a2de208f0b5e3f89552b08b5a42b55af1da97b8"
+    },
+    {
+      "original_call": 28,
+      "source": "governance\\ApprovalService.java",
+      "mapper": "GovernanceMapper",
+      "method": "setActionState",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "2f51e5d6a06e7e176542630ec2172c73ed2e9811ec6fd03bfeada773a9042f25"
+    },
+    {
+      "original_call": 29,
+      "source": "governance\\ApprovalService.java",
+      "mapper": "GovernanceMapper",
+      "method": "findApprovalAction",
+      "result_record": "ActionIdRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "35bbe90ad65c527995d6f047ea1b7f24fffdd7f903a56ed2d545355010b3760f"
+    },
+    {
+      "original_call": 30,
+      "source": "governance\\ApprovalService.java",
+      "mapper": "GovernanceMapper",
+      "method": "revokeApproval",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "56a6ff55f3ca0dd5cc682cab46f22b7290506977d5e683b9d66550f5131b31d4"
+    },
+    {
+      "original_call": 31,
+      "source": "governance\\ApprovalService.java",
+      "mapper": "GovernanceMapper",
+      "method": "revokeAction",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "bda4cccd480e6ae5c326274441e75fe0da2b8e3da56e788b9b374b86ab7ae282"
+    },
+    {
+      "original_call": 32,
+      "source": "governance\\GovernanceStore.java",
+      "mapper": "GovernanceMapper",
+      "method": "lockCredential",
+      "result_record": "CredentialLockRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "58fe0c0a643c35a7456650eab27f2c70df0c2d96c54620aa0af1d5a7fdbc72a6"
+    },
+    {
+      "original_call": 33,
+      "source": "governance\\GovernanceStore.java",
+      "mapper": "GovernanceMapper",
+      "method": "findAction",
+      "result_record": "GovernedActionRow",
+      "dynamic_lock": true,
+      "original_sql_or_expression_sha256": "e9760ad4974dfc9086503c3ad343b652d89dacc0ae87841a2ed9ca37362a37b6"
+    },
+    {
+      "original_call": 34,
+      "source": "governance\\GovernanceStore.java",
+      "mapper": "GovernanceMapper",
+      "method": "findApproval",
+      "result_record": "ApprovalRow",
+      "dynamic_lock": true,
+      "original_sql_or_expression_sha256": "5c949aeccab05faff0f52aa267e3a0692c93524d162ceb43b83c86ca1b8b8506"
+    },
+    {
+      "original_call": 35,
+      "source": "governance\\GovernanceStore.java",
+      "mapper": "GovernanceMapper",
+      "method": "findOperation",
+      "result_record": "OperationRow",
+      "dynamic_lock": true,
+      "original_sql_or_expression_sha256": "a04811d98d6d726957d807ea0f6ea21a1511a54e90a048234b4f05f9ccc790c6"
+    },
+    {
+      "original_call": 36,
+      "source": "governance\\GovernanceStore.java",
+      "mapper": "GovernanceMapper",
+      "method": "findSourceTask",
+      "result_record": "TaskStateRow",
+      "dynamic_lock": true,
+      "original_sql_or_expression_sha256": "f0d9d1aaff945478b5d695e22203e3e3fd8a495d183f2cae3344546c916036d0"
+    },
+    {
+      "original_call": 37,
+      "source": "governance\\GovernanceStore.java",
+      "mapper": "GovernanceMapper",
+      "method": "findSourceReport",
+      "result_record": "SourceReportRow",
+      "dynamic_lock": true,
+      "original_sql_or_expression_sha256": "172f70bb94ff5ce6d98c8272380c48d91bbb9e84cdf158ccf03a333b41b7bf71"
+    },
+    {
+      "original_call": 38,
+      "source": "governance\\GovernanceStore.java",
+      "mapper": "GovernanceMapper",
+      "method": "originalCommand",
+      "result_record": "CommandPayloadRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "a1a2815eedf90ac9c3c52fb9db590bd7850f21233ecc223119452398d7a525d7"
+    },
+    {
+      "original_call": 39,
+      "source": "governance\\GovernanceStore.java",
+      "mapper": "GovernanceMapper",
+      "method": "countRevokedGrant",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "7740459ccecf23df3ab5612bd7a967bcc15910d20e47133a1335e45510ee02e5"
+    },
+    {
+      "original_call": 40,
+      "source": "governance\\GovernanceStore.java",
+      "mapper": "GovernanceMapper",
+      "method": "sourceToolEvents",
+      "result_record": "ExecutionEventRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "8c8f1cb216f1f80b38c817b3e599d8d403007b25161163c11061d1c667653fb1"
+    },
+    {
+      "original_call": 41,
+      "source": "governance\\GovernanceStore.java",
+      "mapper": "GovernanceMapper",
+      "method": "insertGovernanceAudit",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "948e8ee2462eb098654bef06d2914c508a79d50c653b4e8510b9827d5bf36725"
+    },
+    {
+      "original_call": 42,
+      "source": "governance\\OperationDispatcher.java",
+      "mapper": "GovernanceMapper",
+      "method": "eligibleActions",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "a8b771920b8319e47251d1360f5e880bc18e8d329b0f0d003ea3c7e615558947"
+    },
+    {
+      "original_call": 43,
+      "source": "governance\\OperationService.java",
+      "mapper": "GovernanceMapper",
+      "method": "claimActive",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "12aa3311b769434bd6007efe201b12f06b54019ca04c1a44ceb3d3574888334d"
+    },
+    {
+      "original_call": 44,
+      "source": "governance\\OperationService.java",
+      "mapper": "GovernanceMapper",
+      "method": "consumePermit",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "2cad575d97717e17094486458a33fc59044307487b0e1de959763ee763560bbc"
+    },
+    {
+      "original_call": 45,
+      "source": "governance\\OperationService.java",
+      "mapper": "GovernanceMapper",
+      "method": "actionExpired",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "824d834f6240ea31b6cdecce86ee9a5d8e5bfa8fb03d4e675db28709f760394a"
+    },
+    {
+      "original_call": 46,
+      "source": "governance\\OperationService.java",
+      "mapper": "GovernanceMapper",
+      "method": "consumeApproval",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "2db37f4ebbf9bfd044f49250c4976e6949626644506518ca74658dde989ca5bb"
+    },
+    {
+      "original_call": 47,
+      "source": "governance\\OperationService.java",
+      "mapper": "GovernanceMapper",
+      "method": "markActionDispatching",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "d5ce03983617cbf348b33fa0c5c3403242736642c9d6b0816892ae0e2d6f091a"
+    },
+    {
+      "original_call": 48,
+      "source": "governance\\OperationService.java",
+      "mapper": "GovernanceMapper",
+      "method": "claimReconciliation",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "139927cdd0e15d44ca321af8d888ed3f4638428a073532266828d7ff7c65c449"
+    },
+    {
+      "original_call": 49,
+      "source": "governance\\OperationService.java",
+      "mapper": "GovernanceMapper",
+      "method": "markActionUnknown",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "404a9fe91bd66912008c13ff16f194fd3159e3c189b6b681bf0279e8d7bf4593"
+    },
+    {
+      "original_call": 50,
+      "source": "governance\\OperationService.java",
+      "mapper": "GovernanceMapper",
+      "method": "finishOperation",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "ef19ab643640d3e1a5e6e603a73dd5df67fb68f30aa25d241bafd2e8f8ea5265"
+    },
+    {
+      "original_call": 51,
+      "source": "governance\\OperationService.java",
+      "mapper": "GovernanceMapper",
+      "method": "finishAction",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "7edf35c7f304ed1bc42d7c0cc019850de0d429fe17dc27dcf76f98a11ecf38c2"
+    },
+    {
+      "original_call": 52,
+      "source": "governance\\OperationService.java",
+      "mapper": "GovernanceMapper",
+      "method": "finishAction",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "7edf35c7f304ed1bc42d7c0cc019850de0d429fe17dc27dcf76f98a11ecf38c2"
+    },
+    {
+      "original_call": 53,
+      "source": "governance\\OperationService.java",
+      "mapper": "GovernanceMapper",
+      "method": "invalidateApproval",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "ff7d8b0b21f9c8f0c89b384b89bf467c6e8d97d4679638053c52932ca50227d6"
+    },
+    {
+      "original_call": 54,
+      "source": "governance\\OperationService.java",
+      "mapper": "GovernanceMapper",
+      "method": "markLateCancel",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "f54b5db143c80a7434f365b7553156c91475546278cbd1e1d959cf6b50b28544"
+    },
+    {
+      "original_call": 55,
+      "source": "governance\\ProposalService.java",
+      "mapper": "GovernanceMapper",
+      "method": "findSourceProject",
+      "result_record": "SourceProjectRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "b6fe8a97abd261569ff0b747f1a831a78fc917f78e2ddc1531f101b75283c061"
+    },
+    {
+      "original_call": 56,
+      "source": "governance\\ProposalService.java",
+      "mapper": "GovernanceMapper",
+      "method": "findProposalReplay",
+      "result_record": "ProposalReplayRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "f583c02e5182aca8434758aca9505b3aa6664cd099d85a8706942af22cf97082"
+    },
+    {
+      "original_call": 57,
+      "source": "governance\\ProposalService.java",
+      "mapper": "GovernanceMapper",
+      "method": "insertAction",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "1b3cccad522da22ee98806aa20040e926ded49985b1b2c7787371e6b48ee2f50"
+    },
+    {
+      "original_call": 58,
+      "source": "governance\\ProposalService.java",
+      "mapper": "GovernanceMapper",
+      "method": "insertApproval",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "f9bd0400d3c62d99103782f540298c0baa6f5c718a61cc2aec14901d5d9b23f7"
+    },
+    {
+      "original_call": 59,
+      "source": "governance\\ProposalService.java",
+      "mapper": "GovernanceMapper",
+      "method": "insertOperation",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "f087b91f9102e6aa5106a7855591a60394ed5f4481b108f4c635677a51209073"
+    },
+    {
+      "original_call": 60,
+      "source": "governance\\ProposalService.java",
+      "mapper": "GovernanceMapper",
+      "method": "countActions",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "2b2ce59d6a2e31930d906496fc1bd78faadf89c1dccc406ebb9fb30ac60ba1d9"
+    },
+    {
+      "original_call": 61,
+      "source": "governance\\ProposalService.java",
+      "mapper": "GovernanceMapper",
+      "method": "listActions",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "2d6f7337691ce6bb31193b4a6f011928c3d7088ec90702a8b7763ef7199c81b7"
+    },
+    {
+      "original_call": 62,
+      "source": "governance\\ProposalService.java",
+      "mapper": "GovernanceMapper",
+      "method": "listAudit",
+      "result_record": "GovernanceAuditRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "1809755727b37dee6aa0a0e59e929ff2b954742ebf40beea54bdf0036f237e29"
+    },
+    {
+      "original_call": 63,
+      "source": "governance\\ProposalService.java",
+      "mapper": "GovernanceMapper",
+      "method": "countAudit",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "c0c63dbb75ff0365a30d410ea5f9d2dd2e802a76fdefad91f31586466bea735f"
+    },
+    {
+      "original_call": 64,
+      "source": "messaging\\OutboxPublisher.java",
+      "mapper": "OutboxMapper",
+      "method": "claimableMessages",
+      "result_record": "OutboxMessageRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "ce2180ff4eba616c396ff280e6697d8a3e8a1451be775c749ba76f7f1ec433a5"
+    },
+    {
+      "original_call": 65,
+      "source": "messaging\\OutboxPublisher.java",
+      "mapper": "OutboxMapper",
+      "method": "claimMessage",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "ecd51fbbd3d794d8f946bcaae1fe2f249501de837ec7c10085a67698998c7ec9"
+    },
+    {
+      "original_call": 66,
+      "source": "messaging\\OutboxPublisher.java",
+      "mapper": "OutboxMapper",
+      "method": "markMessageSent",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "7837a8198b399214c227dbe3b410364c2a7acaa6565477ded89a660a7991aea6"
+    },
+    {
+      "original_call": 67,
+      "source": "messaging\\OutboxPublisher.java",
+      "mapper": "OutboxMapper",
+      "method": "releaseMessage",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "c2ea19f71514da58152ec6aad545661f5d07f2f5f9c1cfc3f3738612b4ee77b9"
+    },
+    {
+      "original_call": 68,
+      "source": "ops\\DiagnosticsController.java",
+      "mapper": "DiagnosticsMapper",
+      "method": "taskCounts",
+      "result_record": "TaskCountRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "c7360c247e05b42636c30aaf44f6d073598c69667090f55a8680164cbd4a0fcf"
+    },
+    {
+      "original_call": 69,
+      "source": "ops\\DiagnosticsController.java",
+      "mapper": "DiagnosticsMapper",
+      "method": "outboxCounts",
+      "result_record": "OutboxCountRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "db1e96f2cdee66256f7b8f922d8a58d416e29da77a85e181e1e6ac8e2f2cfef2"
+    },
+    {
+      "original_call": 70,
+      "source": "ops\\DiagnosticsController.java",
+      "mapper": "DiagnosticsMapper",
+      "method": "webhookCounts",
+      "result_record": "WebhookCountRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "f8ef28f4357d3e45175f1c5f7c53621e97f45793b6cea4f3214465aead9544e7"
+    },
+    {
+      "original_call": 71,
+      "source": "project\\AuthorizationService.java",
+      "mapper": "AuthorizationMapper",
+      "method": "findProjectAccess",
+      "result_record": "ProjectAccessRow",
+      "dynamic_lock": true,
+      "original_sql_or_expression_sha256": "bdfe838014779a2b691c6e5bb3269db791ce2cebc18e0a2d967b11f9edc7ee7c"
+    },
+    {
+      "original_call": 72,
+      "source": "quota\\QuotaService.java",
+      "mapper": "QuotaMapper",
+      "method": "insertBucket",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "522d54bbc6e85ee43c4e27b6c21a08c1aff0af5d79b9830398e27c1e90f238aa"
+    },
+    {
+      "original_call": 73,
+      "source": "quota\\QuotaService.java",
+      "mapper": "QuotaMapper",
+      "method": "findPolicy",
+      "result_record": "QuotaPolicyRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "dffb7e68f2c23c20c49a80ef8880604466d51752729fb477c402c40ba5585c20"
+    },
+    {
+      "original_call": 74,
+      "source": "quota\\QuotaService.java",
+      "mapper": "QuotaMapper",
+      "method": "findBucket",
+      "result_record": "QuotaBucketRow",
+      "dynamic_lock": true,
+      "original_sql_or_expression_sha256": "a6493ef93d89dd6cfc77339fec3cdf2d56ea203b1375ee9b4118890f2051067f"
+    },
+    {
+      "original_call": 75,
+      "source": "quota\\QuotaService.java",
+      "mapper": "QuotaMapper",
+      "method": "utcDay",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "06c06902c69cc289ad118f5f6479fd8791a4053b4de2f81f10849d04e0758872"
+    },
+    {
+      "original_call": 76,
+      "source": "quota\\QuotaService.java",
+      "mapper": "QuotaMapper",
+      "method": "lockReservation",
+      "result_record": "QuotaReservationRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "54d114438a2d92a62dc5ef56c951eb78e94124593ff1a755f61d29990fbaee4b"
+    },
+    {
+      "original_call": 77,
+      "source": "quota\\QuotaService.java",
+      "mapper": "QuotaMapper",
+      "method": "chargeBucket",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "63df8e15a971b20165e6651ab199d742c7e5819ce71c4fe92e1ad560ed813b78"
+    },
+    {
+      "original_call": 78,
+      "source": "quota\\QuotaService.java",
+      "mapper": "QuotaMapper",
+      "method": "insertReservation",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "6e7de4e03f447556889d05263406304253a58bf3241ea68bce5a5c7343d2c363"
+    },
+    {
+      "original_call": 79,
+      "source": "quota\\QuotaService.java",
+      "mapper": "QuotaMapper",
+      "method": "findReservation",
+      "result_record": "QuotaReservationRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "809f10cb673908c3f7bf93c6d84e571d0c4b8a3251b55c79a9ea3b36c06e9c9b"
+    },
+    {
+      "original_call": 80,
+      "source": "quota\\QuotaService.java",
+      "mapper": "QuotaMapper",
+      "method": "listReservation",
+      "result_record": "QuotaReservationRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "809f10cb673908c3f7bf93c6d84e571d0c4b8a3251b55c79a9ea3b36c06e9c9b"
+    },
+    {
+      "original_call": 81,
+      "source": "quota\\QuotaService.java",
+      "mapper": "QuotaMapper",
+      "method": "lockReservationByScope",
+      "result_record": "QuotaReservationRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "54d114438a2d92a62dc5ef56c951eb78e94124593ff1a755f61d29990fbaee4b"
+    },
+    {
+      "original_call": 82,
+      "source": "quota\\QuotaService.java",
+      "mapper": "QuotaMapper",
+      "method": "chargeBucketByScope",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "63df8e15a971b20165e6651ab199d742c7e5819ce71c4fe92e1ad560ed813b78"
+    },
+    {
+      "original_call": 83,
+      "source": "quota\\QuotaService.java",
+      "mapper": "QuotaMapper",
+      "method": "settleReservation",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "6efd8abada8275a1d43713f069e5a4eb55b25f246d0207643de603d12702553a"
+    },
+    {
+      "original_call": 84,
+      "source": "quota\\QuotaService.java",
+      "mapper": "QuotaMapper",
+      "method": "findReservation",
+      "result_record": "QuotaReservationRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "809f10cb673908c3f7bf93c6d84e571d0c4b8a3251b55c79a9ea3b36c06e9c9b"
+    },
+    {
+      "original_call": 85,
+      "source": "quota\\QuotaService.java",
+      "mapper": "QuotaMapper",
+      "method": "utcDay",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "06c06902c69cc289ad118f5f6479fd8791a4053b4de2f81f10849d04e0758872"
+    },
+    {
+      "original_call": 86,
+      "source": "quota\\QuotaService.java",
+      "mapper": "QuotaMapper",
+      "method": "reservationCounts",
+      "result_record": "ReservationCountRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "f794302dc200ce696482405a3ad8be42eead4144d60b99481b360c47f2dcf2fd"
+    },
+    {
+      "original_call": 87,
+      "source": "resource\\IndexJobService.java",
+      "mapper": "ResourceJobMapper",
+      "method": "insertDocument",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "967b21b7e53801d38f2c2e77b782ed1cc0ca87dc41d7cb290ff98e97328e16ec"
+    },
+    {
+      "original_call": 88,
+      "source": "resource\\IndexJobService.java",
+      "mapper": "ResourceJobMapper",
+      "method": "markInitialized",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "73682290c1058bf91366c0c839c882b0cd140593bc462646bc5fd2252fe4ba90"
+    },
+    {
+      "original_call": 89,
+      "source": "resource\\IndexJobService.java",
+      "mapper": "ResourceJobMapper",
+      "method": "lockCredential",
+      "result_record": "CredentialLockRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "679f1f03760dac0ced26709ce1e8f7c4b513005612d7b8097e1d5dccef1f2037"
+    },
+    {
+      "original_call": 90,
+      "source": "resource\\IndexJobService.java",
+      "mapper": "ResourceJobMapper",
+      "method": "findJobReplay",
+      "result_record": "ResourceJobRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "410490fcc43ad5b7811404b491bd34eb6e0f74f0847e4267212df3049570e9db"
+    },
+    {
+      "original_call": 91,
+      "source": "resource\\IndexJobService.java",
+      "mapper": "ResourceJobMapper",
+      "method": "countActiveJobs",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "00639d18bcf14fc6831ccbd412261f0b8a6da61914966c4fa3c48709a5bc6e83"
+    },
+    {
+      "original_call": 92,
+      "source": "resource\\IndexJobService.java",
+      "mapper": "ResourceJobMapper",
+      "method": "countDocument",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "6477a0b3289e351f694a1bad5bed55a58b16df5b862c0a69bf916de9225aac8b"
+    },
+    {
+      "original_call": 93,
+      "source": "resource\\IndexJobService.java",
+      "mapper": "ResourceJobMapper",
+      "method": "blockKnowledge",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "109fbdc728e368c403988be64e0df359622feea39b6be650947451cea14b6913"
+    },
+    {
+      "original_call": 94,
+      "source": "resource\\IndexJobService.java",
+      "mapper": "ResourceJobMapper",
+      "method": "disableDocument",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "fe8b957126f92a1dbd8ad0c09376918ef9b73a15369541d99d27e91ac7095815"
+    },
+    {
+      "original_call": 95,
+      "source": "resource\\IndexJobService.java",
+      "mapper": "ResourceJobMapper",
+      "method": "revokeProjectGrants",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "078bd70fd278c378ecd1a2fb4ffc1c3eabf4b33e9e945b02acf2159f25717562"
+    },
+    {
+      "original_call": 96,
+      "source": "resource\\IndexJobService.java",
+      "mapper": "ResourceJobMapper",
+      "method": "countDocument",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "6477a0b3289e351f694a1bad5bed55a58b16df5b862c0a69bf916de9225aac8b"
+    },
+    {
+      "original_call": 97,
+      "source": "resource\\IndexJobService.java",
+      "mapper": "ResourceJobMapper",
+      "method": "countDocuments",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "d646865ec94dd0060c4cd84b6f31c5f41aeef511615932084b0bb9f9263af80f"
+    },
+    {
+      "original_call": 98,
+      "source": "resource\\IndexJobService.java",
+      "mapper": "ResourceJobMapper",
+      "method": "listDocuments",
+      "result_record": "DocumentRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "280563e62cba55dd135950d2975bb42af41c04cce66eef18c27dc15d6130b23a"
+    },
+    {
+      "original_call": 99,
+      "source": "resource\\IndexJobService.java",
+      "mapper": "ResourceJobMapper",
+      "method": "insertJob",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "f42f70dae8a8e9fdcc53dcc975d66c9c4929a01b325b97a1fd50b3b3e95b6458"
+    },
+    {
+      "original_call": 100,
+      "source": "resource\\IndexJobService.java",
+      "mapper": "ResourceJobMapper",
+      "method": "insertResourceOutbox",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "fda0f914ba73781f5549b82bf9ae8d3c3e786f7035c96a49ad64f5ee10559435"
+    },
+    {
+      "original_call": 101,
+      "source": "resource\\IndexJobService.java",
+      "mapper": "ResourceJobMapper",
+      "method": "findOwnedJob",
+      "result_record": "ResourceJobRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "748dbde13028be241939869517a1934cd68fd2fc1aa85c762f4f6f0f52cd9df8"
+    },
+    {
+      "original_call": 102,
+      "source": "resource\\ResourceAuthorizationController.java",
+      "mapper": "ResourceJobMapper",
+      "method": "findAuthorizedResourceCommand",
+      "result_record": "ResourceCommandRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "124f7ab07928cba27a9a61489368bb5873f938eed793209ec396c6dabd04eb5c"
+    },
+    {
+      "original_call": 103,
+      "source": "resource\\ResourceJobDispatcher.java",
+      "mapper": "ResourceJobMapper",
+      "method": "claimableResourceJob",
+      "result_record": "ResourceOutboxRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "c7fefa7a6d77713fe4ca10169d9095323a74854cd4c2128eee804cb452297d16"
+    },
+    {
+      "original_call": 104,
+      "source": "resource\\ResourceJobDispatcher.java",
+      "mapper": "ResourceJobMapper",
+      "method": "claimResourceJob",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "9adebf6eeedd6c0b37436b93d6b1affa3ea6387e07850e2dfbc92dabbb55c647"
+    },
+    {
+      "original_call": 105,
+      "source": "resource\\ResourceJobDispatcher.java",
+      "mapper": "ResourceJobMapper",
+      "method": "lockResourceClaim",
+      "result_record": "ResourceClaimRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "029db2d54a8b8e09d4b9f79b030b67a4d56cc0adbf826a380fefe3069ff2a17f"
+    },
+    {
+      "original_call": 106,
+      "source": "resource\\ResourceJobDispatcher.java",
+      "mapper": "ResourceJobMapper",
+      "method": "lockResourceProject",
+      "result_record": "ProjectRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "63252eec62527d097dd369e005f024b0ddde96990081495e464d6e7dc77c7cf2"
+    },
+    {
+      "original_call": 107,
+      "source": "resource\\ResourceJobDispatcher.java",
+      "mapper": "ResourceJobMapper",
+      "method": "publishDocument",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "48a3634d2d0f08bc2aaf86bd69e99e100f90abad01ca642b6186d5c2b71b02c4"
+    },
+    {
+      "original_call": 108,
+      "source": "resource\\ResourceJobDispatcher.java",
+      "mapper": "ResourceJobMapper",
+      "method": "publishProject",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "bcf898f82547d598dea59741c5872b5678f132f670ca351fe74707c339cb37db"
+    },
+    {
+      "original_call": 109,
+      "source": "resource\\ResourceJobDispatcher.java",
+      "mapper": "ResourceJobMapper",
+      "method": "succeedResourceJob",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "ef8f0632ef70ce91ee2789c9799995c499a89ecf9b9757d37d646de1889f9ef0"
+    },
+    {
+      "original_call": 110,
+      "source": "resource\\ResourceJobDispatcher.java",
+      "mapper": "ResourceJobMapper",
+      "method": "completeResourceOutbox",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "903e9d069e00679f4a454df27809cd16df51c183b1fda4a02bb4b6d907004d13"
+    },
+    {
+      "original_call": 111,
+      "source": "resource\\ResourceJobDispatcher.java",
+      "mapper": "ResourceJobMapper",
+      "method": "runResourceJob",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "0d66a8a9966f313ebdba4e0c0d0d2e987eeab204902884f87c8dc6318159778c"
+    },
+    {
+      "original_call": 112,
+      "source": "resource\\ResourceJobDispatcher.java",
+      "mapper": "ResourceJobMapper",
+      "method": "releaseResourceJob",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "469a370fd8e660ca0383f7f62872b3ef7235e93eadc95be83a02bf50d665af31"
+    },
+    {
+      "original_call": 113,
+      "source": "resource\\ResourceJobDispatcher.java",
+      "mapper": "ResourceJobMapper",
+      "method": "finishResourceClaim",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "102115068262d491cff18c0fbd5ff4c4aafa74a04a92e2532260a3d6fb5f609d"
+    },
+    {
+      "original_call": 114,
+      "source": "resource\\ResourceJobDispatcher.java",
+      "mapper": "ResourceJobMapper",
+      "method": "failResourceJob",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "7754ac7e45e40f590eb97e01d83105d0f41af3663e9f0d1920655fa9cee1e385"
+    },
+    {
+      "original_call": 115,
+      "source": "security\\CredentialService.java",
+      "mapper": "CredentialMapper",
+      "method": "authenticate",
+      "result_record": "CredentialRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "eabbf9e9b577a719d850ec4101547890fc7206d0dba71443352b454d0c1a1658"
+    },
+    {
+      "original_call": 116,
+      "source": "security\\CredentialService.java",
+      "mapper": "CredentialMapper",
+      "method": "countActiveCredential",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "fefdb070a4ee5184474121d8f04a4cfee6bdde12cda3708ca970e7ee8c52c15f"
+    },
+    {
+      "original_call": 117,
+      "source": "task\\TaskApplicationService.java",
+      "mapper": "TaskMapper",
+      "method": "lockCredential",
+      "result_record": "CredentialLockRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "12eab05ed649b809e2602d1f00592a88a0f67420cac8a514b870b74d65a67b98"
+    },
+    {
+      "original_call": 118,
+      "source": "task\\TaskApplicationService.java",
+      "mapper": "TaskMapper",
+      "method": "findTaskReplay",
+      "result_record": "TaskReplayRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "4c9f72cc86b0a33640be2ac4403601aa5f58c07242084b7838c503f3a8156c75"
+    },
+    {
+      "original_call": 119,
+      "source": "task\\TaskApplicationService.java",
+      "mapper": "TaskMapper",
+      "method": "insertSession",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "9dc56ba5d5a251c3cd5704f59bae27b43546c58e00f60d0cfb0b8c657538535d"
+    },
+    {
+      "original_call": 120,
+      "source": "task\\TaskApplicationService.java",
+      "mapper": "TaskMapper",
+      "method": "lockVisibleSession",
+      "result_record": "SessionLockRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "fa0f875e5763a5e561c0565580cc30d159d4831b524e850273381c7dda81856d"
+    },
+    {
+      "original_call": 121,
+      "source": "task\\TaskApplicationService.java",
+      "mapper": "TaskMapper",
+      "method": "insertTask",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "910f53c767ec915dd5f06737fe18f8a61aec6fad0ef9cd61380ca187531df7f4"
+    },
+    {
+      "original_call": 122,
+      "source": "task\\TaskApplicationService.java",
+      "mapper": "TaskMapper",
+      "method": "insertAttempt",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "352b86b6a0f7c415e329bd94863e105f0649e8c1feefd3b8e96cd7fb5cf2fac7"
+    },
+    {
+      "original_call": 123,
+      "source": "task\\TaskApplicationService.java",
+      "mapper": "TaskMapper",
+      "method": "insertGrant",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "789428f7ede79dffba613cbef0b3e4df24470a0a8983621540ac1a7a4288d376"
+    },
+    {
+      "original_call": 124,
+      "source": "task\\TaskApplicationService.java",
+      "mapper": "TaskMapper",
+      "method": "insertCommand",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "acf10e58f80768d5b0415f66689c3adb2e109d7f3ec2cd779a0f28a561a373da"
+    },
+    {
+      "original_call": 125,
+      "source": "task\\TaskApplicationService.java",
+      "mapper": "TaskMapper",
+      "method": "insertTaskAudit",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "2efb93f13c99f275caa5ad78cf07c6613c1ae470487d69a4ba9d779eb302d615"
+    },
+    {
+      "original_call": 126,
+      "source": "task\\TaskApplicationService.java",
+      "mapper": "TaskMapper",
+      "method": "receipt",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "e6a885e02f0cb9c8ad0198d5f029bb27d0651bc498d121a25ffc2eb18bbf3a4c"
+    },
+    {
+      "original_call": 127,
+      "source": "task\\TaskApplicationService.java",
+      "mapper": "TaskMapper",
+      "method": "findOwnedTask",
+      "result_record": "TaskStateRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "632def513cb1c541fc609e3799f12717c40145c42eff56cc9155f01812473737"
+    },
+    {
+      "original_call": 128,
+      "source": "task\\TaskApplicationService.java",
+      "mapper": "TaskMapper",
+      "method": "eventCoverage",
+      "result_record": "EventCoverageRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "8117a7cf07358211dfdf058542dcdf30d2b26a20c50139736e210243d4545bc2"
+    },
+    {
+      "original_call": 129,
+      "source": "task\\TaskApplicationService.java",
+      "mapper": "TaskMapper",
+      "method": "reportReference",
+      "result_record": "ReportReferenceRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "a76f384fae29bdb4fa344bd64a43774b2c9cedd7000579e45de4c194ac9f981c"
+    },
+    {
+      "original_call": 130,
+      "source": "task\\TaskApplicationService.java",
+      "mapper": "TaskMapper",
+      "method": "lockOwnedTask",
+      "result_record": "TaskStateRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "9d2386348b797ab237c7a9826b7cb12c98924138caca7ac5aa5cb61669cee3bd"
+    },
+    {
+      "original_call": 131,
+      "source": "task\\TaskApplicationService.java",
+      "mapper": "TaskMapper",
+      "method": "requestCancellation",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "3f94d59153f33403307d1457ac81028f39ef6710b453e238a6f84e394bc0fefb"
+    },
+    {
+      "original_call": 132,
+      "source": "task\\TaskApplicationService.java",
+      "mapper": "TaskMapper",
+      "method": "revokeExecution",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "1fc23afb4e61ef57076a703ee06b9c86234cd11bb3fb1c97388ab4ce074d993e"
+    },
+    {
+      "original_call": 133,
+      "source": "task\\TaskApplicationService.java",
+      "mapper": "TaskMapper",
+      "method": "originalCommand",
+      "result_record": "CommandPayloadRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "a1a2815eedf90ac9c3c52fb9db590bd7850f21233ecc223119452398d7a525d7"
+    },
+    {
+      "original_call": 134,
+      "source": "task\\TaskApplicationService.java",
+      "mapper": "TaskMapper",
+      "method": "insertCommand",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "acf10e58f80768d5b0415f66689c3adb2e109d7f3ec2cd779a0f28a561a373da"
+    },
+    {
+      "original_call": 135,
+      "source": "task\\TaskApplicationService.java",
+      "mapper": "TaskMapper",
+      "method": "reportBody",
+      "result_record": "ReportBodyRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "5ec2d05c4966db45584b343fcefc4d6ad24333ea6e837ae3d6e2ac0d1b29e4be"
+    },
+    {
+      "original_call": 136,
+      "source": "integration\\github\\webhook\\WebhookService.java",
+      "mapper": "WebhookMapper",
+      "method": "insertDelivery",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "18b5887ab90a2930e6572c8471c930510d85c8800d74205fa68c12a073b3d984"
+    },
+    {
+      "original_call": 137,
+      "source": "integration\\github\\webhook\\WebhookService.java",
+      "mapper": "WebhookMapper",
+      "method": "lockDelivery",
+      "result_record": "WebhookDeliveryRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "ec49e3b2b3ef993770b77e8280d14469bcaf2833d901dabad9e096d322544ddd"
+    },
+    {
+      "original_call": 138,
+      "source": "integration\\github\\webhook\\WebhookService.java",
+      "mapper": "WebhookMapper",
+      "method": "findBinding",
+      "result_record": "WebhookBindingRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "ee1d91c58aa56396655752e73d2b2293afd8e28fe8c23be0824ca3dd674195f2"
+    },
+    {
+      "original_call": 139,
+      "source": "integration\\github\\webhook\\WebhookService.java",
+      "mapper": "WebhookMapper",
+      "method": "lockBindingCredential",
+      "result_record": "CredentialLockRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "1cf8114e1a1f783ba87e1bad32c58b319358a802dc18937db7a53e2a9919badd"
+    },
+    {
+      "original_call": 140,
+      "source": "integration\\github\\webhook\\WebhookService.java",
+      "mapper": "WebhookMapper",
+      "method": "lockBindingProject",
+      "result_record": "RepositoryConfigurationRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "d8aaf392f444d22f08631ba1003bbde190211952b20ae8441844840c94aa18fe"
+    },
+    {
+      "original_call": 141,
+      "source": "integration\\github\\webhook\\WebhookService.java",
+      "mapper": "WebhookMapper",
+      "method": "acceptDelivery",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "144af33c8aaccea007ad38322ca7d8cb68e1b1a8b62ef472e20c96d2ae558b53"
+    },
+    {
+      "original_call": 142,
+      "source": "integration\\github\\webhook\\WebhookService.java",
+      "mapper": "WebhookMapper",
+      "method": "findDelivery",
+      "result_record": "WebhookDeliveryRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "328b96ee06256a69ce8ef703963a0ab685639d1b50ae824659b31695b31f51f6"
+    },
+    {
+      "original_call": 143,
+      "source": "integration\\github\\webhook\\WebhookService.java",
+      "mapper": "WebhookMapper",
+      "method": "ignoreDelivery",
+      "result_record": null,
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "4cc9815d470ea5581c2c6557142c6322b466c86bcac3d7eba251261d8e3c045d"
+    },
+    {
+      "original_call": 144,
+      "source": "integration\\github\\webhook\\WebhookService.java",
+      "mapper": "WebhookMapper",
+      "method": "findDelivery",
+      "result_record": "WebhookDeliveryRow",
+      "dynamic_lock": false,
+      "original_sql_or_expression_sha256": "328b96ee06256a69ce8ef703963a0ab685639d1b50ae824659b31695b31f51f6"
+    }
+  ]
+}

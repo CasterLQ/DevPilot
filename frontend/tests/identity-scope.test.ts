@@ -16,9 +16,14 @@ describe("identity and project scope", () => {
     useWorkspaceStore.getState().reset();
     expect(getProposalIntent(bob)).toBeNull();
   });
-  it("includes both authenticated user and project in resource keys", () => {
+  it("includes authenticated user, tenant and project in resource keys", () => {
+    useWorkspaceStore.getState().setIdentity("user-1", ["project-1"], "project-1", "tenant-1");
     expect(scopedQueryKey("user-1", "project-1", "tasks", "task-1")).toEqual([
-      "user", "user-1", "project", "project-1", "tasks", "task-1",
+      "user", "user-1", "tenant", "tenant-1", "project", "project-1", "tasks", "task-1",
+    ]);
+    useWorkspaceStore.getState().reset();
+    expect(scopedQueryKey("user-1", "project-1", "tasks", "task-1")).toEqual([
+      "user", "user-1", "tenant", "", "project", "project-1", "tasks", "task-1",
     ]);
   });
 

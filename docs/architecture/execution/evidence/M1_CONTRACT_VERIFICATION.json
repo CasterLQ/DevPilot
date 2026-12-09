@@ -1,0 +1,72 @@
+{
+  "stage": "M1 Task 2",
+  "date": "2026-11-16",
+  "base_commit": "8917229d808374bf538164502e37561f54d0478d",
+  "reviewed_commit": "2e6fd4a",
+  "shared_cases": 93,
+  "results": {
+    "python": {
+      "passed": 97,
+      "seconds": 0.53,
+      "log": "artifacts/m1-contract-python-final.log",
+      "sha256": "538a6942dc7e75b5c64da4918f9e3a8cdee946710160513ed3ab4064e278a74b"
+    },
+    "java": {
+      "tests": "98",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.813",
+      "log": "artifacts/m1-contract-java-final.log",
+      "sha256": "ccc9b33f628305f7567466d33b4b4f0e34c3dea1c1d20a80d7fa7a6ef5782f6d"
+    }
+  },
+  "source_sha256": {
+    "contracts/java/src/main/java/com/devpilot/contracts/ContractException.java": "ca819f314cda2d248161ebda885fe38f0b93172c256c0c6092fd281dd797c5f4",
+    "contracts/java/src/main/java/com/devpilot/contracts/ContractValidator.java": "21876ddd21e50e07ad612cef1283d3280b311a75a9c0f154298f80ce7941f96d",
+    "contracts/python/devpilot_contracts/__init__.py": "608165f6d7bc7806c89436e22228215c7573c323dc633099559a03267f649bed",
+    "contracts/python/devpilot_contracts/validation.py": "da2932745023d0b55a82d02a02d309192bb0bbf05d928d96cabc8a4c9922ffb4",
+    "contracts/README.md": "e5275d3bb8790d26461da07b4b8e61e5e60bf1209055b7f6276ee798d7b4bdd0",
+    "contracts/tests/java/.gitignore": "b53ee26e6ff1da219b0563333a76d2c9ec19eec713d6ee54e11a1edacb0e9f3d",
+    "contracts/tests/java/pom.xml": "e7afd66607058e3f3cde32b4a4fff21d20e35c811c1167c574551a7d94ed54fa",
+    "contracts/tests/java/src/test/java/com/devpilot/contracts/ContractParityTest.java": "8c8bc739cee724016a1bfc3a85a33b15ea100a217b9018631bd66ef7cfb4243d",
+    "contracts/tests/python/pyproject.toml": "14daf97445de7eb0843de2c752d30d9c851088bae130df05ce8375b1c2f74dcd",
+    "contracts/tests/python/test_contracts.py": "8bfbc85876fb7845e24326e79f837c66f9eb0b8e47558b25f2e14a5d29d49cd7",
+    "contracts/tests/python/uv.lock": "fce4128580649e4ccca37d3c1c3572bf85807de4bf32685ba9bc2238ec866ed7",
+    "contracts/v1/analysis-requested.schema.json": "5fc64b82373b924d8769735ded8d26d918fd742096381ccc421645380eb007ff",
+    "contracts/v1/cancel-requested.schema.json": "b3ef317523fc025144d96b614614b680a5f21df49d83983ab80fc5cbc693764a",
+    "contracts/v1/cases.json": "a67bdc15fe7f6213dcbc65dc9ff395048ddfd781d30115a4496c11d6304b52a5",
+    "contracts/v1/envelope.schema.json": "846d987962ef9136bd53454549ced102fbfa3ed4291e6ed23a24f597f84cdcff",
+    "contracts/v1/examples/analysis-requested.json": "801955b9aaf12ae30ec9820e329ae808a2beeb7a25952636e8e4878a86bd4ee2",
+    "contracts/v1/examples/cancel-requested.json": "ba52a4691b323445868d1762df5225e283ac21ad8fb75493fdd39107e78b4b02",
+    "contracts/v1/examples/execution-accepted.json": "e578ae268687c9d620181a8ed7252fd39206ecb359b761a666d677b6af5fd43d",
+    "contracts/v1/examples/execution-cancelled.json": "32937cdbca94c129153e4706119d92d878de14ade9ba146a86235828c01db965",
+    "contracts/v1/examples/execution-context-prepared.json": "6a106695a0df9566178855dbfd0e778d7eab4daff03b62af7e343ab229d5b1e2",
+    "contracts/v1/examples/execution-failed.json": "b2e1ea1127619c77e929f86d97ec76f95f9ba064d472588f0f3909b254b0e01c",
+    "contracts/v1/examples/execution-finished.json": "a5380cfe567517f3541915e4857663587a91d70d11d1f9a3bf215b4d64a79492",
+    "contracts/v1/examples/execution-heartbeat.json": "9bc12fb6766c6b7abadcaef285fba29644fccb98831e27597aed19071f2b0609",
+    "contracts/v1/examples/execution-lost.json": "6ded3b371dd7926be94da495bb86b17914562e2b1fa7232560d69156698179d9",
+    "contracts/v1/examples/execution-report-ready.json": "92a180415e671016325fffbae144fdee6bd9fa0e43843cfee550e662527d0154",
+    "contracts/v1/examples/execution-stage-changed.json": "2a34a1138955c60a523bfee2fcfc62937f2c632e191bcfc9eec922a35a350461",
+    "contracts/v1/examples/execution-started.json": "7e7fac5ea89eb1122006e8430a7f13ed2e2a6d87cd0d0c460b4c7f15ef8a9a95",
+    "contracts/v1/examples/execution-tool-completed.json": "63e2609e5cdc11a6941c12732d94ae49aa8ce398757eca471dccdf35d6cc4700",
+    "contracts/v1/examples/execution-usage-reported.json": "23332f4c25678e4ea85e127ab1423cf481efb913c2b7deb5e4a99c597f643f6a",
+    "contracts/v1/examples/invalid/forged-repository-url.json": "7dc3bfa1d126c91102b035fc2cd8b93b7abd5ae3159d028a49ade2d147bd5fa1",
+    "contracts/v1/examples/invalid/missing-grant.json": "eb6cba6720af0495dceeff811a5e000ae8d3962e1e2aad3a3027170d86dd079a",
+    "contracts/v1/examples/invalid/negative-generation.json": "02491a06cb1a4538b2f6a279a6abc95417f87319a7c0ee2e0821ea5f0b9cd15d",
+    "contracts/v1/examples/invalid/unknown-field.json": "0391ff685dfb80a3e6dc5501b63d883856c35c3985410dfdd7a7760082a2229e",
+    "contracts/v1/examples/invalid/unknown-version.json": "fa99ac8d4e97a6acc8649c82d584e5f7faef3931afc97858930f965f93525bd2",
+    "contracts/v1/examples/invalid/wrong-type.json": "44b446eaaf4a66a05f04aebd9010b2c88c14748eb6e7ef363096c78d6060a83b",
+    "contracts/v1/examples/invalid/zero-budget.json": "455de206f25f85ecf1c716124aba90647451c7b1a6d80c95511c26b76e64b52a",
+    "contracts/v1/examples/task-receipt.json": "6b2365741d6f4c28f8e080f7deb79780e8e98686e6e11e67f8fef52e658893e5",
+    "contracts/v1/examples/task-request.json": "17bc5e8fc579a1664eea80053bfb41b2bbf7423f2e87f1e389077ae3c604f1af",
+    "contracts/v1/execution-event.schema.json": "84e5dc805a7035d16b434b9f13ee197ef0cd63844201f011473fb9b8dd754f30",
+    "contracts/v1/task-receipt.schema.json": "eb6c0da55eb6375ba1e8dbb293f90acb3698f682b26518a304e17b6e76f9cbde",
+    "contracts/v1/task-request.schema.json": "3840bf8491a14e901ae58ec5155eecf7b3314846470719fddbedd266b4d69eba"
+  },
+  "limitations": [
+    "Contract validation only; no HTTP/RBAC/MQ runtime implemented",
+    "1001-4300 digit illegal integer error classifications differ; normalize before Task3 HTTP mapping",
+    "No VM, external model, or GitHub Issue write in this batch"
+  ]
+}

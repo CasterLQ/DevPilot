@@ -1,0 +1,4 @@
+CREATE TABLE m0_java_probe (
+    id VARCHAR(64) PRIMARY KEY,
+    body VARCHAR(255) NOT NULL
+) CHARACTER SET utf8mb4;

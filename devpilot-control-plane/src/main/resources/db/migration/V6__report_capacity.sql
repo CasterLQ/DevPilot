@@ -1,0 +1,1 @@
+ALTER TABLE analysis_report MODIFY body LONGBLOB NOT NULL;

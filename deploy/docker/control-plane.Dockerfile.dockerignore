@@ -1,0 +1,7 @@
+**
+!devpilot-control-plane/
+!devpilot-control-plane/target/
+!devpilot-control-plane/target/devpilot-control-plane-0.1.0.jar
+!deploy/
+!deploy/docker/
+!deploy/docker/Healthcheck.java

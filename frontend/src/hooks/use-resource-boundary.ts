@@ -8,7 +8,7 @@ import { ApiError } from "@/types/api";
 export function resourceError(error: unknown) {
   if (error instanceof ApiError) {
     if (error.status === 400) return "输入未被接受，请检查内容、编码或敏感信息";
-    if (error.status === 409) return "资源状态冲突或项目忙，请刷新当前状态后核对";
+    if (error.status === 409) return error.message;
     if (error.status === 413) return "文件超出允许大小";
     if (error.status === 422) return "参数或内容长度无效，请修改后提交";
     if ([502, 503, 504].includes(error.status)) return "操作结果需要核对，请刷新实际状态后决定后续操作";
@@ -24,6 +24,11 @@ export function useResourceBoundary(userId: string, projectId: string, resource:
   const [busy, setBusy] = useState(false);
   const [accessError, setAccessError] = useState<string | null>(null);
   const [operationError, setOperationError] = useState<string | null>(null);
+  const cancel = useCallback(() => {
+    pending.current?.abort();
+    pending.current = null;
+    if (active.current) { setBusy(false); setOperationError(null); }
+  }, []);
   const onError = useCallback((error: unknown) => {
     if (active.current && error instanceof ApiError && [401, 403, 404].includes(error.status)) {
       setAccessError(error.message);
@@ -89,5 +94,5 @@ export function useResourceBoundary(userId: string, projectId: string, resource:
       if (pending.current === controller) pending.current = null;
     }
   }
-  return { accessError, operationError, busy, onError, run, retryAccess };
+  return { accessError, operationError, busy, onError, run, retryAccess, cancel };
 }

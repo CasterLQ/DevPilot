@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.devpilot.control.persistence.mapper.ExecutionMapper">
+  <resultMap id="AttemptEpochRow" type="com.devpilot.control.persistence.row.PersistenceRows$AttemptEpochRow">
+    <constructor>
+      <arg column="lease_epoch" name="leaseEpoch" javaType="java.lang.Long"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="EventCoverageRow" type="com.devpilot.control.persistence.row.PersistenceRows$EventCoverageRow">
+    <constructor>
+      <arg column="received" name="received" javaType="java.lang.Long"/>
+      <arg column="highest" name="highest" javaType="java.lang.Long"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="ExecutionCommandRow" type="com.devpilot.control.persistence.row.PersistenceRows$ExecutionCommandRow">
+    <constructor>
+      <arg column="lifecycle" name="lifecycle" javaType="java.lang.String"/>
+      <arg column="payload" name="payload" javaType="_byte[]"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="ExecutionEventRow" type="com.devpilot.control.persistence.row.PersistenceRows$ExecutionEventRow">
+    <constructor>
+      <arg column="payload" name="payload" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="InboxRow" type="com.devpilot.control.persistence.row.PersistenceRows$InboxRow">
+    <constructor>
+      <arg column="payload_hash" name="payloadHash" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="StreamCursorRow" type="com.devpilot.control.persistence.row.PersistenceRows$StreamCursorRow">
+    <constructor>
+      <arg column="task_sequence" name="taskSequence" javaType="java.lang.Long"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="StreamEventRow" type="com.devpilot.control.persistence.row.PersistenceRows$StreamEventRow">
+    <constructor>
+      <arg column="event_id" name="eventId" javaType="java.lang.String"/>
+      <arg column="task_sequence" name="taskSequence" javaType="java.lang.Long"/>
+      <arg column="payload" name="payload" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="TaskBindingRow" type="com.devpilot.control.persistence.row.PersistenceRows$TaskBindingRow">
+    <constructor>
+      <arg column="tenant_id" name="tenantId" javaType="java.lang.String"/>
+      <arg column="project_id" name="projectId" javaType="java.lang.String"/>
+      <arg column="task_id" name="taskId" javaType="java.lang.String"/>
+      <arg column="execution_id" name="executionId" javaType="java.lang.String"/>
+      <arg column="attempt_no" name="attemptNo" javaType="java.lang.Long"/>
+      <arg column="generation" name="generation" javaType="java.lang.Long"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="TaskStateRow" type="com.devpilot.control.persistence.row.PersistenceRows$TaskStateRow">
+    <constructor>
+      <arg column="task_id" name="taskId" javaType="java.lang.String"/>
+      <arg column="tenant_id" name="tenantId" javaType="java.lang.String"/>
+      <arg column="project_id" name="projectId" javaType="java.lang.String"/>
+      <arg column="requester_id" name="requesterId" javaType="java.lang.String"/>
+      <arg column="session_id" name="sessionId" javaType="java.lang.String"/>
+      <arg column="idempotency_key" name="idempotencyKey" javaType="java.lang.String"/>
+      <arg column="payload_hash" name="payloadHash" javaType="java.lang.String"/>
+      <arg column="goal" name="goal" javaType="java.lang.String"/>
+      <arg column="lifecycle" name="lifecycle" javaType="java.lang.String"/>
+      <arg column="outcome" name="outcome" javaType="java.lang.String"/>
+      <arg column="task_completed" name="taskCompleted" javaType="java.lang.Boolean"/>
+      <arg column="execution_id" name="executionId" javaType="java.lang.String"/>
+      <arg column="attempt_no" name="attemptNo" javaType="java.lang.Long"/>
+      <arg column="generation" name="generation" javaType="java.lang.Long"/>
+      <arg column="receipt_json" name="receiptJson" javaType="java.lang.String"/>
+      <arg column="created_at" name="createdAt" javaType="java.sql.Timestamp"/>
+      <arg column="updated_at" name="updatedAt" javaType="java.sql.Timestamp"/>
+      <arg column="event_sequence" name="eventSequence" javaType="java.lang.Long"/>
+    </constructor>
+  </resultMap>
+  <select id="findStreamCursor" resultMap="StreamCursorRow">
+    SELECT task_sequence FROM task_event WHERE event_id=#{eventId} AND task_id=#{taskId} AND tenant_id=#{tenantId}
+  </select>
+  <select id="listStreamEvents" resultMap="StreamEventRow">
+    SELECT event_id,task_sequence,payload FROM task_event WHERE task_id=#{taskId} AND tenant_id=#{tenantId} AND task_sequence&gt;#{taskSequence} ORDER BY task_sequence LIMIT 20
+  </select>
+  <select id="findAuthorizedCommand" resultMap="ExecutionCommandRow">
+    SELECT t.lifecycle,o.payload FROM analysis_task t JOIN outbox_event o ON o.task_id=t.task_id
+WHERE t.tenant_id=#{tenantId} AND t.project_id=#{projectId} AND t.task_id=#{taskId} AND t.execution_id=#{executionId} AND t.generation=#{generation} AND t.attempt_no=#{attemptNo}
+  AND o.routing_key=#{routingKey}
+  </select>
+  <select id="countActiveGrant" resultType="java.lang.Integer">
+    SELECT COUNT(*) FROM execution_grant g
+JOIN project_membership m ON g.tenant_id=m.tenant_id AND g.project_id=m.project_id AND g.user_id=m.user_id
+JOIN project p ON p.tenant_id=g.tenant_id AND p.project_id=g.project_id
+JOIN app_user u ON u.tenant_id=g.tenant_id AND u.user_id=g.user_id JOIN tenant n ON n.tenant_id=g.tenant_id
+WHERE g.grant_ref=#{grantRef} AND g.execution_id=#{executionId} AND g.generation=#{generation} AND NOT g.revoked
+  AND g.expires_at&gt;CURRENT_TIMESTAMP(6) AND g.auth_version=m.auth_version AND m.enabled AND p.enabled AND u.enabled AND n.enabled
+  AND m.role IN ('ANALYST','ADMIN') AND p.config_version=#{configVersion}
+  </select>
+  <select id="findTaskBinding" resultMap="TaskBindingRow">
+    SELECT tenant_id,project_id,task_id,execution_id,attempt_no,generation FROM analysis_task WHERE execution_id=#{executionId}
+  </select>
+  <select id="eventCoverage" resultMap="EventCoverageRow">
+    SELECT COUNT(*) AS received,COALESCE(MAX(sequence),0) AS highest FROM execution_event WHERE execution_id=#{executionId}
+  </select>
+  <select id="firstSequence" resultType="java.lang.Long">
+    SELECT COALESCE(MIN(sequence),0) FROM execution_event WHERE execution_id=#{executionId}
+  </select>
+  <select id="lastContiguousSequence" resultType="java.lang.Long">
+    SELECT MIN(e.sequence) FROM execution_event e LEFT JOIN execution_event n
+ON n.execution_id=e.execution_id AND n.sequence=e.sequence+1
+WHERE e.execution_id=#{executionId} AND n.sequence IS NULL
+  </select>
+  <select id="findInbox" resultMap="InboxRow">
+    SELECT payload_hash FROM inbox_message WHERE consumer_name='execution' AND message_id=#{messageId}
+  </select>
+  <select id="lockProjectionTask" resultMap="TaskStateRow">
+    SELECT * FROM analysis_task WHERE task_id=#{taskId} AND tenant_id=#{tenantId} AND project_id=#{projectId} FOR UPDATE
+  </select>
+  <select id="findExecutionEvent" resultMap="ExecutionEventRow">
+    SELECT payload FROM execution_event WHERE execution_id=#{executionId} AND sequence=#{sequence}
+  </select>
+  <update id="insertInbox">
+    INSERT INTO inbox_message(consumer_name,message_id,payload_hash) VALUES ('execution',#{messageId},#{payloadHash})
+  </update>
+  <select id="lockAttempt" resultMap="AttemptEpochRow">
+    SELECT lease_epoch FROM task_attempt WHERE execution_id=#{executionId} FOR UPDATE
+  </select>
+  <update id="insertExecutionEvent">
+    INSERT INTO execution_event(execution_id,sequence,payload) VALUES (#{executionId},#{sequence},#{payload})
+  </update>
+  <update id="advanceLease">
+    UPDATE task_attempt SET lease_epoch=GREATEST(lease_epoch,#{epoch}) WHERE execution_id=#{executionId}
+  </update>
+  <update id="markDispatched">
+    UPDATE analysis_task SET lifecycle='DISPATCHED' WHERE task_id=#{taskId}
+  </update>
+  <update id="markAttemptAccepted">
+    UPDATE task_attempt SET state='ACCEPTED' WHERE execution_id=#{executionId}
+  </update>
+  <update id="markRunning">
+    UPDATE analysis_task SET lifecycle='RUNNING' WHERE task_id=#{taskId}
+  </update>
+  <update id="markAttemptRunning">
+    UPDATE task_attempt SET state='RUNNING' WHERE execution_id=#{executionId}
+  </update>
+  <update id="insertReport">
+    INSERT INTO analysis_report VALUES (#{executionId},#{artifactRef},#{body})
+  </update>
+  <update id="finishTask">
+    UPDATE analysis_task SET lifecycle=#{lifecycle},outcome=#{outcome},task_completed=#{taskCompleted} WHERE task_id=#{taskId}
+  </update>
+  <update id="finishAttempt">
+    UPDATE task_attempt SET state=#{state} WHERE execution_id=#{executionId}
+  </update>
+  <update id="insertTaskEvent">
+    INSERT INTO task_event(event_id,tenant_id,project_id,task_id,task_sequence,event_type,payload) VALUES (#{eventId},#{tenantId},#{projectId},#{taskId},#{taskSequence},#{eventType},#{payload})
+  </update>
+  <update id="advanceTaskSequence">
+    UPDATE analysis_task SET event_sequence=#{eventSequence} WHERE task_id=#{taskId}
+  </update>
+  <select id="findGapEvents" resultMap="ExecutionEventRow">
+    SELECT e.payload FROM execution_event e JOIN
+  (SELECT execution_id,MAX(sequence) AS last_sequence FROM execution_event GROUP BY execution_id HAVING MAX(sequence)&gt;COUNT(*)) g
+  ON e.execution_id=g.execution_id AND e.sequence=g.last_sequence LIMIT 10
+  </select>
+</mapper>

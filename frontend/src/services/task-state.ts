@@ -9,6 +9,13 @@ const knownLifecycles = new Set([
 ]);
 
 export function getTaskPresentation(task: TaskView) {
+  if (["QUEUED", "DISPATCHED", "RUNNING", "SUCCEEDED", "FAILED", "CANCEL_REQUESTED", "CANCELLED"].includes(task.lifecycle ?? "")) {
+    const successful = task.lifecycle === "SUCCEEDED" && task.outcome === "completed" && task.task_completed === true;
+    const labels: Record<string, string> = { QUEUED: "排队中", DISPATCHED: "已派发", RUNNING: "执行中", CANCEL_REQUESTED: "取消处理中", CANCELLED: "已取消", FAILED: "执行失败" };
+    const outcomeLabels: Record<string, string> = { insufficient_evidence: "证据不足", needs_clarification: "需要补充信息" };
+    const label = successful ? "已完成" : task.lifecycle === "SUCCEEDED" ? outcomeLabels[task.outcome ?? ""] ?? "执行结束，业务未完成" : labels[task.lifecycle!];
+    return { label, isBusinessSuccess: successful, lateCancel: false };
+  }
   const lifecycle = task.lifecycle?.toLowerCase() ?? "";
   const successful = task.task_completed === true
     && (!lifecycle || lifecycle === "completed")

@@ -1,0 +1,27 @@
+[
+  {
+    "input": {
+      "repository": "suite/test",
+      "title": "中文标题",
+      "body": "第一行\n第二行\n\n<!-- devpilot-operation:operation-example -->",
+      "evidence": [
+        "knowledge:中文",
+        "https://github.com/suite/test/issues/1"
+      ],
+      "risk": "Creates one Issue."
+    },
+    "sha256": "47837bda9703eb1b8e8ed9451ba3ab3dc7c853e2f481176e843d6b43ef12456b"
+  },
+  {
+    "input": {
+      "title": "Emoji 🚀",
+      "repository": "suite/test",
+      "body": "quotes \" and slash \\ and tab\t",
+      "risk": "fixture",
+      "evidence": [
+        "reference:1"
+      ]
+    },
+    "sha256": "43c485494b482732f0c0d489399f80e7295ecc4198bd78042b9e9cf7b804044c"
+  }
+]

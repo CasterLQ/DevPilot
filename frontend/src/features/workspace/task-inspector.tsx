@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { TaskEvent, TaskView } from "@/types/api";
 import { getTaskPresentation } from "@/services/task-state";
+import { RuntimeTelemetryCards, SecurityAuditBanner, SpanWaterfall } from "./runtime-cards";
 
 const tabs = ["Plan", "Agents", "Tools", "Sources", "Context", "Trace"] as const;
 function Json({ value }: { value: unknown }) { return <pre className="inspector-json">{JSON.stringify(value, null, 2)}</pre>; }
@@ -23,14 +24,15 @@ export function TaskInspector({ task, events, taskId }: { task?: TaskView; event
     </div></li>)}</ol> : <p className="inspector-empty">后端尚无此类数据。</p>;
   return <aside className="workspace-inspector panel" aria-label="任务检查器">
     <div className="workspace-side-heading">任务检查器</div><div className="inspector-id"><span className="tiny-label">TASK ID</span><code data-testid="active-task-id">{taskId ?? task?.task_id ?? "尚未提交"}</code></div>
-    {task && <section className="inspector-section"><div className="result-status" data-testid="task-state">{getTaskPresentation(task).label}</div><p className="inspector-empty">业务完成：{getTaskPresentation(task).isBusinessSuccess ? "是" : "否"} · 原生状态：{task.native_status ?? "未提供"}</p>{task.reason_code && <p className="inspector-empty">原因：{task.reason_code}</p>}{task.operation_state && <p className="inspector-empty">外部操作：{task.operation_state}</p>}{task.late_cancel && <p className="workspace-alert">取消前操作已完成，请核对已有结果。</p>}</section>}
+    {task && <section className="inspector-section"><div className="result-status" data-testid="task-state">{getTaskPresentation(task).label}</div><p className="inspector-empty">业务完成：{getTaskPresentation(task).isBusinessSuccess ? "是" : "否"} · 原生状态：{task.native_status ?? "未提供"}</p>{task.reason_code && <p className="inspector-empty">原因：{task.reason_code}</p>}{task.operation_state && <p className="inspector-empty">外部操作：{task.operation_state}</p>}{task.late_cancel && <p className="workspace-alert">取消前操作已完成，请核对已有结果。</p>}<SecurityAuditBanner content={task.content} compact /><RuntimeTelemetryCards content={task.content} /></section>}
+    {task?.event_coverage === "gap" && <p className="workspace-alert">执行轨迹存在缺口，请结合任务状态与已发布报告核对。</p>}
     <div className="inspector-tabs" role="tablist" aria-label="执行数据面板">{tabs.map((name, index) => <button type="button" role="tab" aria-selected={tab === name} tabIndex={tab === name ? 0 : -1} aria-controls={`inspector-${name}`} id={`inspector-tab-${name}`} key={name} onClick={() => setTab(name)} onKeyDown={(event) => {
       if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
       event.preventDefault(); const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
       setTab(tabs[next]); document.getElementById(`inspector-tab-${tabs[next]}`)?.focus();
     }}>{name}</button>)}</div>
     <section role="tabpanel" id={`inspector-${tab}`} aria-labelledby={`inspector-tab-${tab}`} className="inspector-section">
-      {tab === "Trace" && showEvents(events)}
+      {tab === "Trace" && <><SpanWaterfall content={task?.content} />{showEvents(events)}</>}
       {tab === "Tools" && showEvents(toolEvents)}
       {tab === "Agents" && showEvents(agentEvents)}
       {tab === "Context" && <>{showEvents(contextEvents)}{task?.content?.context_manifest !== undefined && <Json value={task.content.context_manifest} />}</>}

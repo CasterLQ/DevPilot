@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ControlIdentitySchema } from "./identity";
 
 export const TaskEventSchema = z.object({
   event_id: z.string(), task_id: z.string(), run_id: z.string().optional(),
@@ -59,7 +60,8 @@ export const TaskSummarySchema = z.object({
 
 export const TaskPageSchema = z.object({ items: z.array(TaskSummarySchema), ...paginationShape });
 
-export const CurrentIdentitySchema = z.object({
-  user_id: z.string().min(1),
-  projects: z.array(z.object({ project_id: z.string().min(1), roles: z.array(z.string()) }).passthrough()),
-}).passthrough();
+// Keep existing page props usable during migration, with Java role values.
+export const CurrentIdentitySchema = ControlIdentitySchema.transform((identity) => ({
+  ...identity,
+  projects: identity.projects.map((project) => ({ ...project, roles: [project.role] })),
+}));

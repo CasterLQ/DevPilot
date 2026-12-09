@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.devpilot.control.persistence.mapper.GovernanceMapper">
+  <resultMap id="CommandPayloadRow" type="com.devpilot.control.persistence.row.PersistenceRows$CommandPayloadRow">
+    <constructor><arg column="payload" name="payload" javaType="_byte[]"/></constructor>
+  </resultMap>
+  <resultMap id="ActionIdRow" type="com.devpilot.control.persistence.row.PersistenceRows$ActionIdRow">
+    <constructor>
+      <arg column="action_id" name="actionId" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="ApprovalRow" type="com.devpilot.control.persistence.row.PersistenceRows$ApprovalRow">
+    <constructor>
+      <arg column="approval_id" name="approvalId" javaType="java.lang.String"/>
+      <arg column="action_id" name="actionId" javaType="java.lang.String"/>
+      <arg column="version" name="version" javaType="java.lang.Long"/>
+      <arg column="decision" name="decision" javaType="java.lang.String"/>
+      <arg column="approver_id" name="approverId" javaType="java.lang.String"/>
+      <arg column="approver_credential_id" name="approverCredentialId" javaType="java.lang.String"/>
+      <arg column="approver_auth_version" name="approverAuthVersion" javaType="java.lang.Long"/>
+      <arg column="decided_at" name="decidedAt" javaType="java.sql.Timestamp"/>
+      <arg column="approved_hash" name="approvedHash" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="CredentialLockRow" type="com.devpilot.control.persistence.row.PersistenceRows$CredentialLockRow">
+    <constructor>
+      <arg column="credential_id" name="credentialId" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="ExecutionEventRow" type="com.devpilot.control.persistence.row.PersistenceRows$ExecutionEventRow">
+    <constructor>
+      <arg column="payload" name="payload" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="GovernanceAuditRow" type="com.devpilot.control.persistence.row.PersistenceRows$GovernanceAuditRow">
+    <constructor>
+      <arg column="audit_id" name="auditId" javaType="java.lang.String"/>
+      <arg column="actor_id" name="actorId" javaType="java.lang.String"/>
+      <arg column="event_type" name="eventType" javaType="java.lang.String"/>
+      <arg column="detail" name="detail" javaType="java.lang.String"/>
+      <arg column="created_at" name="createdAt" javaType="java.sql.Timestamp"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="GovernedActionRow" type="com.devpilot.control.persistence.row.PersistenceRows$GovernedActionRow">
+    <constructor>
+      <arg column="action_id" name="actionId" javaType="java.lang.String"/>
+      <arg column="tenant_id" name="tenantId" javaType="java.lang.String"/>
+      <arg column="project_id" name="projectId" javaType="java.lang.String"/>
+      <arg column="requester_id" name="requesterId" javaType="java.lang.String"/>
+      <arg column="requester_credential_id" name="requesterCredentialId" javaType="java.lang.String"/>
+      <arg column="requester_auth_version" name="requesterAuthVersion" javaType="java.lang.Long"/>
+      <arg column="config_version" name="configVersion" javaType="java.lang.Long"/>
+      <arg column="source_task_id" name="sourceTaskId" javaType="java.lang.String"/>
+      <arg column="source_execution_id" name="sourceExecutionId" javaType="java.lang.String"/>
+      <arg column="source_report_hash" name="sourceReportHash" javaType="java.lang.String"/>
+      <arg column="source_artifact_id" name="sourceArtifactId" javaType="java.lang.String"/>
+      <arg column="request_key" name="requestKey" javaType="java.lang.String"/>
+      <arg column="payload" name="payload" javaType="java.lang.String"/>
+      <arg column="content_hash" name="contentHash" javaType="java.lang.String"/>
+      <arg column="expires_at" name="expiresAt" javaType="java.sql.Timestamp"/>
+      <arg column="state" name="state" javaType="java.lang.String"/>
+      <arg column="reason_code" name="reasonCode" javaType="java.lang.String"/>
+      <arg column="late_cancel" name="lateCancel" javaType="java.lang.Boolean"/>
+      <arg column="created_at" name="createdAt" javaType="java.sql.Timestamp"/>
+      <arg column="updated_at" name="updatedAt" javaType="java.sql.Timestamp"/>
+      <arg column="expired" name="expired" javaType="java.lang.Boolean"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="OperationRow" type="com.devpilot.control.persistence.row.PersistenceRows$OperationRow">
+    <constructor>
+      <arg column="operation_id" name="operationId" javaType="java.lang.String"/>
+      <arg column="action_id" name="actionId" javaType="java.lang.String"/>
+      <arg column="state" name="state" javaType="java.lang.String"/>
+      <arg column="permit_id" name="permitId" javaType="java.lang.String"/>
+      <arg column="consumed_at" name="consumedAt" javaType="java.sql.Timestamp"/>
+      <arg column="dispatch_count" name="dispatchCount" javaType="java.lang.Integer"/>
+      <arg column="claim_token" name="claimToken" javaType="java.lang.String"/>
+      <arg column="claim_until" name="claimUntil" javaType="java.sql.Timestamp"/>
+      <arg column="issue_number" name="issueNumber" javaType="java.lang.Long"/>
+      <arg column="issue_url" name="issueUrl" javaType="java.lang.String"/>
+      <arg column="error_code" name="errorCode" javaType="java.lang.String"/>
+      <arg column="created_at" name="createdAt" javaType="java.sql.Timestamp"/>
+      <arg column="updated_at" name="updatedAt" javaType="java.sql.Timestamp"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="ProposalReplayRow" type="com.devpilot.control.persistence.row.PersistenceRows$ProposalReplayRow">
+    <constructor>
+      <arg column="action_id" name="actionId" javaType="java.lang.String"/>
+      <arg column="source_task_id" name="sourceTaskId" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="SourceProjectRow" type="com.devpilot.control.persistence.row.PersistenceRows$SourceProjectRow">
+    <constructor>
+      <arg column="project_id" name="projectId" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="SourceReportRow" type="com.devpilot.control.persistence.row.PersistenceRows$SourceReportRow">
+    <constructor>
+      <arg column="body" name="body" javaType="_byte[]"/>
+      <arg column="artifact_ref" name="artifactRef" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="TaskStateRow" type="com.devpilot.control.persistence.row.PersistenceRows$TaskStateRow">
+    <constructor>
+      <arg column="task_id" name="taskId" javaType="java.lang.String"/>
+      <arg column="tenant_id" name="tenantId" javaType="java.lang.String"/>
+      <arg column="project_id" name="projectId" javaType="java.lang.String"/>
+      <arg column="requester_id" name="requesterId" javaType="java.lang.String"/>
+      <arg column="session_id" name="sessionId" javaType="java.lang.String"/>
+      <arg column="idempotency_key" name="idempotencyKey" javaType="java.lang.String"/>
+      <arg column="payload_hash" name="payloadHash" javaType="java.lang.String"/>
+      <arg column="goal" name="goal" javaType="java.lang.String"/>
+      <arg column="lifecycle" name="lifecycle" javaType="java.lang.String"/>
+      <arg column="outcome" name="outcome" javaType="java.lang.String"/>
+      <arg column="task_completed" name="taskCompleted" javaType="java.lang.Boolean"/>
+      <arg column="execution_id" name="executionId" javaType="java.lang.String"/>
+      <arg column="attempt_no" name="attemptNo" javaType="java.lang.Long"/>
+      <arg column="generation" name="generation" javaType="java.lang.Long"/>
+      <arg column="receipt_json" name="receiptJson" javaType="java.lang.String"/>
+      <arg column="created_at" name="createdAt" javaType="java.sql.Timestamp"/>
+      <arg column="updated_at" name="updatedAt" javaType="java.sql.Timestamp"/>
+      <arg column="event_sequence" name="eventSequence" javaType="java.lang.Long"/>
+    </constructor>
+  </resultMap>
+  <update id="decideApproval">
+    UPDATE approval_record SET decision=#{decision},version=version+1,approver_id=#{approverId},approver_credential_id=#{approverCredentialId},approver_auth_version=#{approverAuthVersion},approved_hash=#{approvedHash},decided_at=CURRENT_TIMESTAMP(6) WHERE action_id=#{actionId}
+  </update>
+  <update id="setActionState">
+    UPDATE governed_action SET state=#{state} WHERE action_id=#{actionId}
+  </update>
+  <select id="findApprovalAction" resultMap="ActionIdRow">
+    SELECT a.action_id FROM approval_record r JOIN governed_action a ON a.action_id=r.action_id WHERE r.approval_id=#{approvalId} AND a.tenant_id=#{tenantId}
+  </select>
+  <update id="revokeApproval">
+    UPDATE approval_record SET decision='REVOKED',version=version+1 WHERE action_id=#{actionId}
+  </update>
+  <update id="revokeAction">
+    UPDATE governed_action SET state='REVOKED',reason_code='approval_revoked' WHERE action_id=#{actionId}
+  </update>
+  <select id="lockCredential" resultMap="CredentialLockRow">
+    SELECT credential_id FROM access_credential WHERE credential_id=#{credentialId} AND tenant_id=#{tenantId} AND user_id=#{userId} AND enabled AND (expires_at IS NULL OR expires_at&gt;CURRENT_TIMESTAMP(6)) FOR UPDATE
+  </select>
+  <select id="findAction" resultMap="GovernedActionRow">
+    SELECT *,expires_at&lt;=CURRENT_TIMESTAMP(6) AS expired FROM governed_action WHERE action_id=#{actionId}
+    <if test="lock">FOR UPDATE</if>
+  </select>
+  <select id="findApproval" resultMap="ApprovalRow">
+    SELECT * FROM approval_record WHERE action_id=#{actionId}
+    <if test="lock">FOR UPDATE</if>
+  </select>
+  <select id="findOperation" resultMap="OperationRow">
+    SELECT * FROM operation_ledger WHERE action_id=#{actionId}
+    <if test="lock">FOR UPDATE</if>
+  </select>
+  <select id="findSourceTask" resultMap="TaskStateRow">
+    SELECT * FROM analysis_task WHERE task_id=#{taskId} AND tenant_id=#{tenantId} AND requester_id=#{requesterId} AND project_id=#{projectId}
+    <if test="lock">FOR UPDATE</if>
+  </select>
+  <select id="findSourceReport" resultMap="SourceReportRow">
+    SELECT body,artifact_ref FROM analysis_report WHERE execution_id=#{executionId}
+    <if test="lock">FOR UPDATE</if>
+  </select>
+  <select id="originalCommand" resultMap="CommandPayloadRow">
+    SELECT payload FROM outbox_event WHERE task_id=#{taskId} AND routing_key='analysis.requested.v1'
+  </select>
+  <select id="countRevokedGrant" resultType="java.lang.Integer">
+    SELECT COUNT(*) FROM execution_grant WHERE execution_id=#{executionId} AND revoked
+  </select>
+  <select id="sourceToolEvents" resultMap="ExecutionEventRow">
+    SELECT payload FROM execution_event WHERE execution_id=#{executionId} AND JSON_UNQUOTE(JSON_EXTRACT(payload,'$.message_type'))='execution.tool_completed.v1'
+  </select>
+  <update id="insertGovernanceAudit">
+    INSERT INTO governance_audit VALUES (#{auditId},#{actionId},#{actorId},#{eventType},#{detail},CURRENT_TIMESTAMP(6))
+  </update>
+  <select id="claimActive" resultType="java.lang.Boolean">
+    SELECT claim_until&gt;CURRENT_TIMESTAMP(6) FROM operation_ledger WHERE action_id=#{actionId}
+  </select>
+  <update id="consumePermit">
+    UPDATE operation_ledger SET permit_id=#{permitId},consumed_at=CURRENT_TIMESTAMP(6),dispatch_count=1,state='DISPATCHING',
+ claim_token=#{claimToken},claim_until=TIMESTAMPADD(SECOND,#{claimSeconds},CURRENT_TIMESTAMP(6))
+WHERE action_id=#{actionId} AND state='PREPARED' AND consumed_at IS NULL AND EXISTS (
+  SELECT 1 FROM governed_action a JOIN approval_record r ON a.action_id=r.action_id
+  JOIN access_credential req ON req.credential_id=a.requester_credential_id
+  JOIN access_credential rev ON rev.credential_id=r.approver_credential_id
+  WHERE a.action_id=#{actionId2} AND a.expires_at&gt;CURRENT_TIMESTAMP(6)
+   AND req.enabled AND rev.enabled
+   AND (req.expires_at IS NULL OR req.expires_at&gt;CURRENT_TIMESTAMP(6))
+   AND (rev.expires_at IS NULL OR rev.expires_at&gt;CURRENT_TIMESTAMP(6)))
+  </update>
+  <select id="actionExpired" resultType="java.lang.Boolean">
+    SELECT expires_at&lt;=CURRENT_TIMESTAMP(6) FROM governed_action WHERE action_id=#{actionId}
+  </select>
+  <update id="consumeApproval">
+    UPDATE approval_record SET decision='CONSUMED',version=version+1 WHERE action_id=#{actionId}
+  </update>
+  <update id="markActionDispatching">
+    UPDATE governed_action SET state='DISPATCHING' WHERE action_id=#{actionId}
+  </update>
+  <update id="claimReconciliation">
+    UPDATE operation_ledger SET state='UNKNOWN',claim_token=#{claimToken},claim_until=TIMESTAMPADD(SECOND,#{claimSeconds},CURRENT_TIMESTAMP(6)) WHERE action_id=#{actionId}
+  </update>
+  <update id="markActionUnknown">
+    UPDATE governed_action SET state='UNKNOWN' WHERE action_id=#{actionId}
+  </update>
+  <update id="finishOperation">
+    UPDATE operation_ledger SET state=#{state},issue_number=#{issueNumber},issue_url=#{issueUrl},error_code=#{errorCode},claim_token=NULL,claim_until=NULL WHERE action_id=#{actionId}
+  </update>
+  <update id="finishAction">
+    UPDATE governed_action SET state=#{state},reason_code=#{reasonCode} WHERE action_id=#{actionId}
+  </update>
+  <update id="invalidateApproval">
+    UPDATE approval_record SET decision=#{decision},version=version+1 WHERE action_id=#{actionId} AND decision IN ('PENDING','APPROVED')
+  </update>
+  <update id="markLateCancel">
+    UPDATE governed_action SET late_cancel=true WHERE action_id=#{actionId}
+  </update>
+  <select id="findSourceProject" resultMap="SourceProjectRow">
+    SELECT project_id FROM analysis_task WHERE task_id=#{taskId} AND tenant_id=#{tenantId} AND requester_id=#{requesterId}
+  </select>
+  <select id="findProposalReplay" resultMap="ProposalReplayRow">
+    SELECT action_id,source_task_id FROM governed_action WHERE tenant_id=#{tenantId} AND project_id=#{projectId} AND requester_id=#{requesterId} AND request_key=#{requestKey}
+  </select>
+  <update id="insertAction">
+    INSERT INTO governed_action(action_id,tenant_id,project_id,requester_id,requester_credential_id,requester_auth_version,config_version,
+ source_task_id,source_execution_id,source_report_hash,source_artifact_id,request_key,payload,content_hash,expires_at)
+ VALUES (#{actionId},#{tenantId},#{projectId},#{requesterId},#{requesterCredentialId},#{requesterAuthVersion},#{configVersion},#{sourceTaskId},#{sourceExecutionId},#{sourceReportHash},#{sourceArtifactId},#{requestKey},#{payload},#{contentHash},#{expiresAt})
+  </update>
+  <update id="insertApproval">
+    INSERT INTO approval_record(approval_id,action_id) VALUES (#{approvalId},#{actionId})
+  </update>
+  <update id="insertOperation">
+    INSERT INTO operation_ledger(operation_id,action_id) VALUES (#{operationId},#{actionId})
+  </update>
+  <select id="listAudit" resultMap="GovernanceAuditRow">
+    SELECT audit_id,actor_id,event_type,detail,created_at FROM governance_audit WHERE action_id=#{actionId} ORDER BY created_at,audit_id LIMIT #{limit} OFFSET #{offset}
+  </select>
+  <select id="countAudit" resultType="java.lang.Integer">
+    SELECT COUNT(*) FROM governance_audit WHERE action_id=#{actionId}
+  </select>
+  <sql id="actionFilter">
+    tenant_id=#{tenantId} AND project_id=#{projectId}
+    <if test="!admin">AND requester_id=#{userId}</if>
+    <if test="approvals">AND requester_id&lt;&gt;#{userId}</if>
+    <if test="sourceTaskId != null">AND source_task_id=#{sourceTaskId}</if>
+    <if test="state != null">AND state=#{state}</if>
+  </sql>
+  <select id="countActions" resultType="int">
+    SELECT COUNT(*) FROM governed_action WHERE <include refid="actionFilter"/>
+  </select>
+  <select id="listActions" resultMap="ActionIdRow">
+    SELECT action_id FROM governed_action WHERE <include refid="actionFilter"/>
+    ORDER BY created_at DESC,action_id DESC LIMIT #{limit} OFFSET #{offset}
+  </select>
+  <select id="eligibleActions" resultMap="ActionIdRow">
+    SELECT a.action_id FROM governed_action a JOIN operation_ledger o ON a.action_id=o.action_id
+    WHERE a.state IN ('APPROVED','DISPATCHING','UNKNOWN')
+      AND (o.claim_until IS NULL OR o.claim_until&lt;=CURRENT_TIMESTAMP(6))
+      AND JSON_UNQUOTE(JSON_EXTRACT(a.payload,'$.repository')) IN
+      <foreach collection="repositories" item="repository" open="(" separator="," close=")">#{repository}</foreach>
+    ORDER BY o.updated_at,a.action_id LIMIT 5
+  </select>
+</mapper>

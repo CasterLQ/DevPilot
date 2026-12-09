@@ -1,0 +1,391 @@
+{
+  "stage": "M5 Java governance and writer backend",
+  "date": "2026-11-16",
+  "base_commit": "ccbe72f66f02a9ac4629ca18ba9337c40e7f634a",
+  "acceptance": {
+    "tenant": "m5-33821bc5f2",
+    "checks": {
+      "approval_wait": true,
+      "approved_before_dispatch": true,
+      "post_response_lost": true,
+      "after_remote_before_db": true,
+      "two_workers": true,
+      "late_cancel": true,
+      "unknown_hidden": true,
+      "no_write_pending": true,
+      "no_write_rejected": true,
+      "no_write_cancelled": true,
+      "no_write_revoked": true,
+      "no_write_expired": true,
+      "no_write_role_revoked": true,
+      "source_preview_version_authority_and_config_guards": true,
+      "default_writer_disabled_preserves_unconsumed_approval": true,
+      "tampered_payload_report_and_approved_hash_zero_posts": true,
+      "expiry_after_authorization_lock_wait_prevents_consumption": true,
+      "tenant_owner_minimal_preview_and_audit_scope": true,
+      "all_operations_at_most_one_post_and_terminal_replays": true,
+      "automatic_dispatch_skips_five_unallowed_repositories": true
+    },
+    "actions": [
+      {
+        "action_id": "action-fc1ef2c1-a0bd-4fdf-8bb2-bf0a738f974b",
+        "operation_id": "operation-24b6928e-53c3-492e-87d4-ec2776d968b8",
+        "source_task_id": "task-cf374dcce66949509e68e0b6a668f781"
+      },
+      {
+        "action_id": "action-7e1a79dc-775f-419e-a338-8b84cab62ced",
+        "operation_id": "operation-c49e45a1-f87c-4e86-896b-6d6c9aa9c0fa",
+        "source_task_id": "task-003a8496921d46dab49c1d9d7e72706e"
+      },
+      {
+        "action_id": "action-d53220e0-f5b6-4eaf-9efb-3ca97d5f137d",
+        "operation_id": "operation-2eb17eea-9c54-4135-a698-aa59f10d34c3",
+        "source_task_id": "task-04dc79effe6b4349807c18251df2d322"
+      },
+      {
+        "action_id": "action-56313b5c-ce1f-4606-812e-8033e9bafad9",
+        "operation_id": "operation-2377d610-d566-41db-a26d-f19a007835a6",
+        "source_task_id": "task-5c1f59e25a374ba1a5aae4e7c582ed9e"
+      },
+      {
+        "action_id": "action-cbc288ad-a040-48c3-b0fa-43b90514c576",
+        "operation_id": "operation-6e6c0437-a527-45ea-bc0e-c5f477aaa5d7",
+        "source_task_id": "task-fa1ef0e19f8045a4965cad3843715059"
+      },
+      {
+        "action_id": "action-1188c67f-4ca1-4083-af3f-aceb2201b2c3",
+        "operation_id": "operation-4e340cd0-5856-42a3-80b6-3fc3a4c18478",
+        "source_task_id": "task-fdac1c283f60453382b2cf92e796b20e"
+      },
+      {
+        "action_id": "action-9717b6fb-c6ad-4b8b-8e45-76d6d3d7c792",
+        "operation_id": "operation-bcc9b2b0-be41-4022-ad76-b447f0dc43fa",
+        "source_task_id": "task-8d957a0afb9c4f0b86e495f78585fc30"
+      },
+      {
+        "action_id": "action-d81a786a-d7e0-415f-ac8a-70ef95f3690a",
+        "operation_id": "operation-8e5fb50c-2882-48b0-9a64-6abbd1911725",
+        "source_task_id": "task-7680ae72d3154365bed2684a8ed44d15"
+      },
+      {
+        "action_id": "action-1d5da1a3-262c-4c5e-a4f2-2f19a56174f3",
+        "operation_id": "operation-304424fc-a125-4286-8a67-3f35c816ba9a",
+        "source_task_id": "task-a22d5741077d4d08b49ef71f0f4b349c"
+      },
+      {
+        "action_id": "action-29645e20-9181-4fef-b67e-876b41e8fee3",
+        "operation_id": "operation-6a7e5729-5377-4554-aee9-ac66c72d4703",
+        "source_task_id": "task-d1ffabf7803f41519eea77db938834a0"
+      },
+      {
+        "action_id": "action-42451b39-d9f3-4b13-a6ee-d65f90eb2099",
+        "operation_id": "operation-a5b00492-5315-4ea3-8b72-1f8086d1e5fc",
+        "source_task_id": "task-848a4b7b94634d90b10ea94c1dc69fa3"
+      },
+      {
+        "action_id": "action-8ca2fa67-1b3d-4527-901c-3ccc2786e0a7",
+        "operation_id": "operation-9ca4a5d8-987d-4987-92ac-61f93100c9eb",
+        "source_task_id": "task-2b3188fb44374d329b119cd9a9d1e374"
+      },
+      {
+        "action_id": "action-dba16255-1ce9-4b2a-bc5a-dc202a093508",
+        "operation_id": "operation-31adf03d-f591-4a1b-a22d-dbb303b4602b",
+        "source_task_id": "task-b8ce2f6b457c4287b78adf0fc9b43ef0"
+      },
+      {
+        "action_id": "action-1c961749-d8bc-4413-9984-d6e66f80e6b1",
+        "operation_id": "operation-6e8a68f1-0848-4d47-870b-7c24ea6cca35",
+        "source_task_id": "task-38a15a63a82c487a882fb66406ac6e64"
+      },
+      {
+        "action_id": "action-4d95c6eb-ee5f-40e3-af14-8e70c9f61250",
+        "operation_id": "operation-27f73a92-d825-406c-a39b-5057e11bbb35",
+        "source_task_id": "task-7399569482e64d0fb77d43eeb68784fc"
+      },
+      {
+        "action_id": "action-f41d3b81-023c-48be-93db-95dcb48bbef9",
+        "operation_id": "operation-24564a14-c18b-488b-818c-4ff2eee67d3a",
+        "source_task_id": "task-8d307660dd4e404b9179cc31e3a71c1b"
+      },
+      {
+        "action_id": "action-be9321dd-38d2-48bf-9a62-3b2fc8151b5c",
+        "operation_id": "operation-380a127d-06fe-40b3-8973-6e48ca47c98d",
+        "source_task_id": "task-11e5e8d16e1b44ada68a0e50c6b2c168"
+      },
+      {
+        "action_id": "action-63a560be-d990-42c7-8b80-99982464b5d7",
+        "operation_id": "operation-84cc0a39-d803-48d7-bef7-58956b07e759",
+        "source_task_id": "task-5a8cd32ebb0345248c116a663bfdace5"
+      },
+      {
+        "action_id": "action-525d950f-8be5-44b1-a58a-04f9c1560689",
+        "operation_id": "operation-7f27a0b0-109a-4aa4-9ea9-a177861c3c3d",
+        "source_task_id": "task-d4857e723c9643e89ebde69274af257a"
+      },
+      {
+        "action_id": "action-24b7e6e2-fc0f-40b1-81b9-9bb61151d0ef",
+        "operation_id": "operation-2ee485de-e13e-4e63-9bf7-510d93152f60",
+        "source_task_id": "task-25de34db0fd049cbb9a8bfee2bab15d1"
+      },
+      {
+        "action_id": "action-119e8c58-99f1-47fd-a0ec-8be2628c0d92",
+        "operation_id": "operation-04ff002c-2910-40f9-8456-63326b21c541",
+        "source_task_id": "task-3c73032a97a94fff80c634429d74c54a"
+      },
+      {
+        "action_id": "action-01446bfe-62fd-44cc-9d3b-146c00aa3eab",
+        "operation_id": "operation-c1ce3b36-8617-41e0-b498-7d71346a90e8",
+        "source_task_id": "task-3ce22d0dd50e45149abeb4acb2ad3745"
+      },
+      {
+        "action_id": "action-558222d1-6960-4488-98e4-0c34b76715ca",
+        "operation_id": "operation-2719cb52-fc22-4065-b806-5aba252af3f9",
+        "source_task_id": "task-db369d92b05f4316b059ce5500050644"
+      },
+      {
+        "action_id": "action-5e9006b8-c702-42a5-a1b2-077816d8bc1f",
+        "operation_id": "operation-d474bee1-cf4e-4303-812d-e54d1aec4e76",
+        "source_task_id": "task-0f6422bdf57c4f02a89e9457a8583ca0"
+      },
+      {
+        "action_id": "action-b5cd315b-97e1-42fa-ba78-67350980e39f",
+        "operation_id": "operation-e75bef15-f004-4e10-8618-fa39fb6561bd",
+        "source_task_id": "task-dc5b560a718347d8a3b5ecdbc35e8ce3"
+      }
+    ],
+    "sample_action": {
+      "action_id": "action-fc1ef2c1-a0bd-4fdf-8bb2-bf0a738f974b",
+      "project_id": "same-project",
+      "requester_id": "requester",
+      "source_task_id": "task-cf374dcce66949509e68e0b6a668f781",
+      "source_execution_id": "execution-cf374dcce66949509e68e0b6a668f781",
+      "source_report_hash": "f2a8ebcb91c12ff2e39718c904d8b4d4754ff7af965ea090d776c7518387b611",
+      "source_artifact_id": "artifact-cf374dcce66949509e68e0b6a668f781",
+      "config_version": 1,
+      "content_hash": "d4c02e6fbf9559e89808e09a6ea88d33cf0d2bcd39436385c4f33aad1392ee4e",
+      "expires_at": "2026-11-17T12:13:40.757Z",
+      "state": "SUCCEEDED",
+      "reason_code": null,
+      "late_cancel": false,
+      "created_at": "2026-11-16T12:13:40.759Z",
+      "schema_version": "1.0",
+      "payload": {
+        "body": "仅验证审批写入机制，不代表发现真实缺陷。\n\nEvidence:\n- fixture:document:1\n\n<!-- devpilot-operation:operation-24b6928e-53c3-492e-87d4-ec2776d968b8 -->",
+        "risk": "Creates one GitHub Issue and may notify repository subscribers; no code changes.",
+        "title": "M5治理示例",
+        "evidence": [
+          "fixture:document:1"
+        ],
+        "repository": "suite/test"
+      },
+      "approval": {
+        "approval_id": "approval-06cbfd7e-33f1-4b40-a6ff-322f11c0e6fc",
+        "version": 3,
+        "decision": "CONSUMED",
+        "approver_id": "reviewer",
+        "decided_at": "2026-11-16T12:13:46.466Z"
+      },
+      "operation": {
+        "operation_id": "operation-24b6928e-53c3-492e-87d4-ec2776d968b8",
+        "state": "SUCCEEDED",
+        "dispatch_count": 1,
+        "issue_number": 19,
+        "issue_url": "https://github.com/suite/test/issues/19",
+        "error_code": null
+      },
+      "task_completed": true
+    },
+    "per_operation_posts": [
+      {
+        "operation": "operation-2377d610-d566-41db-a26d-f19a007835a6",
+        "posts": 1
+      },
+      {
+        "operation": "operation-24b6928e-53c3-492e-87d4-ec2776d968b8",
+        "posts": 1
+      },
+      {
+        "operation": "operation-27f73a92-d825-406c-a39b-5057e11bbb35",
+        "posts": 1
+      },
+      {
+        "operation": "operation-2eb17eea-9c54-4135-a698-aa59f10d34c3",
+        "posts": 1
+      },
+      {
+        "operation": "operation-4e340cd0-5856-42a3-80b6-3fc3a4c18478",
+        "posts": 1
+      },
+      {
+        "operation": "operation-6e6c0437-a527-45ea-bc0e-c5f477aaa5d7",
+        "posts": 1
+      },
+      {
+        "operation": "operation-bcc9b2b0-be41-4022-ad76-b447f0dc43fa",
+        "posts": 1
+      },
+      {
+        "operation": "operation-c49e45a1-f87c-4e86-896b-6d6c9aa9c0fa",
+        "posts": 1
+      },
+      {
+        "operation": "operation-e75bef15-f004-4e10-8618-fa39fb6561bd",
+        "posts": 1
+      }
+    ],
+    "core_13_post_count": 7,
+    "total_fixture_posts": 9,
+    "at_most_one_post": true,
+    "additional_post_note": "One approved action refused by the default-disabled main instance was later advanced once on an enabled fixture instance. One additional automatic-dispatch success. All posts are local fixture calls."
+  },
+  "java_tests": {
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "classes": [
+      "GovernanceSnapshotTest",
+      "GitHubIssueWriterTest"
+    ]
+  },
+  "checks": {
+    "java_package": true,
+    "ruff_check": true,
+    "ruff_format_backend_config": true,
+    "action_view_schema_matches_actual_http_dto": true,
+    "cross_language_hash_vectors": true,
+    "deployed_jar_matches_local": true,
+    "diff_check": true
+  },
+  "review": {
+    "reviews": 1,
+    "important": 2,
+    "fixed_with_failed_then_passing_service_checks": [
+      "expiry_after_authorization_lock_wait_prevents_consumption",
+      "automatic_dispatch_skips_five_unallowed_repositories"
+    ],
+    "rereviews": 0
+  },
+  "deployment": {
+    "services": [
+      {
+        "Service": "agent-consumer",
+        "State": "running",
+        "Health": "",
+        "Image": "devpilot-agent-engine:m4"
+      },
+      {
+        "Service": "agent-engine",
+        "State": "running",
+        "Health": "healthy",
+        "Image": "devpilot-agent-engine:m4"
+      },
+      {
+        "Service": "agent-publisher",
+        "State": "running",
+        "Health": "",
+        "Image": "devpilot-agent-engine:m4"
+      },
+      {
+        "Service": "agent-reaper",
+        "State": "running",
+        "Health": "",
+        "Image": "devpilot-agent-engine:m4"
+      },
+      {
+        "Service": "agent-worker",
+        "State": "running",
+        "Health": "",
+        "Image": "devpilot-agent-engine:m4"
+      },
+      {
+        "Service": "control-plane",
+        "State": "running",
+        "Health": "healthy",
+        "Image": "devpilot-control-plane:m5"
+      },
+      {
+        "Service": "mysql",
+        "State": "running",
+        "Health": "healthy",
+        "Image": "mysql@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902"
+      },
+      {
+        "Service": "rabbitmq",
+        "State": "running",
+        "Health": "healthy",
+        "Image": "rabbitmq@sha256:753099a19b577c322117f793f864b3129cbba96d40317221a69d73976e3c843c"
+      },
+      {
+        "Service": "redis",
+        "State": "running",
+        "Health": "healthy",
+        "Image": "redis@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3"
+      },
+      {
+        "Service": "resource-worker",
+        "State": "running",
+        "Health": "",
+        "Image": "devpilot-agent-engine:m4"
+      }
+    ],
+    "published_ports": [
+      {
+        "service": "agent-engine",
+        "address": "127.0.0.1",
+        "port": 38081
+      },
+      {
+        "service": "control-plane",
+        "address": "127.0.0.1",
+        "port": 38080
+      }
+    ],
+    "java_image_id": "sha256:3d09557b00b4b5140b685cea4a41554318b99627da332f056833bdd2090bc949",
+    "java_jar_sha256": "b400e0c9cc7247b52b1e935358a4c82a9a2e3be00f882d9bbd84ad73b71fb6b2",
+    "writer_disabled": true,
+    "unlock_disabled": true,
+    "fixture_containers_removed": true
+  },
+  "source_sha256": {
+    "contracts/governance/README.md": "3b76589eceeba044db7c6dfe171ec67fc4f44181d262da73363bb8536c2653fe",
+    "contracts/governance/v1/action-view.schema.json": "fb976bf65ef2850ae6df91b67cbfaa5180cf77b2580b76c7e04eea1ba1d662da",
+    "contracts/governance/v1/snapshot-vectors.json": "e53f06350784e01b6a6ccde910f6ccc2aa8b9f3d3c0bc64fc50e13e9a8cb4485",
+    "deploy/m5/fixture.py": "0ed62261cd6c3e73c34f40f37a714f5af19d82dc4b81d2797c16814123ba48e1",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/governance/ActionSnapshot.java": "99c785384b61066de3904f6bc75b46dbabbce94a00e0b8bc29121f856aa68083",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/governance/ApprovalService.java": "b2bd68e9bfc42acd12516aa8493b08c2185109db39123046106175ef7531987b",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/governance/GovernanceController.java": "b431c809eeb802f0bf656c82c5b68c857e347cc8513149418fd4ff50639bc9d2",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/governance/GovernanceStore.java": "08ab9786e93a341ab2b5c53514046d149dbef0c8d25acbd476180eba2d8ca4ad",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/governance/OperationDispatcher.java": "56c71f9b5c50a31ff624ebab7520d90937b9d00af0df2577d34e898a09df809f",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/governance/OperationService.java": "e41b14de7715a507dd4c0a3f305e98bf245487783e6f1ab083bd101282e17b80",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/governance/ProposalService.java": "a343e67e16c0ae9b1dde33532c7d7a8d0673ed943bdbdf259ee71dd1198cc75d",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/integration/github/GitHubIssueReconciler.java": "d7f17f1284d27dba57113307e9501213ab1b7a0a8cfbd5d3ca35c9c592f0b287",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/integration/github/GitHubIssueWriter.java": "88a77c011d9a8ced547e3ae9d7633742e0e3f030b036156f4ac9639efcc35e4b",
+    "devpilot-control-plane/src/main/resources/db/migration/V8__governance.sql": "c0a55ca350a9bd3f9af067eb560ccc18c4f7c7b4ab8040f403b9e3d101d719d7",
+    "devpilot-control-plane/src/main/resources/db/migration/V9__approval_snapshot_binding.sql": "d70dd09b79377bdf1eab66dd576066eb9f8bfe005b9ac261ea6bf8e3c3ca173f",
+    "devpilot-control-plane/src/test/java/com/devpilot/control/GitHubIssueWriterTest.java": "1605081b4d0aace86016744031006548e4ec319cc81531e459dc178badba3753",
+    "devpilot-control-plane/src/test/java/com/devpilot/control/GovernanceSnapshotTest.java": "3f0a796538bb8b44acef4e1b58ff41c04fe943c088a057a0ba55ab4d83dcfd22",
+    "tests/acceptance/m5_github_fixture.py": "f0d91d24e6d403cf40c6aa0af78230fda247651c497ff9267cb10ccdcac2b9a4",
+    "tests/acceptance/m5_governance.py": "8268d1c6feab6acbed499329ffc160da1443ae409454f2e302e63c2dd873043e",
+    "deploy/docker-compose.yml": "0f12ba89c2611e1515dbba165efd4e3f88deba076f1d2f8d778fcfb5d57f33f3",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/project/AuthorizationService.java": "e2a01d74a1dad0fc7f4d1f958e11c53a49cb61413f4d4163d21367b89b713940",
+    "devpilot-control-plane/src/main/java/com/devpilot/control/resource/ProductQueryController.java": "ee2ef74f3859d492b204471378107dbaedfc3f1d63179a7a3973fc2a8171eb3e"
+  },
+  "logs_sha256": {
+    "acceptance": "313c8d46b2222cd114992c454f5daa19f9fa631e54dc8ec2275c413d53e27360",
+    "package": "855bc87a932042d6c7090cf365aa0ee4a1f0cb11bd53533ad0c244cfd300f0d8",
+    "late_expiry_red": "8ca44f58068da94096d0f2af61f4592a869ccdad966d04fb08d7be16d143d8ea",
+    "automatic_red": "726dd9a25a3d182f5e8f826f0de6386a1c5475b240f3f051df5d80dec57d155b",
+    "deployment": "a12f6e8ac0b7c71fdd80e67ea88d80e784dc2c04a8eae94368f7e7a0262a3f56"
+  },
+  "boundaries": {
+    "paid_model_calls": 0,
+    "real_github_writes": 0,
+    "source_mode": "controlled_governance_fixture",
+    "human_approval": "not claimed; API roles used by acceptance fixture",
+    "frontend_changed": false,
+    "ui_governance_capability": false,
+    "real_writer_enabled": false,
+    "production_ha": false
+  }
+}

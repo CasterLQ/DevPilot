@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.devpilot.control.persistence.mapper.DiagnosticsMapper">
+  <resultMap id="OutboxCountRow" type="com.devpilot.control.persistence.row.PersistenceRows$OutboxCountRow">
+    <constructor>
+      <arg column="status" name="status" javaType="java.lang.String"/>
+      <arg column="count" name="count" javaType="java.lang.Long"/>
+      <arg column="maximum_attempts" name="maximumAttempts" javaType="java.lang.Integer"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="TaskCountRow" type="com.devpilot.control.persistence.row.PersistenceRows$TaskCountRow">
+    <constructor>
+      <arg column="lifecycle" name="lifecycle" javaType="java.lang.String"/>
+      <arg column="count" name="count" javaType="java.lang.Long"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="WebhookCountRow" type="com.devpilot.control.persistence.row.PersistenceRows$WebhookCountRow">
+    <constructor>
+      <arg column="status" name="status" javaType="java.lang.String"/>
+      <arg column="count" name="count" javaType="java.lang.Long"/>
+    </constructor>
+  </resultMap>
+  <select id="taskCounts" resultMap="TaskCountRow">
+    SELECT lifecycle,COUNT(*) AS count FROM analysis_task WHERE tenant_id=#{tenantId} AND project_id=#{projectId} GROUP BY lifecycle
+  </select>
+  <select id="outboxCounts" resultMap="OutboxCountRow">
+    SELECT o.status,COUNT(*) AS count,MAX(o.attempts) AS maximum_attempts FROM outbox_event o JOIN analysis_task t ON o.task_id=t.task_id WHERE t.tenant_id=#{tenantId} AND t.project_id=#{projectId} GROUP BY o.status
+  </select>
+  <select id="webhookCounts" resultMap="WebhookCountRow">
+    SELECT status,COUNT(*) AS count FROM github_webhook_delivery WHERE tenant_id=#{tenantId} AND project_id=#{projectId} GROUP BY status
+  </select>
+</mapper>

@@ -1,0 +1,575 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.devpilot.invalid/v1/execution-event.schema.json",
+  "allOf": [
+    {
+      "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "lease_epoch": {
+      "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonnegative"
+    },
+    "sequence": {
+      "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+    }
+  },
+  "required": [
+    "lease_epoch",
+    "sequence"
+  ],
+  "oneOf": [
+    {
+      "properties": {
+        "message_type": {
+          "const": "execution.accepted.v1"
+        },
+        "lease_epoch": {
+          "const": 0
+        },
+        "payload": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "message_type": {
+          "const": "execution.started.v1"
+        },
+        "lease_epoch": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "native_run_id": {
+              "anyOf": [
+                {
+                  "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "native_run_id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "message_type": {
+          "const": "execution.heartbeat.v1"
+        },
+        "lease_epoch": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "lease_expires_at": {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/utc"
+            }
+          },
+          "required": [
+            "lease_expires_at"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "message_type": {
+          "const": "execution.stage_changed.v1"
+        },
+        "lease_epoch": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "stage": {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+            },
+            "status": {
+              "enum": [
+                "running",
+                "completed",
+                "failed"
+              ]
+            },
+            "summary": {
+              "allOf": [
+                {
+                  "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/text"
+                }
+              ],
+              "maxLength": 1024
+            }
+          },
+          "required": [
+            "stage",
+            "status"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "message_type": {
+          "const": "execution.output_delta.v1"
+        },
+        "lease_epoch": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "stage": {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+            },
+            "delta": {
+              "allOf": [
+                {
+                  "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/text"
+                }
+              ],
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "chunk_index": {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonnegative"
+            },
+            "is_final": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "stage",
+            "delta",
+            "chunk_index",
+            "is_final"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "message_type": {
+          "const": "execution.context_prepared.v1"
+        },
+        "lease_epoch": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "stage": {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+            },
+            "estimated_input_tokens": {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonnegative"
+            },
+            "context_budget": {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+            },
+            "snapshot_ref": {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+            },
+            "source_count": {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonnegative"
+            }
+          },
+          "required": [
+            "stage",
+            "estimated_input_tokens",
+            "context_budget",
+            "snapshot_ref",
+            "source_count"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "message_type": {
+          "const": "execution.tool_completed.v1"
+        },
+        "lease_epoch": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "stage": {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+            },
+            "tool_name": {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+            },
+            "duration_ms": {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonnegative"
+            },
+            "source_refs": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "allOf": [
+                  {
+                    "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/text"
+                  },
+                  {
+                    "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonblank_text"
+                  }
+                ],
+                "maxLength": 1024,
+                "minLength": 1
+              }
+            }
+          },
+          "required": [
+            "stage",
+            "tool_name",
+            "duration_ms",
+            "source_refs"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "message_type": {
+          "const": "execution.usage_reported.v1"
+        },
+        "lease_epoch": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "usage_id": {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+            },
+            "usage_scope": {
+              "enum": [
+                "agent_call",
+                "provider_request"
+              ]
+            },
+            "stage": {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/id"
+            },
+            "model_id": {
+              "allOf": [
+                {
+                  "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/text"
+                },
+                {
+                  "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonblank_text"
+                }
+              ],
+              "maxLength": 128,
+              "minLength": 1
+            },
+            "usage_status": {
+              "enum": [
+                "reported",
+                "unavailable"
+              ]
+            },
+            "input_tokens": {
+              "anyOf": [
+                {
+                  "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonnegative"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "output_tokens": {
+              "anyOf": [
+                {
+                  "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonnegative"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "total_tokens": {
+              "anyOf": [
+                {
+                  "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonnegative"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "usage_id",
+            "usage_scope",
+            "stage",
+            "model_id",
+            "usage_status",
+            "input_tokens",
+            "output_tokens",
+            "total_tokens"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "usage_status": {
+                    "const": "unavailable"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "input_tokens": {
+                    "type": "null"
+                  },
+                  "output_tokens": {
+                    "type": "null"
+                  },
+                  "total_tokens": {
+                    "type": "null"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "input_tokens": {
+                    "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonnegative"
+                  },
+                  "output_tokens": {
+                    "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonnegative"
+                  },
+                  "total_tokens": {
+                    "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonnegative"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "message_type": {
+          "const": "execution.report_ready.v1"
+        },
+        "lease_epoch": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "report_ref": {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/artifact"
+            }
+          },
+          "required": [
+            "report_ref"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "message_type": {
+          "const": "execution.finished.v1"
+        },
+        "lease_epoch": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "outcome": {
+              "enum": [
+                "completed",
+                "insufficient_evidence",
+                "needs_clarification"
+              ]
+            },
+            "task_completed": {
+              "type": "boolean"
+            },
+            "report_ref": {
+              "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/artifact"
+            }
+          },
+          "required": [
+            "outcome",
+            "task_completed",
+            "report_ref"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "outcome": {
+                    "const": "completed"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "task_completed": {
+                    "const": true
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "task_completed": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "message_type": {
+          "const": "execution.failed.v1"
+        },
+        "lease_epoch": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonnegative"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "outcome": {
+              "const": "execution_error"
+            },
+            "task_completed": {
+              "const": false
+            },
+            "error_code": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+              "maxLength": 64,
+              "not": {
+                "pattern": "[\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]"
+              }
+            },
+            "message": {
+              "allOf": [
+                {
+                  "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/text"
+                },
+                {
+                  "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonblank_text"
+                }
+              ],
+              "maxLength": 1024,
+              "minLength": 1
+            }
+          },
+          "required": [
+            "outcome",
+            "task_completed",
+            "error_code",
+            "message"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "message_type": {
+          "const": "execution.cancelled.v1"
+        },
+        "lease_epoch": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonnegative"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "task_completed": {
+              "const": false
+            },
+            "reason": {
+              "enum": [
+                "user_requested",
+                "authorization_revoked",
+                "deadline_exceeded"
+              ]
+            }
+          },
+          "required": [
+            "task_completed",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "message_type": {
+          "const": "execution.lost.v1"
+        },
+        "lease_epoch": {
+          "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/positive"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "task_completed": {
+              "const": false
+            },
+            "error_code": {
+              "const": "EXECUTION_LOST"
+            },
+            "message": {
+              "allOf": [
+                {
+                  "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/text"
+                },
+                {
+                  "$ref": "https://contracts.devpilot.invalid/v1/envelope.schema.json#/$defs/nonblank_text"
+                }
+              ],
+              "maxLength": 1024,
+              "minLength": 1
+            }
+          },
+          "required": [
+            "task_completed",
+            "error_code",
+            "message"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  ],
+  "unevaluatedProperties": false
+}

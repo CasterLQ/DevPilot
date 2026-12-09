@@ -1,0 +1,69 @@
+{
+  "stage": "M0",
+  "date": "2026-11-16",
+  "implementation_base_commit": "90c93c1126c973130f2097268ee77cd99528c835",
+  "reviewed_commit": "977bc29",
+  "source_revision_note": "Final source hashes include post-review permission and shell checkout fixes.",
+  "results": {
+    "windows": {
+      "passed": 11,
+      "skipped": 1,
+      "seconds": 77.71,
+      "log": "artifacts/m0-20261116/python-windows-final3.log",
+      "sha256": "aa4c7e0720284b39dbdd4e0bf28a1c4e21bb3b3d7cf0642d639f8a1932ebf94e"
+    },
+    "linux": {
+      "passed": 12,
+      "skipped": 0,
+      "seconds": 37.56,
+      "log": "artifacts/m0-20261116/linux-probes-final3.log",
+      "sha256": "77bc8e89e3b41d590fd293b7c0c8dd00318274d39fa2d8d3e6dd0d8124acf778"
+    },
+    "java": {
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "13.983",
+      "log": "artifacts/m0-20261116/java-final.log"
+    }
+  },
+  "probe_source_sha256": {
+    ".gitattributes": "931134c95ae648f210ca0f171b8906d4f9804839787c839854d96d5bdf01cefd",
+    "tests/probes/uv.lock": "2f2c058434b8e2c37b52330b19044b991fdcf947bc89e4291b755a8b13ea5755",
+    "tests/probes/pyproject.toml": "45c262ceb8213e75216e4eb59aefd4a8bd8444c19b127922826b059031d8cd97",
+    "tests/probes/index_probe.py": "d76a596bfe4c4ec84df1835efd4bf657bae43deaa4ed2a398ee35676058139db",
+    "tests/probes/mysql_probe.py": "36305dc534e0ed758667f476927af9c84bd33f5d4c649a4382ede928f1361c0b",
+    "tests/probes/test_agno_mysql_probe.py": "73ad3b800a7d6fecdd53e57debbf743b75c131f8f9586f04d4600425eec12a22",
+    "tests/probes/test_index_generation_probe.py": "fd7261feace7a708d5cdc65a7ea63b6ae4d1dbebed69a8a793c8f76de4f959d0",
+    "tests/probes/test_bootstrap_probe.py": "f1e4a9d8834446e49b9bf3d514ce99afd812da1e58996cd778a1b71c287a6fa6",
+    "tests/probes/infra/bootstrap.py": "c8ca525d0a17249800352d10cddb314df97e340c3fd2c75e2f97ad2b86032e51",
+    "tests/probes/java/pom.xml": "86c2f655c21cb16c0404388d1ce71c78128e7329357f693574012211a95a56ff",
+    "tests/probes/java/src/test/java/com/devpilot/probes/RuntimeCompatibilityTest.java": "81910d9656f9e6518ff520861f7bedf55015c3dcdf75af90d534e1fefc91c347",
+    "tests/probes/infra/compose.yaml": "765107958987af5eb5ef111f828ffb35bc2cb1914b12592178a074ef16f88de1",
+    "tests/probes/infra/run_linux.sh": "a52a2beb31c5ff2c6c07fd7d82d81fe670168a3954437d0418a2cf5cd2ec79bd"
+  },
+  "shared_python_dependency_drifts": {},
+  "new_python_driver": {
+    "pymysql": "1.2.4"
+  },
+  "model_archive_sha256": "4f7c1a7bfebe0245dff39a2a607c5561c46de3ee46d6334dd9e8d9be3b9b5c40",
+  "cleanup": {
+    "existing_containers": 9,
+    "all_existing_ids_running": true,
+    "m0_states": [
+      "mysql exited",
+      "rabbitmq exited",
+      "redis exited"
+    ],
+    "temporary_containers_remaining": []
+  },
+  "limitations": [
+    "Compatibility probes only; product implementation starts at M1",
+    "No external LLM or GitHub write included",
+    "Single-host immutable index storage read; full retrieval policy remains M3/M4",
+    "Initial 1536MiB Linux probe OOM; final 2560MiB run passed",
+    "Windows skips Unix permission test; Linux executes it",
+    "Reader timeout cleanup enhancement remains a nonblocking minor"
+  ]
+}

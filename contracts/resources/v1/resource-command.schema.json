@@ -1,0 +1,131 @@
+{
+  "$defs": {
+    "Document": {
+      "additionalProperties": false,
+      "properties": {
+        "filename": {
+          "title": "Filename",
+          "type": "string"
+        },
+        "content_hash": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Content Hash",
+          "type": "string"
+        },
+        "size_bytes": {
+          "maximum": 3145728,
+          "minimum": 1,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "filename",
+        "content_hash",
+        "size_bytes"
+      ],
+      "title": "Document",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "tenant_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "project_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Project Id",
+      "type": "string"
+    },
+    "user_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "User Id",
+      "type": "string"
+    },
+    "credential_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Credential Id",
+      "type": "string"
+    },
+    "permission": {
+      "enum": [
+        "resource:read",
+        "resource:write",
+        "mcp:check"
+      ],
+      "title": "Permission",
+      "type": "string"
+    },
+    "config_version": {
+      "minimum": 1,
+      "title": "Config Version",
+      "type": "integer"
+    },
+    "auth_version": {
+      "minimum": 1,
+      "title": "Auth Version",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "job_id": {
+      "pattern": "^resource-[a-f0-9-]{36}$",
+      "title": "Job Id",
+      "type": "string"
+    },
+    "action": {
+      "enum": [
+        "UPLOAD",
+        "DELETE",
+        "REINDEX"
+      ],
+      "title": "Action",
+      "type": "string"
+    },
+    "target_version": {
+      "minimum": 2,
+      "title": "Target Version",
+      "type": "integer"
+    },
+    "input": {
+      "additionalProperties": true,
+      "title": "Input",
+      "type": "object"
+    },
+    "documents": {
+      "items": {
+        "$ref": "#/$defs/Document"
+      },
+      "maxItems": 200,
+      "title": "Documents",
+      "type": "array"
+    }
+  },
+  "required": [
+    "tenant_id",
+    "project_id",
+    "user_id",
+    "credential_id",
+    "permission",
+    "config_version",
+    "auth_version",
+    "schema_version",
+    "job_id",
+    "action",
+    "target_version",
+    "input",
+    "documents"
+  ],
+  "title": "ResourceCommand",
+  "type": "object"
+}

@@ -1,0 +1,26 @@
+# Optional LLM Observability overlay (Arize Phoenix OTLP/HTTP trace collector & UI).
+# Usage:
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.milvus.yml \
+#     -f deploy/docker-compose.observability.yml up -d
+services:
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    ports:
+      - "127.0.0.1:6006:6006"
+    environment:
+      PHOENIX_WORKING_DIR: /phoenix-data
+    volumes:
+      - phoenix_data:/phoenix-data
+    mem_limit: 512m
+    restart: unless-stopped
+
+  agent-worker:
+    environment:
+      DEVPILOT_OTEL_EXPORTER: otlp_http
+      DEVPILOT_OTLP_ENDPOINT: http://phoenix:6006/v1/traces
+    depends_on:
+      phoenix:
+        condition: service_started
+
+volumes:
+  phoenix_data:

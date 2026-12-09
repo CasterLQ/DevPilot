@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://devpilot.local/contracts/governance/v1/action-view.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "action_id": {
+      "type": "string",
+      "pattern": "^action-[a-f0-9-]{36}$"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "requester_id": {
+      "type": "string"
+    },
+    "source_task_id": {
+      "type": "string"
+    },
+    "source_execution_id": {
+      "type": "string"
+    },
+    "source_report_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source_artifact_id": {
+      "type": "string"
+    },
+    "config_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "content_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "state": {
+      "enum": [
+        "PENDING_APPROVAL",
+        "APPROVED",
+        "DISPATCHING",
+        "UNKNOWN",
+        "SUCCEEDED",
+        "FAILED",
+        "REJECTED",
+        "REVOKED",
+        "EXPIRED",
+        "CANCELLED"
+      ]
+    },
+    "reason_code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "late_cancel": {
+      "type": "boolean"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repository": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 21000
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 25,
+          "items": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "risk": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "repository",
+        "title",
+        "body",
+        "evidence",
+        "risk"
+      ]
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "approval_id": {
+          "type": "string",
+          "pattern": "^approval-[a-f0-9-]{36}$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "decision": {
+          "enum": [
+            "PENDING",
+            "APPROVED",
+            "REJECTED",
+            "REVOKED",
+            "EXPIRED",
+            "CONSUMED"
+          ]
+        },
+        "approver_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "decided_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "approval_id",
+        "version",
+        "decision",
+        "approver_id",
+        "decided_at"
+      ]
+    },
+    "operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "pattern": "^operation-[a-f0-9-]{36}$"
+        },
+        "state": {
+          "enum": [
+            "PREPARED",
+            "DISPATCHING",
+            "UNKNOWN",
+            "SUCCEEDED",
+            "FAILED"
+          ]
+        },
+        "dispatch_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "issue_number": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "issue_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "operation_id",
+        "state",
+        "dispatch_count",
+        "issue_number",
+        "issue_url",
+        "error_code"
+      ]
+    },
+    "task_completed": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "schema_version",
+    "action_id",
+    "project_id",
+    "requester_id",
+    "source_task_id",
+    "source_execution_id",
+    "source_report_hash",
+    "source_artifact_id",
+    "config_version",
+    "content_hash",
+    "expires_at",
+    "state",
+    "reason_code",
+    "late_cancel",
+    "created_at",
+    "payload",
+    "approval",
+    "operation",
+    "task_completed"
+  ]
+}

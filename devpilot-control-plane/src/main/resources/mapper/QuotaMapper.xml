@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.devpilot.control.persistence.mapper.QuotaMapper">
+  <resultMap id="QuotaBucketRow" type="com.devpilot.control.persistence.row.PersistenceRows$QuotaBucketRow">
+    <constructor>
+      <arg column="used_tokens" name="usedTokens" javaType="java.lang.Long"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="QuotaPolicyRow" type="com.devpilot.control.persistence.row.PersistenceRows$QuotaPolicyRow">
+    <constructor>
+      <arg column="token_limit" name="tokenLimit" javaType="java.lang.Long"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="QuotaReservationRow" type="com.devpilot.control.persistence.row.PersistenceRows$QuotaReservationRow">
+    <constructor>
+      <arg column="call_id" name="callId" javaType="java.lang.String"/>
+      <arg column="tenant_id" name="tenantId" javaType="java.lang.String"/>
+      <arg column="project_id" name="projectId" javaType="java.lang.String"/>
+      <arg column="execution_id" name="executionId" javaType="java.lang.String"/>
+      <arg column="generation" name="generation" javaType="java.lang.Long"/>
+      <arg column="lease_epoch" name="leaseEpoch" javaType="java.lang.Long"/>
+      <arg column="worker_id" name="workerId" javaType="java.lang.String"/>
+      <arg column="request_hash" name="requestHash" javaType="java.lang.String"/>
+      <arg column="quota_day" name="quotaDay" javaType="java.sql.Date"/>
+      <arg column="reserved_tokens" name="reservedTokens" javaType="java.lang.Long"/>
+      <arg column="state" name="state" javaType="java.lang.String"/>
+      <arg column="actual_tokens" name="actualTokens" javaType="java.lang.Long"/>
+      <arg column="settlement_hash" name="settlementHash" javaType="java.lang.String"/>
+      <arg column="created_at" name="createdAt" javaType="java.sql.Timestamp"/>
+      <arg column="updated_at" name="updatedAt" javaType="java.sql.Timestamp"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="ReservationCountRow" type="com.devpilot.control.persistence.row.PersistenceRows$ReservationCountRow">
+    <constructor>
+      <arg column="state" name="state" javaType="java.lang.String"/>
+      <arg column="count" name="count" javaType="java.lang.Long"/>
+    </constructor>
+  </resultMap>
+  <update id="insertBucket">
+    INSERT IGNORE INTO quota_bucket(tenant_id,scope_type,project_id,quota_day) VALUES (#{tenantId},#{scopeType},#{projectId},#{quotaDay})
+  </update>
+  <select id="findPolicy" resultMap="QuotaPolicyRow">
+    SELECT token_limit FROM quota_policy WHERE tenant_id=#{tenantId} AND scope_type=#{scopeType} AND project_id=#{projectId}
+  </select>
+  <select id="findBucket" resultMap="QuotaBucketRow">
+    SELECT used_tokens FROM quota_bucket WHERE tenant_id=#{tenantId} AND scope_type=#{scopeType} AND project_id=#{projectId} AND quota_day=#{quotaDay}
+    <if test="lock">FOR UPDATE</if>
+  </select>
+  <select id="utcDay" resultType="java.sql.Date">
+    SELECT UTC_DATE()
+  </select>
+  <select id="lockReservation" resultMap="QuotaReservationRow">
+    SELECT * FROM quota_reservation WHERE call_id=#{callId} FOR UPDATE
+  </select>
+  <update id="chargeBucket">
+    UPDATE quota_bucket SET used_tokens=used_tokens+#{amount} WHERE tenant_id=#{tenantId} AND scope_type=#{scopeType} AND project_id=#{projectId} AND quota_day=#{quotaDay}
+  </update>
+  <update id="insertReservation">
+    INSERT INTO quota_reservation(call_id,tenant_id,project_id,execution_id,generation,lease_epoch,worker_id,request_hash,quota_day,reserved_tokens) VALUES (#{callId},#{tenantId},#{projectId},#{executionId},#{generation},#{leaseEpoch},#{workerId},#{requestHash},#{quotaDay},#{reservedTokens})
+  </update>
+  <select id="findReservation" resultMap="QuotaReservationRow">
+    SELECT * FROM quota_reservation WHERE call_id=#{callId}
+  </select>
+  <select id="listReservation" resultMap="QuotaReservationRow">
+    SELECT * FROM quota_reservation WHERE call_id=#{callId}
+  </select>
+  <select id="lockReservationByScope" resultMap="QuotaReservationRow">
+    SELECT * FROM quota_reservation WHERE call_id=#{callId} FOR UPDATE
+  </select>
+  <update id="chargeBucketByScope">
+    UPDATE quota_bucket SET used_tokens=used_tokens+#{delta} WHERE tenant_id=#{tenantId} AND scope_type=#{scopeType} AND project_id=#{projectId} AND quota_day=#{quotaDay}
+  </update>
+  <update id="settleReservation">
+    UPDATE quota_reservation SET state=#{state},actual_tokens=#{actualTokens},settlement_hash=#{settlementHash} WHERE call_id=#{callId}
+  </update>
+  <select id="reservationCounts" resultMap="ReservationCountRow">
+    SELECT state,COUNT(*) AS count FROM quota_reservation WHERE tenant_id=#{tenantId} AND project_id=#{projectId} AND quota_day=#{quotaDay} GROUP BY state
+  </select>
+</mapper>

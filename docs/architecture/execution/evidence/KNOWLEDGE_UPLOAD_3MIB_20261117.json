@@ -1,0 +1,95 @@
+{
+  "project_id": "knowledge-fix-badeb436c5",
+  "paid_model_calls": 0,
+  "github_writes": 0,
+  "checks": [
+    "real_bff_login_and_csrf",
+    "three_mib_plus_one_rejected",
+    "three_mib_bff_upload_publish_and_idempotency",
+    "full_original_roundtrip_and_hash",
+    "six_repeated_tail_searches_with_bounded_verified_evidence",
+    "four_concurrent_searches",
+    "engine_alive_no_oom"
+  ],
+  "memory_before": {
+    "memory.current": "301432832\n",
+    "memory.peak": "301432832\n",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+  },
+  "upload_job_id": "resource-58bb4755-3c89-4df5-8635-f8a473a22bf4",
+  "bytes": 3145728,
+  "publication_seconds": 46.79,
+  "memory_after": {
+    "memory.current": "1057792000\n",
+    "memory.peak": "1067859968\n",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+  },
+  "engine_state": {
+    "Status": "running",
+    "OOMKilled": false,
+    "ExitCode": 0
+  },
+  "delete_job_id": "resource-c1407fe7-f07a-4847-bbcd-f8f074709ad6",
+  "cleanup": "test_document_deleted_test_project_disabled",
+  "verified_at": "2026-11-17T03:50:01.578978+00:00",
+  "artifacts": {
+    "devpilot-control-plane/target/devpilot-control-plane-0.1.0.jar": "dff8ddfec0e172aa9137138e3b029519a71e9b1bc98ae1257ead2feccb8e0873",
+    "devpilot-agent-engine/dist/wheels/devpilot_agent_engine-0.1.0-py3-none-any.whl": "0225a9af4270db0299d8e7b78bc23654a1ae20e429351c2f776926673e18a239"
+  },
+  "services": {
+    "control-plane": {
+      "image": "sha256:f55bfa8dbd9e26ecf974a735e0004b5faa331afd59775c3fb9abf06d0c4006b2",
+      "status": "running",
+      "oom_killed": false,
+      "restart_count": 0,
+      "restart_policy": "no"
+    },
+    "agent-engine": {
+      "image": "sha256:682b0af33105f9756b4776fa1bfdb79707f98b4fda33e0b4706549fd68a3e150",
+      "status": "running",
+      "oom_killed": false,
+      "restart_count": 0,
+      "restart_policy": "unless-stopped"
+    },
+    "resource-worker": {
+      "image": "sha256:682b0af33105f9756b4776fa1bfdb79707f98b4fda33e0b4706549fd68a3e150",
+      "status": "running",
+      "oom_killed": false,
+      "restart_count": 0,
+      "restart_policy": "unless-stopped"
+    },
+    "agent-worker": {
+      "image": "sha256:682b0af33105f9756b4776fa1bfdb79707f98b4fda33e0b4706549fd68a3e150",
+      "status": "running",
+      "oom_killed": false,
+      "restart_count": 0,
+      "restart_policy": "unless-stopped"
+    },
+    "agent-consumer": {
+      "image": "sha256:682b0af33105f9756b4776fa1bfdb79707f98b4fda33e0b4706549fd68a3e150",
+      "status": "running",
+      "oom_killed": false,
+      "restart_count": 0,
+      "restart_policy": "unless-stopped"
+    },
+    "agent-publisher": {
+      "image": "sha256:682b0af33105f9756b4776fa1bfdb79707f98b4fda33e0b4706549fd68a3e150",
+      "status": "running",
+      "oom_killed": false,
+      "restart_count": 0,
+      "restart_policy": "unless-stopped"
+    },
+    "agent-reaper": {
+      "image": "sha256:682b0af33105f9756b4776fa1bfdb79707f98b4fda33e0b4706549fd68a3e150",
+      "status": "running",
+      "oom_killed": false,
+      "restart_count": 0,
+      "restart_policy": "unless-stopped"
+    }
+  },
+  "resource_worker_memory": {
+    "memory.current": "1257979904\n",
+    "memory.peak": "1281232896\n",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+  }
+}
