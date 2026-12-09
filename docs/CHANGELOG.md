@@ -4,8 +4,12 @@
 
 ---
 
-## 2026-12：AI Agent 工程化升级（Phase 0 – Phase 4）
+## 2026-12：AI Agent 工程化升级（Phase 0 – Phase 4 + 生产高并发加固）
 
+- **生产高并发与长稳运行加固（SSE Pub/Sub + 滑窗熔断器 + Checkpoint Reaper）**
+  - Java 控制面新增 `TaskEventNotifier`（Redis Pub/Sub 通道 `devpilot:task-events:v1` + 进程内快速唤醒），消除 `TaskStreamController` 500ms 空闲 MySQL 轮询，保留 5s 心跳与 `Last-Event-ID` 持久回放兜底（单测增至 13/13）。
+  - Python `model_router.py` 新增线程安全滑窗熔断器 `ModelCircuitBreaker`（`CLOSED` / `OPEN` / `HALF_OPEN`，熔断期间直切备用模型或快速抛 `CircuitOpenError`）与按层 Token 成本估算 `estimated_cost_usd`。
+  - `storage/checkpoints.py` 与 `worker.py --role reap` 新增分批 `prune_expired_checkpoints`（默认清理已完成超 24h 及过期超 7 天的检查点，已在虚拟机实测 `REAPER_DELETED=1, REMAINING=0`）。
 - **Phase 4 — OpenInference OTLP 链路追踪与 EvalOps 回归门禁**（[PHASE4_TRACING_EVALOPS.md](architecture/execution/PHASE4_TRACING_EVALOPS.md)）
   - 实现 W3C TraceContext + OpenInference 链路追踪（`CHAIN` / `AGENT` / `RETRIEVER` / `TOOL` / `GUARDRAIL`），支持 OTLP/HTTP JSON（直连 Arize Phoenix / Langfuse）、JSONL 归档与报告内嵌脱敏摘要，并内置 `sk-*` / `ghp_*` / `Bearer *` 凭据脱敏。
   - 构建 12 用例 / 5 维度 EvalOps 基准集（RAG 接地、代码/PR 协作、间接提示词注入攻防、Checkpoint/分层路由容灾、模糊澄清）及 `--fail-on-regression` CI 门禁。

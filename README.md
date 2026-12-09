@@ -44,7 +44,7 @@ flowchart LR
 | **混合检索 RAG（Phase 2）** | Markdown 标题树/代码符号结构化分块；Milvus v3 增量同步（未变更文档跳过重算）；稠密 COSINE + Okapi BM25 经 RRF(`k=60`) 融合后 Cross-Encoder 重排；Milvus 不可用自动回退 LanceDB | [chunking.py](devpilot-agent-engine/src/devpilot_engine/analysis/chunking.py), [milvus_store.py](devpilot-agent-engine/src/devpilot_engine/analysis/milvus_store.py), [knowledge.py](devpilot-agent-engine/src/devpilot_engine/analysis/knowledge.py), [reranker.py](devpilot-agent-engine/src/devpilot_engine/analysis/reranker.py) |
 | **上下文工程与长期记忆（Phase 2）** | 本地 HF Tokenizer 精确预算；Observation Masking 早期工具输出折叠；稳定系统前缀哈希 `prefix_hash`（KV Cache 友好）；用户偏好/项目事实作用域隔离 + 冲突消解 + 30 天时间衰减混合召回 | [tokenizer.py](devpilot-agent-engine/src/devpilot_engine/analysis/context/tokenizer.py), [manager.py](devpilot-agent-engine/src/devpilot_engine/analysis/context/manager.py), [policies.py](devpilot-agent-engine/src/devpilot_engine/analysis/memory/policies.py), [service.py](devpilot-agent-engine/src/devpilot_engine/analysis/memory/service.py) |
 | **代码/PR 协作与安全护栏（Phase 1）** | 官方 MCP SDK 暴露 **12 个只读工具**（含 `read_file_lines`、`grep_symbol`、`find_references`、`git_diff_summary`、`github_open_prs`、`github_pr_diff`）；Developer 多步自主探索与行级引用 `file:...:L...-L...`；中英文间接提示词注入检测、定界符中和与密钥脱敏 | [mcp_server.py](devpilot-agent-engine/src/devpilot_engine/analysis/mcp_server.py), [repository.py](devpilot-agent-engine/src/devpilot_engine/analysis/repository.py), [guardrails.py](devpilot-agent-engine/src/devpilot_engine/analysis/guardrails.py), [review_guard.py](devpilot-agent-engine/src/devpilot_engine/analysis/review_guard.py) |
-| **流式体验与容灾网关（Phase 3）** | 跨语言契约新增 `execution.output_delta.v1` + `DeltaCoalescer` 聚合分块（避免单 token 写库放大）+ 前端实时草稿与 `Last-Event-ID` 无重复重放；角色分层路由（`fast`/`reasoning`）+ 429/5xx 指数退避（尊重 `Retry-After`）+ 备用模型降级 + TTFT 遥测；MySQL `m7_step_checkpoint` 租约围栏持久化与崩溃断点续跑 | [streaming.py](devpilot-agent-engine/src/devpilot_engine/analysis/streaming.py), [model_router.py](devpilot-agent-engine/src/devpilot_engine/analysis/model_router.py), [checkpoints.py](devpilot-agent-engine/src/devpilot_engine/storage/checkpoints.py), [0006_checkpoints.sql](devpilot-agent-engine/src/devpilot_engine/migrations/0006_checkpoints.sql) |
+| **流式体验与容灾网关（Phase 3+）** | 跨语言契约新增 `execution.output_delta.v1` + `DeltaCoalescer` 聚合分块 + **Redis Pub/Sub 事件驱动 SSE 推送**（消除 500ms 空闲 DB 轮询，保留 `Last-Event-ID` 持久回放）；角色分层路由（`fast`/`reasoning`）+ **滑窗熔断器** + 429/5xx 指数退避 + 备用降级 + 分层成本/TTFT 遥测；MySQL `m7_step_checkpoint` 断点续跑与 **TTL Reaper 定时清理** | [TaskEventNotifier.java](devpilot-control-plane/src/main/java/com/devpilot/control/event/TaskEventNotifier.java), [streaming.py](devpilot-agent-engine/src/devpilot_engine/analysis/streaming.py), [model_router.py](devpilot-agent-engine/src/devpilot_engine/analysis/model_router.py), [checkpoints.py](devpilot-agent-engine/src/devpilot_engine/storage/checkpoints.py) |
 | **可观测性与 EvalOps（Phase 4）** | W3C TraceContext + OpenInference 链路追踪（`CHAIN`/`AGENT`/`RETRIEVER`/`TOOL`/`GUARDRAIL`），兼容 Arize Phoenix / Langfuse OTLP/HTTP 且内置凭据脱敏；12 用例 5 维度 EvalOps 基准集与 `--fail-on-regression` CI 回归门禁；前端 Span 瀑布图与安全告警横幅 | [tracing.py](devpilot-agent-engine/src/devpilot_engine/analysis/tracing.py), [runner.py](devpilot-agent-engine/src/devpilot_engine/evals/runner.py), [scorers.py](devpilot-agent-engine/src/devpilot_engine/evals/scorers.py), [runtime-cards.tsx](frontend/src/features/workspace/runtime-cards.tsx) |
 | **控制面治理与一致性（M1–M6）** | Java 控制面拥有唯一业务写权限；跨语言 JSON Schema 契约（Java/Python 双端校验）；RabbitMQ Transactional Outbox；不可变动作快照人工审批与一次性消费账本；多租户每日配额预留与结算 | [contracts/v1](contracts/v1), [devpilot-control-plane](devpilot-control-plane) |
 
@@ -57,7 +57,7 @@ flowchart LR
 | 检查项 | 实测结果 | 详细文档 |
 | --- | --- | --- |
 | **跨语言契约一致性** | Python **109/109**、Java **110/110** 全部通过 | [contracts/v1](contracts/v1) |
-| **核心服务单元测试** | Control Plane **11/11**；Agent Engine **29/29** + Ruff 0 告警；Frontend **36/36 文件（178/178 用例）** + `tsc` + `eslint` + `next build` | [.github/workflows/ci.yml](.github/workflows/ci.yml) |
+| **核心服务单元测试** | Control Plane **13/13**；Agent Engine **33/33** + Ruff 0 告警；Frontend **36/36 文件（178/178 用例）** + `tsc` + `eslint` + `next build` | [.github/workflows/ci.yml](.github/workflows/ci.yml) |
 | **Phase 1 代码/PR 与注入防御** | 12 MCP 工具发现通过；多步探索生成 `file:retry_worker.py:L1-L3` 行级引用；间接提示词注入检出率 100% 且零密钥泄露 | [PHASE1_CODE_PR_AGENT.md](docs/architecture/execution/PHASE1_CODE_PR_AGENT.md) |
 | **Phase 2 Milvus v3 增量 RAG** | 增量上传跳过未变更文档（~3.0s）；`milvus+bm25` 混合检索命中目标章节（score 0.85）；增量删除 ~3.0s | [PHASE2_RAG_CONTEXT_MEMORY.md](docs/architecture/execution/PHASE2_RAG_CONTEXT_MEMORY.md) |
 | **Phase 3 流式与 Checkpoint 续跑** | SSE 实时推送 `execution.output_delta.v1` 且 `Last-Event-ID` 精准重放无重复；崩溃后从 `EvidenceMerged` 续跑跳过 3 步，**模型调用从 8 次降至 2 次（-75%）** | [PHASE3_RUNTIME_STREAMING_CHECKPOINT.md](docs/architecture/execution/PHASE3_RUNTIME_STREAMING_CHECKPOINT.md) |
@@ -101,7 +101,8 @@ PYTHONPATH=devpilot-agent-engine/src:contracts/python \
   devpilot-agent-engine/tests/test_phase2_rag.py \
   devpilot-agent-engine/tests/test_phase2_context_memory.py \
   devpilot-agent-engine/tests/test_phase3_runtime.py \
-  devpilot-agent-engine/tests/test_phase4_tracing_evals.py -q
+  devpilot-agent-engine/tests/test_phase4_tracing_evals.py \
+  devpilot-agent-engine/tests/test_phase5_resilience.py -q
 uv run --project devpilot-agent-engine --locked --with ruff ruff check devpilot-agent-engine/src devpilot-agent-engine/tests
 
 # 4. Next.js 前端测试、类型检查与构建

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import time
 import uuid
 from copy import deepcopy
 from dataclasses import dataclass
@@ -141,11 +143,12 @@ class MySqlCheckpointStore:
 
 
 class InMemoryCheckpointStore:
-    """In-memory checkpoint store with explicit execution-state gating for offline tests."""
+    """In-memory checkpoint store with explicit execution-state gating and TTL pruning for tests."""
 
-    def __init__(self) -> None:
-        self._records: list[tuple[TaskScope, CheckpointRecord]] = []
+    def __init__(self, *, clock=time.time) -> None:
+        self._records: list[tuple[TaskScope, CheckpointRecord, float]] = []
         self._execution_states: dict[str, str] = {}
+        self._clock = clock
 
     def set_execution_state(self, execution_id: str, state: str) -> None:
         self._execution_states[execution_id] = state
@@ -170,7 +173,7 @@ class InMemoryCheckpointStore:
             memory_fingerprint=memory_fingerprint,
             state=deepcopy(state),
         )
-        self._records.append((scope, record))
+        self._records.append((scope, record, float(self._clock())))
         return checkpoint_id
 
     def load_latest(
@@ -182,7 +185,7 @@ class InMemoryCheckpointStore:
     ) -> CheckpointRecord | None:
         candidates = [
             rec
-            for saved_scope, rec in self._records
+            for saved_scope, rec, _ in self._records
             if (
                 saved_scope.tenant_id == scope.tenant_id
                 and saved_scope.project_id == scope.project_id
@@ -208,3 +211,77 @@ class InMemoryCheckpointStore:
             memory_fingerprint=chosen.memory_fingerprint,
             state=deepcopy(chosen.state),
         )
+
+    def prune_expired(
+        self,
+        *,
+        completed_retention_hours: int = 24,
+        failed_retention_days: int = 7,
+    ) -> int:
+        now = float(self._clock())
+        completed_cutoff = now - max(0, int(completed_retention_hours)) * 3600.0
+        failed_cutoff = now - max(1, int(failed_retention_days)) * 86400.0
+        kept: list[tuple[TaskScope, CheckpointRecord, float]] = []
+        removed = 0
+        for entry in self._records:
+            _, rec, created_at = entry
+            state = self._execution_states.get(rec.execution_id, "")
+            expired_completed = state in ("SUCCEEDED", "CANCELLED") and created_at < completed_cutoff
+            expired_stale = created_at < failed_cutoff
+            if expired_completed or expired_stale:
+                removed += 1
+            else:
+                kept.append(entry)
+        self._records = kept
+        return removed
+
+
+def prune_expired_checkpoints(
+    *,
+    completed_retention_hours: int | None = None,
+    failed_retention_days: int | None = None,
+    batch_limit: int = 500,
+) -> int:
+    """Bounded batch cleanup of expired m7_step_checkpoint rows for the reaper worker."""
+    completed_hours = max(
+        0,
+        int(
+            completed_retention_hours
+            if completed_retention_hours is not None
+            else os.getenv("DEVPILOT_CHECKPOINT_COMPLETED_HOURS", "24")
+        ),
+    )
+    failed_days = max(
+        1,
+        int(
+            failed_retention_days
+            if failed_retention_days is not None
+            else os.getenv("DEVPILOT_CHECKPOINT_RETENTION_DAYS", "7")
+        ),
+    )
+    limit = max(1, min(int(batch_limit), 2000))
+    with database() as connection, connection.cursor() as cursor:
+        cursor.execute(
+            """SELECT cp.checkpoint_id
+               FROM m7_step_checkpoint cp
+               LEFT JOIN execution_job ej ON ej.execution_id = cp.execution_id
+               WHERE cp.created_at < TIMESTAMPADD(DAY, -%s, CURRENT_TIMESTAMP(6))
+                  OR (
+                      ej.state IN ('SUCCEEDED', 'CANCELLED')
+                      AND cp.created_at < TIMESTAMPADD(HOUR, -%s, CURRENT_TIMESTAMP(6))
+                  )
+               ORDER BY cp.created_at ASC
+               LIMIT %s""",
+            (failed_days, completed_hours, limit),
+        )
+        ids = [row["checkpoint_id"] for row in cursor.fetchall()]
+        if not ids:
+            return 0
+        placeholders = ",".join(["%s"] * len(ids))
+        cursor.execute(
+            f"DELETE FROM m7_step_checkpoint WHERE checkpoint_id IN ({placeholders})",
+            tuple(ids),
+        )
+        deleted = int(cursor.rowcount or 0)
+        connection.commit()
+        return deleted

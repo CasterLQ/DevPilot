@@ -3,6 +3,7 @@ package com.devpilot.control.execution;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import com.devpilot.contracts.ContractValidator;
+import com.devpilot.control.event.TaskEventNotifier;
 import com.devpilot.control.security.*;
 import com.devpilot.control.persistence.mapper.ExecutionMapper;
 import com.devpilot.control.persistence.row.PersistenceRows.*;
@@ -18,10 +19,11 @@ public class TaskProjectionService {
     private final TransactionTemplate transactions;
     private final ContractValidator contracts;
     private final EngineClient engine;
+    private final TaskEventNotifier notifier;
     private final JsonMapper json=JsonMapper.builder().build();
     private static final Set<String> TERMINAL=Set.of("SUCCEEDED","FAILED","CANCELLED");
-    public TaskProjectionService(ExecutionMapper mapper,TransactionTemplate transactions,ContractValidator contracts,EngineClient engine) {
-        this.mapper=mapper; this.transactions=transactions; this.contracts=contracts; this.engine=engine;
+    public TaskProjectionService(ExecutionMapper mapper,TransactionTemplate transactions,ContractValidator contracts,EngineClient engine,TaskEventNotifier notifier) {
+        this.mapper=mapper; this.transactions=transactions; this.contracts=contracts; this.engine=engine; this.notifier=notifier;
     }
     public String apply(byte[] wire) {
         JsonNode event=contracts.validate("execution-event",wire,null);
@@ -62,7 +64,8 @@ public class TaskProjectionService {
         String type=event.path("message_type").asString();
         boolean terminal=Set.of("execution.finished.v1","execution.failed.v1","execution.cancelled.v1","execution.lost.v1").contains(type);
         byte[] report=type.equals("execution.finished.v1")?engine.artifact(event):null;
-        return transactions.execute(status -> {
+        long[] publishedSequence = new long[]{-1L};
+        String outcomeResult = transactions.execute(status -> {
             String taskId=event.path("task_id").asString(),execution=event.path("execution_id").asString();
             var tasks=mapper.lockProjectionTask(taskId,event.path("tenant_id").asString(),event.path("project_id").asString());
             if (tasks.isEmpty()) return "STALE";
@@ -120,8 +123,13 @@ public class TaskProjectionService {
             visible.set("event",visibleEvent);
             mapper.insertTaskEvent(eventId,event.path("tenant_id").asString(),event.path("project_id").asString(),taskId,sequence,visibleEvent.path("message_type").asString(),json.writeValueAsString(visible));
             mapper.advanceTaskSequence(sequence,taskId);
+            publishedSequence[0]=sequence;
             return "APPLIED";
         });
+        if ("APPLIED".equals(outcomeResult) && publishedSequence[0] > 0 && notifier != null) {
+            notifier.publish(event.path("tenant_id").asString(), event.path("task_id").asString(), publishedSequence[0]);
+        }
+        return outcomeResult;
     }
 
     @org.springframework.scheduling.annotation.Scheduled(fixedDelay=5000)

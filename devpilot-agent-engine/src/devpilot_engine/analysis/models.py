@@ -12,6 +12,7 @@ from agno.models.response import ModelResponse
 from devpilot_engine.analysis.config import Settings
 from devpilot_engine.analysis.context.model_guard import BudgetGuardMixin
 from devpilot_engine.analysis.model_router import (
+    DEFAULT_CIRCUIT_BREAKER,
     ModelEndpoint,
     ResilientRoutingMixin,
     resolve_route,
@@ -306,6 +307,7 @@ def make_model(settings: Settings, role: str) -> Model:
     model.route_max_retries = settings.model_max_retries
     model.route_retry_base_seconds = settings.model_retry_base_seconds
     model.route_retry_max_seconds = settings.model_retry_max_seconds
+    model.circuit_breaker = DEFAULT_CIRCUIT_BREAKER
     model.routing_events = []
     model.fallback_model_factory = (
         (lambda ep=decision.fallback: _build_raw_provider_model(ep, settings, role))

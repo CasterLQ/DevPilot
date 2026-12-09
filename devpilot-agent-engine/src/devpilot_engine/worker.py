@@ -29,6 +29,7 @@ def main():
         raise RuntimeError("Explicit stub or agno mode is required")
     migrate()
     repository = ExecutionRepository()
+    last_checkpoint_prune = 0.0
     while True:
         try:
             if args.role in ("all", "consume"):
@@ -41,6 +42,11 @@ def main():
                 from devpilot_engine.runtime.quota import flush
 
                 flush()
+                if args.once or (time.monotonic() - last_checkpoint_prune) >= 60.0:
+                    from devpilot_engine.storage.checkpoints import prune_expired_checkpoints
+
+                    prune_expired_checkpoints()
+                    last_checkpoint_prune = time.monotonic()
                 if os.getenv("DEVPILOT_EXECUTOR_MODE") == "agno":
                     from devpilot_engine.storage.analysis import reconcile_native
 
