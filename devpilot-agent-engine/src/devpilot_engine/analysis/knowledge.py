@@ -96,15 +96,22 @@ class ProjectKnowledge:
             entry.get("source"), str
         ):
             return False
+        cache = getattr(self, "_fs_current_cache", None)
+        cache_key = (entry["source"], str(entry.get("content_hash", "")))
+        if cache is not None and cache_key in cache:
+            return cache[cache_key]
         try:
             path = WorkspaceFiles(self.docs, max_bytes=MAX_DOCUMENT_BYTES)._path(
                 entry["source"]
             )
             raw = path.read_bytes()
             raw.decode("utf-8")
-            return sha256(raw).hexdigest() == entry.get("content_hash")
+            ok = sha256(raw).hexdigest() == entry.get("content_hash")
         except (ValueError, OSError, UnicodeError):
-            return False
+            ok = False
+        if cache is not None:
+            cache[cache_key] = ok
+        return ok
 
     def search(self, query: str) -> list[dict]:
         with self.lock:
@@ -117,7 +124,11 @@ class ProjectKnowledge:
                 self.milvus is None and self.db is None
             ) or state.get("job_id") != self._generation:
                 self._open_index()
-            return self._search(query)
+            self._fs_current_cache = {}
+            try:
+                return self._search(query)
+            finally:
+                self._fs_current_cache = None
 
     @staticmethod
     def _excerpt(content: str, query: str) -> str:

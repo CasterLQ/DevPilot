@@ -36,35 +36,43 @@ public class TaskStreamController {
         if (!connections.tryAcquire()) throw new ApiException(429,"STREAM_LIMIT");
         SseEmitter emitter=new SseEmitter(30000L);
         java.util.concurrent.atomic.AtomicBoolean open=new java.util.concurrent.atomic.AtomicBoolean(true);
-        emitter.onCompletion(()->open.set(false)); emitter.onTimeout(()->open.set(false)); emitter.onError(e->open.set(false));
+        TaskEventNotifier.Subscription subscription=notifier.subscribe(actor.tenantId(), taskId);
+        Runnable closeStream=()->{ open.set(false); subscription.wake(); };
+        emitter.onCompletion(closeStream); emitter.onTimeout(closeStream); emitter.onError(e->closeStream.run());
         long first=after;
-        workers.submit(()->{
-            long position=first,deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(25);
-            try (var subscription = notifier.subscribe(actor.tenantId(), taskId)) {
-                while (open.get() && System.nanoTime()<deadline) {
-                    credentials.requireActive(actor); tasks.get(actor,taskId);
-                    var events=mapper.listStreamEvents(taskId,actor.tenantId(),position);
-                    for (var event:events) {
+        try {
+            workers.submit(()->{
+                long position=first,deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(25);
+                try (subscription) {
+                    while (open.get() && System.nanoTime()<deadline) {
                         credentials.requireActive(actor); tasks.get(actor,taskId);
-                        emitter.send(SseEmitter.event().id(event.eventId().toString()).name("task.event").data(event.payload().toString(),MediaType.APPLICATION_JSON));
-                        position=((Number)event.taskSequence()).longValue();
+                        var events=mapper.listStreamEvents(taskId,actor.tenantId(),position);
+                        for (var event:events) {
+                            credentials.requireActive(actor); tasks.get(actor,taskId);
+                            emitter.send(SseEmitter.event().id(event.eventId().toString()).name("task.event").data(event.payload().toString(),MediaType.APPLICATION_JSON));
+                            position=((Number)event.taskSequence()).longValue();
+                        }
+                        long remainingMs = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
+                        if (!open.get() || remainingMs <= 0) {
+                            break;
+                        }
+                        boolean woke = subscription.awaitSignal(Math.min(HEARTBEAT_INTERVAL_MS, remainingMs));
+                        if (!woke && open.get() && System.nanoTime() < deadline) {
+                            emitter.send(SseEmitter.event().comment("heartbeat"));
+                        }
                     }
-                    long remainingMs = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
-                    if (!open.get() || remainingMs <= 0) {
-                        break;
-                    }
-                    boolean woke = subscription.awaitSignal(Math.min(HEARTBEAT_INTERVAL_MS, remainingMs));
-                    if (!woke && open.get() && System.nanoTime() < deadline) {
-                        emitter.send(SseEmitter.event().comment("heartbeat"));
-                    }
-                }
-                emitter.complete();
-            } catch (ApiException e) { emitter.complete(); }
-            catch (IOException e) { emitter.complete(); }
-            catch (InterruptedException e) { Thread.currentThread().interrupt(); emitter.complete(); }
-            catch (Exception e) { emitter.completeWithError(e); }
-            finally { connections.release(); }
-        });
+                    emitter.complete();
+                } catch (ApiException e) { emitter.complete(); }
+                catch (IOException e) { emitter.complete(); }
+                catch (InterruptedException e) { Thread.currentThread().interrupt(); emitter.complete(); }
+                catch (Exception e) { emitter.completeWithError(e); }
+                finally { connections.release(); }
+            });
+        } catch (RuntimeException e) {
+            subscription.close();
+            connections.release();
+            throw e;
+        }
         return ResponseEntity.ok().header("Cache-Control","no-cache").header("X-Accel-Buffering","no").body(emitter);
     }
     @jakarta.annotation.PreDestroy void close() { workers.shutdownNow(); }

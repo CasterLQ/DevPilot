@@ -9,6 +9,6 @@ import org.springframework.stereotype.Component;
 public class OutboxSchedule {
     private final OutboxPublisher publisher;
     public OutboxSchedule(OutboxPublisher publisher) { this.publisher=publisher; }
-    @Scheduled(fixedDelayString="${devpilot.publisher.delay-ms:1000}")
-    public void publish() { publisher.publishBatch(10); }
+    @Scheduled(fixedDelayString="${devpilot.publisher.delay-ms:250}")
+    public void publish() { publisher.publishBatch(50); }
 }

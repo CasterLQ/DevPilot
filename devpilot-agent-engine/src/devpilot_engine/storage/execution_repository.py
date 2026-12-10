@@ -8,6 +8,7 @@ from pathlib import Path
 from devpilot_contracts import ContractValidator
 
 from devpilot_engine.messaging.events import append_event
+from devpilot_engine.messaging.outbox_wake import notify_outbox_ready
 from devpilot_engine.serialization import encode
 from devpilot_engine.storage.database import database
 
@@ -95,6 +96,7 @@ class ExecutionRepository:
                 "INSERT INTO engine_inbox VALUES (%s,%s)", (command["message_id"], message_hash)
             )
             connection.commit()
+            notify_outbox_ready()
             return "ACCEPTED"
 
     def claim(self, execution_id=None, worker_id=None):
@@ -134,6 +136,7 @@ class ExecutionRepository:
             )
             self._event(cursor, cursor.fetchone(), "started", {"native_run_id": None})
             connection.commit()
+            notify_outbox_ready()
             return True
 
     def heartbeat(self, lease):
@@ -241,6 +244,7 @@ class ExecutionRepository:
                 (state, row["execution_id"]),
             )
             connection.commit()
+            notify_outbox_ready()
             return True
 
     def check_lease(self, lease):
@@ -265,13 +269,15 @@ class ExecutionRepository:
                 raise ValueError("STALE_EXECUTION_LEASE")
             self._event(cursor, row, event_type, payload)
             connection.commit()
+            notify_outbox_ready()
 
     def reap(self):
         with database() as connection, connection.cursor() as cursor:
             cursor.execute(
                 "SELECT * FROM execution_job WHERE state='RUNNING' AND lease_until<CURRENT_TIMESTAMP(6) LIMIT 20 FOR UPDATE SKIP LOCKED"
             )
-            for row in cursor.fetchall():
+            rows = cursor.fetchall()
+            for row in rows:
                 cursor.execute(
                     "UPDATE execution_job SET state='LOST' WHERE execution_id=%s",
                     (row["execution_id"],),
@@ -290,6 +296,8 @@ class ExecutionRepository:
                     "DELETE FROM m3_memory_stage WHERE execution_id=%s", (row["execution_id"],)
                 )
             connection.commit()
+            if rows:
+                notify_outbox_ready()
 
     def _event(self, cursor, row, name, payload):
         append_event(cursor, row, name, payload, self.validator)

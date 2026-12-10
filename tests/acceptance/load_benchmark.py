@@ -211,11 +211,12 @@ def run_sse_saturation_test(base_url: str, headers: dict[str, str], task_id: str
             for fut in futs:
                 fut.result()
 
-        # Fire 5 overflow requests while all 64 permits are held.
+        # Fire 5 overflow requests while all 64 permits are held (sending Accept: text/event-stream like EventSource).
         overflow_statuses: list[int] = []
         overflow_codes: list[str] = []
+        sse_headers = {"Accept": "text/event-stream", **headers}
         for _ in range(5):
-            st, body, _ = http_json(f"{base_url}{path}", headers=headers, timeout=10.0)
+            st, body, _ = http_json(f"{base_url}{path}", headers=sse_headers, timeout=10.0)
             overflow_statuses.append(st)
             overflow_codes.append(str(body.get("code", "")))
     finally:
@@ -438,8 +439,67 @@ print(json.dumps(res))
                     "milvus_hit_ratio": round(milvus_bm25_hits / max(1, len(latencies)), 4),
                 }
             )
+        # 1B. Cold / unique query path (bypasses L1/L2 embedding cache via unique nonce per request)
+        cold_rag_steps: list[dict[str, Any]] = []
+        for concurrency in (5, 10):
+            duration_s = 10.0
+            stop_at = time.perf_counter() + duration_s
+            latencies = []
+            errors = 0
+            milvus_bm25_hits = 0
+            lock = threading.Lock()
+            counter = [0]
+
+            def cold_rag_worker() -> None:
+                nonlocal errors, milvus_bm25_hits
+                while time.perf_counter() < stop_at:
+                    with lock:
+                        q_idx = counter[0]
+                        counter[0] += 1
+                    unique_query = f"{rag_queries[q_idx % len(rag_queries)]} cold-probe-{suffix}-{concurrency}-{q_idx}"
+                    st, body, ms = http_json(
+                        f"{args.control_url}/api/v1/knowledge/search",
+                        method="POST",
+                        headers=headers,
+                        body={
+                            "project_id": project_id,
+                            "query": unique_query,
+                            "limit": 5,
+                        },
+                        timeout=30.0,
+                    )
+                    with lock:
+                        if st == 200:
+                            latencies.append(ms)
+                            items = body.get("items") or body.get("results") or []
+                            if any(
+                                isinstance(it, dict) and "milvus" in str(it.get("retrieval_method", ""))
+                                for it in items
+                            ):
+                                milvus_bm25_hits += 1
+                        else:
+                            errors += 1
+
+            t0 = time.perf_counter()
+            with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as pool:
+                futs = [pool.submit(cold_rag_worker) for _ in range(concurrency)]
+                for fut in futs:
+                    fut.result()
+            elapsed = time.perf_counter() - t0
+            cold_rag_steps.append(
+                {
+                    "concurrency": concurrency,
+                    "duration_s": round(elapsed, 2),
+                    **summarize_latencies(latencies, elapsed),
+                    "errors": errors,
+                    "error_rate": round(errors / max(1, len(latencies) + errors), 4),
+                    "milvus_hit_ratio": round(milvus_bm25_hits / max(1, len(latencies)), 4),
+                }
+            )
+
         report["suites"]["rag_hybrid_search"] = {
             "steps": rag_steps,
+            "cold_unique_steps": cold_rag_steps,
             "peak_docker_stats_c20": rag_peak_stats,
         }
 
@@ -615,6 +675,16 @@ print(json.dumps(res))
                 args.project,
                 f"""
                 DELETE FROM devpilot_engine.m7_step_checkpoint WHERE tenant_id='{tenant_id}' AND project_id='{project_id}';
+                DELETE FROM devpilot_engine.m6_quota_call WHERE execution_id IN (SELECT execution_id FROM devpilot_engine.execution_job WHERE tenant_id='{tenant_id}' AND project_id='{project_id}');
+                DELETE FROM devpilot_engine.m3_model_call WHERE execution_id IN (SELECT execution_id FROM devpilot_engine.execution_job WHERE tenant_id='{tenant_id}' AND project_id='{project_id}');
+                DELETE FROM devpilot_engine.m4_tool_call WHERE tenant_id='{tenant_id}' AND project_id='{project_id}';
+                DELETE FROM devpilot_engine.engine_event WHERE execution_id IN (SELECT execution_id FROM devpilot_engine.execution_job WHERE tenant_id='{tenant_id}' AND project_id='{project_id}');
+                DELETE FROM devpilot_engine.engine_artifact WHERE execution_id IN (SELECT execution_id FROM devpilot_engine.execution_job WHERE tenant_id='{tenant_id}' AND project_id='{project_id}');
+                DELETE FROM devpilot_engine.m3_native_binding WHERE execution_id IN (SELECT execution_id FROM devpilot_engine.execution_job WHERE tenant_id='{tenant_id}' AND project_id='{project_id}');
+                DELETE FROM devpilot_engine.execution_job WHERE tenant_id='{tenant_id}' AND project_id='{project_id}';
+                DELETE FROM devpilot_engine.m3_runtime WHERE tenant_id='{tenant_id}' AND project_id='{project_id}';
+                DELETE FROM devpilot_engine.m3_document WHERE tenant_id='{tenant_id}' AND project_id='{project_id}';
+                DELETE FROM devpilot_engine.m4_document_version WHERE tenant_id='{tenant_id}' AND project_id='{project_id}';
                 DELETE FROM devpilot_control.task_event WHERE tenant_id='{tenant_id}' AND project_id='{project_id}';
                 DELETE FROM devpilot_control.quota_policy WHERE tenant_id='{tenant_id}' AND project_id='{project_id}';
                 DELETE FROM devpilot_control.quota_bucket WHERE tenant_id='{tenant_id}' AND project_id='{project_id}';

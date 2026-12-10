@@ -4,6 +4,7 @@ import java.util.Map;
 import com.devpilot.contracts.ContractException;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.RedisConnectionFailureException;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,5 +17,7 @@ public class ApiErrors {
     }
     @ExceptionHandler({DataAccessException.class,RedisConnectionFailureException.class})
     ResponseEntity<?> dependency(Exception e) { return response(503,"DEPENDENCY_UNAVAILABLE"); }
-    private ResponseEntity<?> response(int status,String code) { return ResponseEntity.status(status).body(Map.of("code",code)); }
+    private ResponseEntity<?> response(int status,String code) {
+        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(Map.of("code",code));
+    }
 }

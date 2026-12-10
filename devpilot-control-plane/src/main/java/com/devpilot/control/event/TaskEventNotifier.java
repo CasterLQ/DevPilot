@@ -123,6 +123,11 @@ public class TaskEventNotifier implements MessageListener {
             return false;
         }
 
+        /** Immediately unblock a waiting stream worker (e.g., on client disconnect or timeout). */
+        public void wake() {
+            queue.offer(-1L);
+        }
+
         @Override
         public void close() {
             subscribers.computeIfPresent(key, (k, list) -> {

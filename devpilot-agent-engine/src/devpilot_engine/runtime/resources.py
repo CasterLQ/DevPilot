@@ -27,9 +27,30 @@ class RuntimeKnowledge(ProjectKnowledge):
             project_id=digest([tenant_id, project_id]),
         )
 
+    def _load_db_hash_snapshot(self):
+        with database() as connection, connection.cursor() as cursor:
+            if self.record.get("resource_managed"):
+                cursor.execute(
+                    "SELECT filename AS source, content_hash FROM m4_document_version WHERE tenant_id=%s AND project_id=%s AND config_version=%s",
+                    (
+                        self.tenant_id,
+                        self.resource_project_id,
+                        self.record["config_version"],
+                    ),
+                )
+            else:
+                cursor.execute(
+                    "SELECT source, content_hash FROM m3_document WHERE tenant_id=%s AND project_id=%s AND enabled",
+                    (self.tenant_id, self.resource_project_id),
+                )
+            return {row["source"]: row["content_hash"] for row in cursor.fetchall()}
+
     def _current(self, entry):
         if not super()._current(entry):
             return False
+        snapshot = getattr(self, "_db_hash_snapshot", None)
+        if snapshot is not None:
+            return snapshot.get(entry["source"]) == entry["content_hash"]
         with database() as connection, connection.cursor() as cursor:
             if self.record.get("resource_managed"):
                 cursor.execute(
@@ -52,7 +73,11 @@ class RuntimeKnowledge(ProjectKnowledge):
 
     def search(self, query):
         self.validate_current()
-        found = super().search(query)
+        self._db_hash_snapshot = self._load_db_hash_snapshot()
+        try:
+            found = super().search(query)
+        finally:
+            self._db_hash_snapshot = None
         for item in found:
             self.selected[item["source"]] = item
         return found

@@ -41,4 +41,25 @@ class TaskEventNotifierTest {
             assertFalse(sub.awaitSignal(10));
         }
     }
+
+    @Test
+    void wakeImmediatelyUnblocksWaitingSubscriberOnDisconnect() throws Exception {
+        TaskEventNotifier notifier = new TaskEventNotifier();
+        try (var sub = notifier.subscribe("local", "task-close")) {
+            Thread waker = new Thread(() -> {
+                try {
+                    Thread.sleep(25);
+                } catch (InterruptedException ignored) {
+                    Thread.currentThread().interrupt();
+                }
+                sub.wake();
+            });
+            long started = System.nanoTime();
+            waker.start();
+            assertTrue(sub.awaitSignal(5000));
+            long elapsedMs = (System.nanoTime() - started) / 1_000_000L;
+            waker.join(1000);
+            assertTrue(elapsedMs < 1000, "Expected wake() to unblock immediately, took " + elapsedMs + "ms");
+        }
+    }
 }
