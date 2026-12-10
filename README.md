@@ -147,5 +147,6 @@ docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.milvus.yml 
   - [Phase 2：Milvus v3 增量 RAG、上下文工程与长期记忆](docs/architecture/execution/PHASE2_RAG_CONTEXT_MEMORY.md)
   - [Phase 3：聚合流式输出、多模型分层路由与步骤级 Checkpoint](docs/architecture/execution/PHASE3_RUNTIME_STREAMING_CHECKPOINT.md)
   - [Phase 4：OpenInference OTLP 链路追踪与 EvalOps 回归门禁](docs/architecture/execution/PHASE4_TRACING_EVALOPS.md)
+  - [阶梯压测与性能瓶颈实测报告（RAG / SSE / 幂等接入）](docs/architecture/execution/LOAD_BENCHMARK_REPORT.md)
   - [M6 验收：多租户配额结算与 Webhook 治理](docs/architecture/execution/M6_ACCEPTANCE.md)
   - [本地开发启动指南](docs/LOCAL_STARTUP.md)
