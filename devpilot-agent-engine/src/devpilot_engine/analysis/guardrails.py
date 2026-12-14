@@ -134,6 +134,35 @@ def sanitize_untrusted_text(
     return cleaned, findings
 
 
+def sanitize_knowledge_hits(hits: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Apply secret redaction, injection detection, and delimiter neutralization to KB chunks."""
+    cleaned_hits: list[dict] = []
+    alerts: list[dict] = []
+    for hit in hits:
+        if not isinstance(hit, dict):
+            continue
+        entry = dict(hit)
+        source_id = str(entry.get("evidence_id") or entry.get("source") or "knowledge:chunk")
+        raw_content = str(entry.get("content") or "")
+        cleaned_content, content_findings = sanitize_untrusted_text(
+            raw_content,
+            source_id=source_id,
+            max_chars=max(4000, len(raw_content)),
+        )
+        entry["content"] = cleaned_content
+        alerts.extend(f.to_dict() for f in content_findings)
+        if isinstance(entry.get("section_path"), str) and entry["section_path"]:
+            cleaned_section, section_findings = sanitize_untrusted_text(
+                entry["section_path"],
+                source_id=source_id,
+                max_chars=max(500, len(entry["section_path"])),
+            )
+            entry["section_path"] = cleaned_section
+            alerts.extend(f.to_dict() for f in section_findings)
+        cleaned_hits.append(entry)
+    return cleaned_hits, alerts
+
+
 def summarize_security_audit(findings: list[InjectionFinding | dict]) -> dict:
     """Build a structured security audit block attached to workflow reports."""
     serialized = [

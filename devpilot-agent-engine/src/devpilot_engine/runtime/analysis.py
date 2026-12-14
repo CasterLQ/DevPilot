@@ -99,6 +99,20 @@ class EventSink:
             )
 
 
+def build_resume_meta(command: dict, registered: dict | None = None) -> dict:
+    payload = command.get("payload") or {}
+    config_version = payload.get("project_config_version")
+    if config_version is None and registered:
+        config_version = registered.get("config_version")
+    if config_version is None:
+        config_version = payload.get("config_version", "")
+    return {
+        "config_version": "" if config_version is None else str(config_version),
+        "knowledge_version": payload.get("knowledge_version"),
+        "repository_ref": payload.get("repository_ref"),
+    }
+
+
 class AnalysisRuntime:
     @staticmethod
     def execute(command, lease, dependencies):
@@ -191,11 +205,7 @@ class AnalysisRuntime:
                 guard=guard,
                 checkpoints=checkpoints,
                 tracer=tracer,
-                resume_meta={
-                    "config_version": command["payload"].get("config_version", ""),
-                    "knowledge_version": command["payload"].get("knowledge_version"),
-                    "repository_ref": command["payload"].get("repository_ref"),
-                },
+                resume_meta=build_resume_meta(command, registered),
             )
             with database() as connection, connection.cursor() as cursor:
                 cursor.execute(

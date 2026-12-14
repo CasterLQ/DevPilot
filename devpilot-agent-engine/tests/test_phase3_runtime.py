@@ -34,6 +34,7 @@ from devpilot_engine.analysis.streaming import (
     stream_text_chunks,
 )
 from devpilot_engine.analysis.workflow import build_workflow
+from devpilot_engine.runtime.analysis import build_resume_meta
 from devpilot_engine.storage.checkpoints import InMemoryCheckpointStore, build_resume_key
 
 
@@ -450,6 +451,138 @@ class CheckpointResumeTests(unittest.TestCase):
             self.assertTrue(delta_events[-1][2]["is_final"])
             restored_events = [item for item in sink.events if item[1] == "checkpoint_restored"]
             self.assertEqual(len(restored_events), 1)
+
+    def test_build_resume_meta_reads_project_config_version_and_invalidates_stale_checkpoint(self):
+        command = {
+            "payload": {
+                "project_config_version": 2,
+                "knowledge_version": "kv-2",
+                "repository_ref": "acme/devpilot",
+            }
+        }
+        meta = build_resume_meta(command, {"config_version": 2})
+        self.assertEqual(meta["config_version"], "2")
+        self.assertEqual(meta["knowledge_version"], "kv-2")
+        self.assertEqual(meta["repository_ref"], "acme/devpilot")
+
+        fallback_meta = build_resume_meta({"payload": {}}, {"config_version": 7})
+        self.assertEqual(fallback_meta["config_version"], "7")
+
+        scope = TaskScope(
+            tenant_id="tenant-1",
+            user_id="user-1",
+            project_id="proj-1",
+            session_id="sess-cfg",
+            task_id="exec-cfg-1",
+        )
+        key_v1 = build_resume_key(
+            scope,
+            "总结重试策略",
+            config_version=build_resume_meta({"payload": {"project_config_version": 1}})["config_version"],
+            knowledge_version="kv-1",
+        )
+        key_v2 = build_resume_key(
+            scope,
+            "总结重试策略",
+            config_version=build_resume_meta({"payload": {"project_config_version": 2}})["config_version"],
+            knowledge_version="kv-1",
+        )
+        self.assertNotEqual(key_v1, key_v2)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            settings = _make_settings(root)
+            store = _InMemoryMemoryStore()
+            contexts = ContextManager(settings, store, _InMemorySnapshots())
+            history = HistoryService(store)
+            checkpoints = InMemoryCheckpointStore()
+            sink = _CaptureSink()
+            goal = "总结知识库中的重试策略"
+
+            prior_meta = build_resume_meta(
+                {"payload": {"project_config_version": 1, "knowledge_version": "kv-1"}}
+            )
+            rkey_v1 = build_resume_key(
+                scope,
+                goal,
+                config_version=prior_meta["config_version"],
+                knowledge_version=prior_meta["knowledge_version"],
+            )
+            checkpoints.save(
+                scope,
+                "EvidenceMerged",
+                2,
+                rkey_v1,
+                contexts.fingerprint(scope),
+                {
+                    "goal": goal,
+                    "route": "knowledge_only",
+                    "plan": {
+                        "route": "knowledge_only",
+                        "reason": "Seeded v1 plan",
+                        "need_knowledge": True,
+                        "need_repository": False,
+                        "actions": ["search_knowledge", "review"],
+                        "dependencies": {"review": ["search_knowledge"]},
+                        "acceptance_criteria": ["Only cite collected sources"],
+                        "max_evidence_rounds": 1,
+                    },
+                    "trace": ["Planner", "Research"],
+                    "tools": ["search_project_knowledge"],
+                    "scope": scope.model_dump(),
+                    "continuation_of": None,
+                    "preferences": [],
+                    "memory_refs": [],
+                    "project_facts": [],
+                    "context_manifest": {},
+                    "documents": _StaticKnowledge().search(goal),
+                    "snapshot": {"mode": "none", "commits": [], "issues": []},
+                    "file_evidence": {},
+                    "code_evidence": [],
+                    "security_alerts": [],
+                    "review_rounds": 0,
+                    "supplemental_rounds": 0,
+                    "routing_events": [],
+                },
+            )
+            checkpoints.set_execution_state("exec-cfg-1", "FAILED")
+
+            # Bumping project_config_version from 1 -> 2 must invalidate the old checkpoint.
+            deps_v2 = SimpleNamespace(
+                db=None,
+                tenant_id="tenant-1",
+                user_id="user-1",
+                project_id="proj-1",
+                project=SimpleNamespace(github_repository=""),
+                memory=MemoryService(settings, store),
+                history=history,
+                contexts=contexts,
+                sink=sink,
+                knowledge=_StaticKnowledge(),
+                guard=SimpleNamespace(check=lambda: None),
+                checkpoints=checkpoints,
+                resume_meta=build_resume_meta(
+                    {"payload": {"project_config_version": 2, "knowledge_version": "kv-1"}}
+                ),
+            )
+            wf_v2 = build_workflow(settings, dependencies=deps_v2)
+            res_v2 = asyncio.run(
+                wf_v2.arun(goal, user_id="user-1", session_id="sess-cfg", run_id="exec-cfg-2")
+            )
+            self.assertFalse(res_v2.content["checkpoint_recovery"]["resumed"])
+
+            # Matching project_config_version=1 still resumes cleanly.
+            deps_v1 = SimpleNamespace(
+                **{
+                    **deps_v2.__dict__,
+                    "resume_meta": prior_meta,
+                }
+            )
+            wf_v1 = build_workflow(settings, dependencies=deps_v1)
+            res_v1 = asyncio.run(
+                wf_v1.arun(goal, user_id="user-1", session_id="sess-cfg", run_id="exec-cfg-3")
+            )
+            self.assertTrue(res_v1.content["checkpoint_recovery"]["resumed"])
 
 
 if __name__ == "__main__":

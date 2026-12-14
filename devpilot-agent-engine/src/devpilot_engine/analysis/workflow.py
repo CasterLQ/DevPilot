@@ -15,6 +15,7 @@ from devpilot_engine.analysis.agents import role_agent
 from devpilot_engine.analysis.context.contracts import ProtectedContext
 from devpilot_engine.analysis.contracts import TaskResult, TaskScope
 from devpilot_engine.analysis.guardrails import (
+    sanitize_knowledge_hits,
     sanitize_untrusted_text,
     summarize_security_audit,
 )
@@ -101,10 +102,13 @@ def build_workflow(settings, *, dependencies):
         return tracer.span(name, kind=kind, attributes=attributes)
 
     def checkpoint_key(scope: TaskScope, goal: str) -> str:
+        raw_cfg = resume_meta.get("config_version")
+        if raw_cfg is None or raw_cfg == "":
+            raw_cfg = resume_meta.get("project_config_version", "")
         return build_resume_key(
             scope,
             goal,
-            config_version=str(resume_meta.get("config_version", "")),
+            config_version="" if raw_cfg is None else str(raw_cfg),
             knowledge_version=resume_meta.get("knowledge_version"),
             repository_ref=resume_meta.get("repository_ref"),
         )
@@ -346,6 +350,7 @@ def build_workflow(settings, *, dependencies):
         else:
             state = deepcopy(step_input.previous_step_content)
         documents = []
+        research_security_alerts: list[dict] = []
         snapshot = {}
         collected_evidence = None
         if role == "Reviewer":
@@ -375,12 +380,14 @@ def build_workflow(settings, *, dependencies):
             # This is task context, never an evaluator label or a source hint.
             if state["goal"].casefold() not in query.casefold():
                 query = state["goal"] + "\n" + query
-            hits = await traced_tool(
+            raw_hits = await traced_tool(
                 scope_of(state),
                 role,
                 "search_project_knowledge",
                 lambda: asyncio.to_thread(kb.search, query),
             )
+            hits, kb_alerts = sanitize_knowledge_hits(raw_hits)
+            research_security_alerts.extend(kb_alerts)
             combined = {(doc["source"], doc["content"]): doc for doc in documents}
             combined.update({(doc["source"], doc["content"]): doc for doc in hits})
             documents = list(combined.values())
@@ -889,10 +896,10 @@ def build_workflow(settings, *, dependencies):
                 {
                     "file_evidence": state["file_evidence"],
                     "code_evidence": state.get("code_evidence", []),
-                    "security_alerts": state.get("security_alerts", []),
+                    "security_alerts_developer": state.get("security_alerts", []),
                 }
                 if role == "Developer"
-                else {}
+                else {"security_alerts_research": list(research_security_alerts)}
             )
             details[f"routing_events_{role.lower()}"] = deepcopy(
                 [e for e in state.get("routing_events", []) if e.get("role") == role]
@@ -995,6 +1002,10 @@ def build_workflow(settings, *, dependencies):
             branch_events = details.pop(key, None)
             if isinstance(branch_events, list):
                 state.setdefault("routing_events", []).extend(branch_events)
+        for key in ("security_alerts_research", "security_alerts_developer"):
+            branch_alerts = details.pop(key, None)
+            if isinstance(branch_alerts, list):
+                state.setdefault("security_alerts", []).extend(branch_alerts)
         state.update(details)
         state["trace"] += ["Research"] + (
             ["Developer"] if state["route"] == "repo_analysis" else []
@@ -1054,12 +1065,15 @@ def build_workflow(settings, *, dependencies):
             raise ValueError("Supplement exceeds approved plan")
         additions = []
         for query in decision.retrieval_queries:
-            hits = await traced_tool(
+            raw_hits = await traced_tool(
                 scope_of(state),
                 "SupplementalResearch",
                 "search_project_knowledge",
                 lambda: asyncio.to_thread(kb.search, query),
             )
+            hits, kb_alerts = sanitize_knowledge_hits(raw_hits)
+            if kb_alerts:
+                state.setdefault("security_alerts", []).extend(kb_alerts)
             additions.extend(hits)
             state["tools"].append("search_project_knowledge")
         bundle = merge_evidence(

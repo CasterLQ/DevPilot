@@ -641,25 +641,155 @@ class ResilientRoutingMixin:
 
     async def ainvoke_stream(self, messages, **kwargs):
         started = perf_counter()
-        ttft_ms: float | None = None
+        retries = 0
+        max_retries = max(0, int(getattr(self, "route_max_retries", 2)))
+        base_s = float(getattr(self, "route_retry_base_seconds", 0.5))
+        max_s = float(getattr(self, "route_retry_max_seconds", 8.0))
         provider_name = str(getattr(self, "provider", "unknown"))
         model_id = str(getattr(self, "id", "unknown"))
         tier = str(getattr(self, "route_tier", "reasoning"))
-        async for chunk in super().ainvoke_stream(messages, **kwargs):
-            if ttft_ms is None:
-                ttft_ms = (perf_counter() - started) * 1000.0
-            yield chunk
-        total_ms = (perf_counter() - started) * 1000.0
-        self._record_route_event(
-            selected_model_id=model_id,
-            selected_provider=provider_name,
-            tier=tier,
-            retries=0,
-            fallback_used=False,
-            ttft_ms=ttft_ms if ttft_ms is not None else total_ms,
-            total_ms=total_ms,
-            status="ok",
-        )
+        breaker = self._breaker()
+
+        if breaker is not None and not breaker.allow_request(provider_name, model_id):
+            fallback = self._build_fallback()
+            if fallback is not None:
+                fb_started = perf_counter()
+                fb_ttft_ms: float | None = None
+                last_chunk = None
+                async for chunk in fallback.ainvoke_stream(messages, **kwargs):
+                    if fb_ttft_ms is None:
+                        fb_ttft_ms = (perf_counter() - fb_started) * 1000.0
+                    last_chunk = chunk
+                    yield chunk
+                total_ms = (perf_counter() - started) * 1000.0
+                self._record_route_event(
+                    selected_model_id=str(getattr(fallback, "id", "fallback")),
+                    selected_provider=str(getattr(fallback, "provider", "fallback")),
+                    tier="fallback",
+                    retries=0,
+                    fallback_used=True,
+                    circuit_short_circuited=True,
+                    ttft_ms=(
+                        fb_ttft_ms
+                        if fb_ttft_ms is not None
+                        else (perf_counter() - fb_started) * 1000.0
+                    ),
+                    total_ms=total_ms,
+                    status="ok",
+                    response=last_chunk,
+                )
+                return
+            elapsed_ms = (perf_counter() - started) * 1000.0
+            self._record_route_event(
+                selected_model_id=model_id,
+                selected_provider=provider_name,
+                tier=tier,
+                retries=0,
+                fallback_used=False,
+                circuit_short_circuited=True,
+                ttft_ms=elapsed_ms,
+                total_ms=elapsed_ms,
+                status="failed",
+                error_type="CircuitOpenError",
+            )
+            raise CircuitOpenError(f"Circuit open for {provider_name}:{model_id}")
+
+        while True:
+            ttft_ms: float | None = None
+            yielded_any = False
+            last_chunk = None
+            try:
+                async for chunk in super().ainvoke_stream(messages, **kwargs):
+                    if ttft_ms is None:
+                        ttft_ms = (perf_counter() - started) * 1000.0
+                    yielded_any = True
+                    last_chunk = chunk
+                    yield chunk
+                if breaker is not None:
+                    breaker.record_success(provider_name, model_id)
+                total_ms = (perf_counter() - started) * 1000.0
+                self._record_route_event(
+                    selected_model_id=model_id,
+                    selected_provider=provider_name,
+                    tier=tier,
+                    retries=retries,
+                    fallback_used=False,
+                    ttft_ms=ttft_ms if ttft_ms is not None else total_ms,
+                    total_ms=total_ms,
+                    status="ok",
+                    response=last_chunk,
+                )
+                return
+            except Exception as error:
+                if not is_transient_error(error):
+                    elapsed_ms = (perf_counter() - started) * 1000.0
+                    self._record_route_event(
+                        selected_model_id=model_id,
+                        selected_provider=provider_name,
+                        tier=tier,
+                        retries=retries,
+                        fallback_used=False,
+                        ttft_ms=ttft_ms if ttft_ms is not None else elapsed_ms,
+                        total_ms=elapsed_ms,
+                        status="failed",
+                        error_type=type(error).__name__,
+                    )
+                    raise
+                if breaker is not None:
+                    breaker.record_transient_failure(provider_name, model_id)
+                if (
+                    not yielded_any
+                    and retries < max_retries
+                    and (breaker is None or breaker.state_of(provider_name, model_id) != "open")
+                ):
+                    delay = compute_backoff_seconds(
+                        retries, base_s, max_s, extract_retry_after_seconds(error)
+                    )
+                    retries += 1
+                    if delay > 0:
+                        await self._sleep_async(delay)
+                    continue
+                if not yielded_any:
+                    fallback = self._build_fallback()
+                    if fallback is not None:
+                        fb_started = perf_counter()
+                        fb_ttft_ms = None
+                        fb_last_chunk = None
+                        async for chunk in fallback.ainvoke_stream(messages, **kwargs):
+                            if fb_ttft_ms is None:
+                                fb_ttft_ms = (perf_counter() - fb_started) * 1000.0
+                            fb_last_chunk = chunk
+                            yield chunk
+                        total_ms = (perf_counter() - started) * 1000.0
+                        self._record_route_event(
+                            selected_model_id=str(getattr(fallback, "id", "fallback")),
+                            selected_provider=str(getattr(fallback, "provider", "fallback")),
+                            tier="fallback",
+                            retries=retries,
+                            fallback_used=True,
+                            ttft_ms=(
+                                fb_ttft_ms
+                                if fb_ttft_ms is not None
+                                else (perf_counter() - fb_started) * 1000.0
+                            ),
+                            total_ms=total_ms,
+                            status="ok",
+                            response=fb_last_chunk,
+                        )
+                        return
+                elapsed_ms = (perf_counter() - started) * 1000.0
+                self._record_route_event(
+                    selected_model_id=model_id,
+                    selected_provider=provider_name,
+                    tier=tier,
+                    retries=retries,
+                    fallback_used=False,
+                    ttft_ms=ttft_ms if ttft_ms is not None else elapsed_ms,
+                    total_ms=elapsed_ms,
+                    status="failed",
+                    error_type=type(error).__name__,
+                )
+                raise
 
 
 def aggregate_routing_telemetry(records: list[dict[str, Any]]) -> dict[str, Any]:

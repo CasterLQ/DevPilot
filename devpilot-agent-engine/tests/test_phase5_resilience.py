@@ -27,8 +27,9 @@ class _FlakyBase:
     id = "deepseek-reasoner"
     provider = "deepseek"
 
-    def __init__(self, fail: bool = True):
+    def __init__(self, fail: bool = True, fail_after_chunks: int = 0):
         self.fail = fail
+        self.fail_after_chunks = fail_after_chunks
         self.attempts = 0
 
     def _core(self, messages, **kwargs):
@@ -44,6 +45,17 @@ class _FlakyBase:
 
     async def ainvoke(self, messages, **kwargs):
         return self._core(messages, **kwargs)
+
+    async def ainvoke_stream(self, messages, **kwargs):
+        self.attempts += 1
+        if self.fail:
+            for idx in range(self.fail_after_chunks):
+                yield ModelResponse(role="assistant", content=f"partial-{idx}")
+            raise _Fake503("upstream stream down")
+        yield ModelResponse(role="assistant", content="primary-")
+        last = ModelResponse(role="assistant", content="stream-recovered")
+        last.response_usage = {"input_tokens": 1000, "output_tokens": 500}
+        yield last
 
 
 class _ResilientModel(ResilientRoutingMixin, _FlakyBase):
@@ -65,6 +77,13 @@ class _FallbackModel:
 
     async def ainvoke(self, messages, **kwargs):
         return self.invoke(messages, **kwargs)
+
+    async def ainvoke_stream(self, messages, **kwargs):
+        self.calls += 1
+        yield ModelResponse(role="assistant", content="fallback-")
+        last = ModelResponse(role="assistant", content="stream")
+        last.response_usage = {"input_tokens": 1000, "output_tokens": 200}
+        yield last
 
 
 class CircuitBreakerAndCostTests(unittest.TestCase):
@@ -135,6 +154,106 @@ class CircuitBreakerAndCostTests(unittest.TestCase):
         self.assertAlmostEqual(fast_cost, 0.42, places=4)
         self.assertAlmostEqual(reason_cost, 2.74, places=4)
         self.assertGreater(reason_cost, fast_cost)
+
+    def test_ainvoke_stream_circuit_opens_short_circuits_to_fallback_and_recovers(self):
+        now = [200.0]
+        breaker = ModelCircuitBreaker(
+            failure_threshold=3,
+            window_seconds=60.0,
+            recovery_timeout_seconds=30.0,
+            clock=lambda: now[0],
+        )
+        fallback = _FallbackModel()
+        model = _ResilientModel(fail=True)
+        model.route_role = "Reviewer"
+        model.route_tier = "reasoning"
+        model.route_max_retries = 2
+        model.route_retry_base_seconds = 0.0
+        model.circuit_breaker = breaker
+        model.fallback_model_factory = lambda: fallback
+        model.routing_events = []
+
+        async def collect(prompt: str) -> str:
+            parts: list[str] = []
+            async for chunk in model.ainvoke_stream([Message(role="user", content=prompt)]):
+                parts.append(str(chunk.content or ""))
+            return "".join(parts)
+
+        # Call 1 exhausts primary (3 failures == threshold) -> opens circuit and falls back.
+        out1 = asyncio.run(collect("stream-1"))
+        self.assertEqual(out1, "fallback-stream")
+        self.assertEqual(model.attempts, 3)
+        self.assertEqual(breaker.state_of("deepseek", "deepseek-reasoner"), "open")
+        self.assertTrue(model.routing_events[-1]["fallback_used"])
+        self.assertFalse(model.routing_events[-1]["circuit_short_circuited"])
+
+        # Call 2 while OPEN -> short-circuits directly to fallback with ZERO new primary attempts.
+        out2 = asyncio.run(collect("stream-2"))
+        self.assertEqual(out2, "fallback-stream")
+        self.assertEqual(model.attempts, 3)
+        self.assertEqual(fallback.calls, 2)
+        self.assertTrue(model.routing_events[-1]["circuit_short_circuited"])
+        self.assertTrue(model.routing_events[-1]["fallback_used"])
+
+        # Advance past cooldown -> HALF_OPEN probe succeeds -> CLOSED.
+        now[0] += 35.0
+        self.assertEqual(breaker.state_of("deepseek", "deepseek-reasoner"), "half_open")
+        model.fail = False
+        out3 = asyncio.run(collect("stream-3"))
+        self.assertEqual(out3, "primary-stream-recovered")
+        self.assertEqual(model.attempts, 4)
+        self.assertEqual(breaker.state_of("deepseek", "deepseek-reasoner"), "closed")
+
+    def test_ainvoke_stream_open_circuit_without_fallback_raises_circuit_open_error(self):
+        breaker = ModelCircuitBreaker(
+            failure_threshold=1, window_seconds=60.0, recovery_timeout_seconds=60.0
+        )
+        breaker.record_transient_failure("deepseek", "deepseek-reasoner")
+
+        model = _ResilientModel(fail=True)
+        model.circuit_breaker = breaker
+        model.fallback_model_factory = None
+        model.routing_events = []
+
+        async def collect() -> list[str]:
+            return [
+                str(chunk.content or "")
+                async for chunk in model.ainvoke_stream([Message(role="user", content="fail-fast")])
+            ]
+
+        with self.assertRaises(CircuitOpenError):
+            asyncio.run(collect())
+        self.assertEqual(model.attempts, 0)
+        self.assertTrue(model.routing_events[0]["circuit_short_circuited"])
+        self.assertEqual(model.routing_events[0]["status"], "failed")
+
+    def test_ainvoke_stream_mid_stream_failure_records_breaker_without_duplicating_chunks(self):
+        breaker = ModelCircuitBreaker(
+            failure_threshold=2, window_seconds=60.0, recovery_timeout_seconds=60.0
+        )
+        fallback = _FallbackModel()
+        model = _ResilientModel(fail=True, fail_after_chunks=1)
+        model.route_max_retries = 2
+        model.route_retry_base_seconds = 0.0
+        model.circuit_breaker = breaker
+        model.fallback_model_factory = lambda: fallback
+        model.routing_events = []
+
+        async def collect_partial() -> list[str]:
+            seen: list[str] = []
+            try:
+                async for chunk in model.ainvoke_stream([Message(role="user", content="mid")]):
+                    seen.append(str(chunk.content or ""))
+            except _Fake503:
+                return seen
+            self.fail("Expected _Fake503 mid-stream error")
+
+        seen1 = asyncio.run(collect_partial())
+        seen2 = asyncio.run(collect_partial())
+        self.assertEqual(seen1, ["partial-0"])
+        self.assertEqual(seen2, ["partial-0"])
+        self.assertEqual(fallback.calls, 0)
+        self.assertEqual(breaker.state_of("deepseek", "deepseek-reasoner"), "open")
 
 
 class CheckpointTtlPruneTests(unittest.TestCase):
