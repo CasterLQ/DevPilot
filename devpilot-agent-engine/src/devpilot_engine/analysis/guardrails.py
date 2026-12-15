@@ -10,6 +10,15 @@ import re
 from dataclasses import asdict, dataclass
 
 _SECRET_PATTERNS = (
+    re.compile(
+        r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----"
+    ),
+    re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"),
+    re.compile(
+        r"(?i)\b(?:mysql|postgres(?:ql)?|redis|rediss|mongodb(?:\+srv)?|amqp|amqps)(?:\+[a-z0-9_]+)?://[^/\s:@]*:[^@\s]+@[^\s\"'<>]+"
+    ),
+    re.compile(r"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\b"),
+    re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
     re.compile(r"(?i)\bbearer\s+[a-z0-9._\-]{8,}"),
     re.compile(r"\bsk-[a-zA-Z0-9_\-]{12,}"),
     re.compile(r"\bgh[pousr]_[A-Za-z0-9_]{16,}"),

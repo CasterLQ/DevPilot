@@ -32,4 +32,37 @@ class GovernanceSnapshotTest {
         var sensitive=report();sensitive.put("issues",List.of(Map.of("title","Token","recommendation","ghp_"+"a".repeat(36),"evidence",List.of("knowledge:中文"))));
         assertThrows(ApiException.class,()->ActionSnapshot.from(sensitive,"suite/test","op"));
     }
+    @Test void acceptsAlignedCodePrAndMemoryEvidenceAndBlocksExpandedSecrets() {
+        Map<String,Object> aligned = new HashMap<>(Map.of(
+            "repository","suite/test",
+            "repository_mode","github",
+            "outcome","completed",
+            "code_evidence",List.of(Map.of("evidence_id","file:retry_worker.py:L1-L20","path","retry_worker.py")),
+            "pull_requests",List.of(Map.of("source","https://github.com/suite/test/pull/42")),
+            "pr_files",List.of(Map.of("source","https://github.com/suite/test/pull/42#file:retry_worker.py")),
+            "memory_refs",List.of("mem-pref-1"),
+            "issues",List.of(Map.of(
+                "title","Harden retry worker timeout",
+                "recommendation","Cap timeout at 10s with exponential backoff.",
+                "evidence",List.of(
+                    "file:retry_worker.py:L1-L20",
+                    "https://github.com/suite/test/pull/42",
+                    "https://github.com/suite/test/pull/42#file:retry_worker.py",
+                    "mem-pref-1"
+                )
+            ))
+        ));
+        var snapshot = ActionSnapshot.from(aligned, "suite/test", "op-aligned");
+        assertEquals("Harden retry worker timeout", snapshot.get("title"));
+        assertTrue(snapshot.get("body").toString().contains("file:retry_worker.py:L1-L20"));
+        assertTrue(snapshot.get("body").toString().contains("mem-pref-1"));
+
+        var awsLeak = new HashMap<>(aligned);
+        awsLeak.put("issues", List.of(Map.of("title","AWS","recommendation","key AKIAIOSFODNN7EXAMPLE","evidence",List.of("file:retry_worker.py:L1-L20"))));
+        assertThrows(ApiException.class, () -> ActionSnapshot.from(awsLeak, "suite/test", "op-aws"));
+
+        var dbUriLeak = new HashMap<>(aligned);
+        dbUriLeak.put("issues", List.of(Map.of("title","DB","recommendation","postgres://admin:secret123@db:5432/app","evidence",List.of("file:retry_worker.py:L1-L20"))));
+        assertThrows(ApiException.class, () -> ActionSnapshot.from(dbUriLeak, "suite/test", "op-db"));
+    }
 }

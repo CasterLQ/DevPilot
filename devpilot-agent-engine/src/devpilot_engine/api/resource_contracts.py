@@ -20,6 +20,27 @@ class ResourceScope(BaseModel):
     auth_version: int = Field(ge=1)
 
 
+ALLOWED_DOCUMENT_EXTENSIONS = (
+    ".md",
+    ".txt",
+    ".py",
+    ".java",
+    ".ts",
+    ".tsx",
+    ".js",
+    ".jsx",
+    ".go",
+    ".rs",
+    ".c",
+    ".cpp",
+    ".h",
+    ".sql",
+    ".yaml",
+    ".yml",
+    ".json",
+)
+
+
 def filename(value):
     if (
         not value
@@ -29,7 +50,7 @@ def filename(value):
         or value.endswith((".", " "))
         or re.search(r'[\x00-\x1f<>:"/\\|?*]', value)
         or ntpath.isreserved(value)
-        or not value.lower().endswith((".md", ".txt"))
+        or not value.lower().endswith(ALLOWED_DOCUMENT_EXTENSIONS)
     ):
         raise ValueError("INVALID_FILENAME")
     return value

@@ -159,11 +159,13 @@ def build_workflow(settings, *, dependencies):
                 ]
             if "evidence_id" in data:
                 return [data["evidence_id"]]
-            return (
-                [data["path"]]
-                if "path" in data
-                else [item["path"] for item in data.get("matches", [])]
-            )
+            if "matches" in data and isinstance(data["matches"], list):
+                return [
+                    item.get("evidence_id") or f"file:{item['path']}"
+                    for item in data["matches"]
+                    if isinstance(item, dict) and (item.get("evidence_id") or item.get("path"))
+                ]
+            return [f"file:{data['path']}"] if "path" in data else []
         return []
 
     async def traced_tool(scope, stage, name, operation, *, mcp=False):
@@ -456,6 +458,10 @@ def build_workflow(settings, *, dependencies):
                 extras["local_search_available"] = (
                     state["supplemental_rounds"] < state["plan"]["max_evidence_rounds"]
                 )
+            tool_names = [
+                getattr(item, "name", getattr(item, "__name__", ""))
+                for item in (tools or [])
+            ]
             bundle = await contexts.prepare(
                 current_scope,
                 role,
@@ -464,6 +470,7 @@ def build_workflow(settings, *, dependencies):
                 history=history.load(current_scope) if state.get("continuation_of") else [],
                 evidence=state.get("documents", []) if role == "Reviewer" else [],
                 extras=extras,
+                tool_names=tool_names,
             )
             sink.emit(
                 current_scope,
@@ -1138,6 +1145,9 @@ def build_workflow(settings, *, dependencies):
                 for d in state["documents"]
             },
             commits=state["snapshot"]["commits"],
+            repository_issues=state["snapshot"].get("issues", []),
+            pull_requests=state["snapshot"].get("pull_requests", []),
+            pr_files=(state["snapshot"].get("pr_detail") or {}).get("files", []),
             task_id=state["scope"]["task_id"],
             project_id=project_id,
             memory_refs=state["memory_refs"],

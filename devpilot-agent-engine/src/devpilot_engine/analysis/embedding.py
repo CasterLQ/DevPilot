@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import os
 import struct
+import threading
 import time
 from collections import OrderedDict
 from functools import lru_cache
@@ -15,15 +17,29 @@ from agno.knowledge.embedder.fastembed import FastEmbedEmbedder
 from fastembed import TextEmbedding
 
 MODEL_ID = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
-_inference_lock = RLock()
+_client_lock = RLock()
 _cache_lock = RLock()
 _redis_lock = RLock()
+_inflight_lock = RLock()
 
 _EMBED_CACHE_MAX_TEXT_CHARS = 2048
 _REDIS_KEY_PREFIX = "devpilot:embed:v1:"
 
+
+class _Flight:
+    __slots__ = ("event", "result", "error")
+
+    def __init__(self) -> None:
+        self.event = threading.Event()
+        self.result: tuple[float, ...] | None = None
+        self.error: BaseException | None = None
+
+
+_inflight: dict[str, _Flight] = {}
+_async_inflight: dict[tuple[int, str], asyncio.Future] = {}
+
 _l1_cache: OrderedDict[str, tuple[float, tuple[float, ...]]] = OrderedDict()
-_stats = {"l1_hits": 0, "l2_hits": 0, "misses": 0}
+_stats = {"l1_hits": 0, "l2_hits": 0, "misses": 0, "singleflight_shared": 0}
 _redis_client: Any = None
 _redis_initialized = False
 
@@ -154,6 +170,10 @@ def clear_embedding_cache() -> None:
         _stats["l1_hits"] = 0
         _stats["l2_hits"] = 0
         _stats["misses"] = 0
+        _stats["singleflight_shared"] = 0
+    with _inflight_lock:
+        _inflight.clear()
+    _async_inflight.clear()
 
 
 @lru_cache(maxsize=1)
@@ -166,7 +186,18 @@ def _client(model):
 class BoundedFastEmbedder(FastEmbedEmbedder):
     @property
     def client(self):
-        return _client(self.id)
+        with _client_lock:
+            return _client(self.id)
+
+    def _compute_and_store(self, text: str, key: str, ttl: int) -> tuple[float, ...]:
+        vector = super().get_embedding(text)
+        vec_tuple = tuple(float(x) for x in vector)
+        now = time.monotonic()
+        with _cache_lock:
+            _stats["misses"] += 1
+        _l1_put(key, vec_tuple, ttl, now)
+        _l2_put(key, vec_tuple, ttl)
+        return vec_tuple
 
     def get_embedding(self, text):
         ttl = _cache_ttl_sec()
@@ -175,34 +206,96 @@ class BoundedFastEmbedder(FastEmbedEmbedder):
             and isinstance(text, str)
             and 0 < len(text) <= _EMBED_CACHE_MAX_TEXT_CHARS
         )
-        key = _cache_key(self.id, text) if cacheable else None
-        if key is not None:
-            now = time.monotonic()
-            cached = _l1_get(key, now)
-            if cached is not None:
-                return cached
-            cached = _l2_get(key, ttl, now)
-            if cached is not None:
-                return cached
+        if not cacheable:
+            return super().get_embedding(text)
 
-        # Includes lazy initialization and single-flight re-check so concurrent
-        # identical cold queries compute ONNX once and share the result.
-        with _inference_lock:
-            if key is not None:
-                now = time.monotonic()
-                cached = _l1_get(key, now)
-                if cached is not None:
-                    return cached
-            vector = super().get_embedding(text)
-            if key is not None:
-                vec_tuple = tuple(float(x) for x in vector)
-                now = time.monotonic()
-                with _cache_lock:
-                    _stats["misses"] += 1
-                _l1_put(key, vec_tuple, ttl, now)
-                _l2_put(key, vec_tuple, ttl)
-                return list(vec_tuple)
-            return vector
+        key = _cache_key(self.id, text)
+        now = time.monotonic()
+        cached = _l1_get(key, now)
+        if cached is not None:
+            return cached
+        cached = _l2_get(key, ttl, now)
+        if cached is not None:
+            return cached
+
+        # Fine-grained per-key Single-Flight: concurrent requests for the SAME key
+        # share one upstream computation while DIFFERENT keys run concurrently without blocking.
+        with _inflight_lock:
+            cached = _l1_get(key, time.monotonic())
+            if cached is not None:
+                return cached
+            flight = _inflight.get(key)
+            if flight is None:
+                flight = _Flight()
+                _inflight[key] = flight
+                is_owner = True
+            else:
+                is_owner = False
+
+        if not is_owner:
+            flight.event.wait()
+            if flight.error is not None:
+                raise flight.error
+            with _cache_lock:
+                _stats["singleflight_shared"] += 1
+            return list(flight.result or ())
+
+        try:
+            vec_tuple = self._compute_and_store(text, key, ttl)
+            flight.result = vec_tuple
+            return list(vec_tuple)
+        except BaseException as exc:
+            flight.error = exc
+            raise
+        finally:
+            with _inflight_lock:
+                _inflight.pop(key, None)
+            flight.event.set()
+
+    async def aget_embedding(self, text: str) -> list[float]:
+        """Async per-key Single-Flight using asyncio.Future so distinct keys run concurrently."""
+        ttl = _cache_ttl_sec()
+        cacheable = (
+            ttl > 0
+            and isinstance(text, str)
+            and 0 < len(text) <= _EMBED_CACHE_MAX_TEXT_CHARS
+        )
+        if not cacheable:
+            return await asyncio.to_thread(super().get_embedding, text)
+
+        key = _cache_key(self.id, text)
+        now = time.monotonic()
+        cached = _l1_get(key, now)
+        if cached is not None:
+            return cached
+        cached = _l2_get(key, ttl, now)
+        if cached is not None:
+            return cached
+
+        loop = asyncio.get_running_loop()
+        loop_key = (id(loop), key)
+        existing = _async_inflight.get(loop_key)
+        if existing is not None:
+            vec_tuple = await asyncio.shield(existing)
+            with _cache_lock:
+                _stats["singleflight_shared"] += 1
+            return list(vec_tuple)
+
+        future: asyncio.Future[tuple[float, ...]] = loop.create_future()
+        _async_inflight[loop_key] = future
+        try:
+            vec_tuple = await asyncio.to_thread(self._compute_and_store, text, key, ttl)
+            if not future.done():
+                future.set_result(vec_tuple)
+            return list(vec_tuple)
+        except BaseException as exc:
+            if not future.done():
+                future.set_exception(exc)
+                # Mark exception retrieved so zero-waiter failures do not log unretrieved future warnings.
+                future.exception()
+            raise
+        finally:
+            _async_inflight.pop(loop_key, None)
 
 
 @lru_cache(maxsize=1)

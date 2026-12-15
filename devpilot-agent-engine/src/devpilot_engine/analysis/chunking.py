@@ -11,7 +11,23 @@ from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 
-CODE_EXTENSIONS = {".py", ".java", ".ts", ".tsx", ".js", ".jsx", ".go", ".rs", ".c", ".cpp", ".h"}
+CODE_EXTENSIONS = {
+    ".py",
+    ".java",
+    ".ts",
+    ".tsx",
+    ".js",
+    ".jsx",
+    ".go",
+    ".rs",
+    ".c",
+    ".cpp",
+    ".h",
+    ".sql",
+    ".yaml",
+    ".yml",
+    ".json",
+}
 
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 _FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
@@ -23,7 +39,9 @@ _CODE_BOUNDARY_RE = re.compile(
     r"|(?:export\s+)?(?:interface|type|enum)\s+[A-Za-z_]\w*"
     r"|(?:public|private|protected)?\s*(?:static\s+)?(?:final\s+)?(?:class|interface|record|enum)\s+[A-Za-z_]\w*"
     r"|func\s+(?:\([^)]+\)\s*)?[A-Za-z_]\w*"
-    r")\b"
+    r"|(?:CREATE|ALTER)\s+(?:OR\s+REPLACE\s+)?(?:TABLE|VIEW|INDEX|FUNCTION|PROCEDURE)\s+(?:IF\s+NOT\s+EXISTS\s+)?[`\"A-Za-z_][\w.`\"]*"
+    r")\b",
+    re.IGNORECASE,
 )
 
 

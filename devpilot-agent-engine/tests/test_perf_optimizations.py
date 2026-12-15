@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -13,6 +17,7 @@ import pytest
 from devpilot_engine.analysis import embedding
 from devpilot_engine.analysis.knowledge import ProjectKnowledge
 from devpilot_engine.messaging import outbox, outbox_wake
+from devpilot_engine.storage import database as engine_db
 
 
 def test_embedding_l1_cache_hits_and_skips_long_documents(monkeypatch):
@@ -251,3 +256,148 @@ def test_outbox_wake_fails_open_without_redis(monkeypatch):
     listener = outbox_wake.OutboxWakeListener()
     assert listener.wait(timeout_sec=0.02) is False
     listener.close()
+
+
+def test_embedding_singleflight_deduplicates_same_key_and_runs_distinct_keys_in_parallel(monkeypatch):
+    embedding.clear_embedding_cache()
+    monkeypatch.delenv("DEVPILOT_REDIS_HOST", raising=False)
+    monkeypatch.setenv("DEVPILOT_EMBED_CACHE_TTL_SEC", "300")
+
+    # 1. Distinct keys must execute concurrently (a global lock would deadlock this Barrier(2)).
+    barrier = threading.Barrier(2, timeout=2.0)
+
+    def parallel_super(self, text):
+        if text in ("distinct-a", "distinct-b"):
+            barrier.wait()
+            return [1.0, 0.0] if text == "distinct-a" else [0.0, 1.0]
+        time.sleep(0.05)
+        return [0.5, 0.5]
+
+    monkeypatch.setattr(embedding.FastEmbedEmbedder, "get_embedding", parallel_super)
+    embedder = embedding.BoundedFastEmbedder(id="test-sf-parallel", dimensions=2)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_a = pool.submit(embedder.get_embedding, "distinct-a")
+        f_b = pool.submit(embedder.get_embedding, "distinct-b")
+        assert f_a.result(timeout=3.0) == [1.0, 0.0]
+        assert f_b.result(timeout=3.0) == [0.0, 1.0]
+
+    # 2. Same key across 4 concurrent callers computes strictly once and cleans up inflight table.
+    same_calls = 0
+    same_lock = threading.Lock()
+
+    def counted_super(self, text):
+        nonlocal same_calls
+        with same_lock:
+            same_calls += 1
+        time.sleep(0.05)
+        return [0.25, 0.75]
+
+    monkeypatch.setattr(embedding.FastEmbedEmbedder, "get_embedding", counted_super)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(lambda _: embedder.get_embedding("shared-cold-key"), range(4)))
+    assert results == [[0.25, 0.75]] * 4
+    assert same_calls == 1
+    assert embedding.embedding_cache_stats()["singleflight_shared"] >= 3
+    assert embedding._inflight == {}
+    embedding.clear_embedding_cache()
+
+
+def test_embedding_async_singleflight_uses_per_key_future_and_cleans_up_on_error(monkeypatch):
+    embedding.clear_embedding_cache()
+    monkeypatch.delenv("DEVPILOT_REDIS_HOST", raising=False)
+    monkeypatch.setenv("DEVPILOT_EMBED_CACHE_TTL_SEC", "300")
+
+    calls: list[str] = []
+
+    def slow_embed(self, text):
+        calls.append(text)
+        time.sleep(0.04)
+        if text == "boom-key":
+            raise RuntimeError("onnx boom")
+        return [0.1, 0.9] if text == "async-same" else [0.9, 0.1]
+
+    monkeypatch.setattr(embedding.FastEmbedEmbedder, "get_embedding", slow_embed)
+    embedder = embedding.BoundedFastEmbedder(id="test-sf-async", dimensions=2)
+
+    async def _run():
+        r1, r2, r3 = await asyncio.gather(
+            embedder.aget_embedding("async-same"),
+            embedder.aget_embedding("async-same"),
+            embedder.aget_embedding("async-other"),
+        )
+        assert r1 == [0.1, 0.9]
+        assert r2 == [0.1, 0.9]
+        assert r3 == [0.9, 0.1]
+        assert len(calls) == 2
+
+        with pytest.raises(RuntimeError, match="onnx boom"):
+            await embedder.aget_embedding("boom-key")
+
+    asyncio.run(_run())
+    assert embedding._async_inflight == {}
+    embedding.clear_embedding_cache()
+
+
+def test_mysql_database_reuses_pooled_connections_and_rolls_back_on_error(monkeypatch):
+    engine_db.reset_database_pool()
+    monkeypatch.setenv("DEVPILOT_DB_HOST", "127.0.0.1")
+    monkeypatch.setenv("DEVPILOT_DB_PORT", "3306")
+    monkeypatch.setenv("DEVPILOT_DB_USER", "devpilot")
+    monkeypatch.setenv("DEVPILOT_DB_PASSWORD", "secret")
+    monkeypatch.setenv("DEVPILOT_DB_POOL_SIZE", "2")
+    monkeypatch.setenv("DEVPILOT_DB_MAX_OVERFLOW", "2")
+
+    created = []
+
+    class FakeConn:
+        def __init__(self, idx: int):
+            self.idx = idx
+            self.rollbacks = 0
+            self.commits = 0
+            self.pings = 0
+            self.closed = False
+
+        def ping(self, reconnect=True):
+            self.pings += 1
+
+        def cursor(self):
+            return MagicMock()
+
+        def commit(self):
+            self.commits += 1
+
+        def rollback(self):
+            self.rollbacks += 1
+
+        def close(self):
+            self.closed = True
+
+    def fake_raw_connect(host, port, user, password, db_name):
+        conn = FakeConn(len(created) + 1)
+        created.append(conn)
+        return conn
+
+    monkeypatch.setattr(engine_db, "_raw_connect", fake_raw_connect)
+    try:
+        for _ in range(5):
+            with engine_db.database() as conn:
+                conn.commit()
+        # 5 sequential checkouts reused a SINGLE underlying PyMySQL connection!
+        assert len(created) == 1
+        assert created[0].commits == 5
+        assert created[0].closed is False
+
+        stats = engine_db.database_pool_stats()
+        assert stats["pools"] == 1
+        assert stats["checkedin"] == 1
+        assert stats["checkedout"] == 0
+
+        # Error inside context triggers rollback and returns connection to pool.
+        with pytest.raises(ValueError, match="query failed"):
+            with engine_db.database():
+                raise ValueError("query failed")
+        assert created[0].rollbacks >= 1
+        assert engine_db.database_pool_stats()["checkedout"] == 0
+    finally:
+        engine_db.reset_database_pool()

@@ -7,6 +7,7 @@ from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
+from devpilot_engine.analysis.chunking import chunk_document
 from devpilot_engine.analysis.knowledge import ProjectKnowledge
 from devpilot_engine.api.resource_contracts import Document
 
@@ -16,6 +17,51 @@ class KnowledgeUploadTests(unittest.TestCase):
         Document(filename="guide.md", content_hash="a" * 64, size_bytes=3145728)
         with self.assertRaises(ValueError):
             Document(filename="guide.md", content_hash="a" * 64, size_bytes=3145729)
+
+    def test_code_upload_extensions_pass_contract_and_hit_code_chunker(self):
+        for name in (
+            "worker.py",
+            "Service.java",
+            "adapter.ts",
+            "index.js",
+            "main.go",
+            "schema.sql",
+            "config.yaml",
+            "manifest.json",
+        ):
+            doc = Document(filename=name, content_hash="b" * 64, size_bytes=128)
+            self.assertEqual(doc.filename, name)
+
+        for rejected in ("binary.exe", "run.sh", ".hidden.py", "bad/path.py"):
+            with self.assertRaises(ValueError):
+                Document(filename=rejected, content_hash="b" * 64, size_bytes=64)
+
+        py_source = (
+            "def first_handler(x: int) -> int:\n    return x + 1\n\n"
+            "class RetryWorker:\n    def run(self):\n        return True\n"
+        )
+        chunks = chunk_document(
+            project_scope="proj-code",
+            source="worker.py",
+            content=py_source,
+            content_hash="c" * 64,
+        )
+        self.assertGreaterEqual(len(chunks), 2)
+        self.assertTrue(any("def first_handler" in c.section_path for c in chunks))
+        self.assertTrue(any("class RetryWorker" in c.section_path for c in chunks))
+
+        sql_source = (
+            "CREATE TABLE jobs (id BIGINT PRIMARY KEY);\n\n"
+            "CREATE TABLE events (id BIGINT PRIMARY KEY);\n"
+        )
+        sql_chunks = chunk_document(
+            project_scope="proj-code",
+            source="schema.sql",
+            content=sql_source,
+            content_hash="d" * 64,
+        )
+        self.assertGreaterEqual(len(sql_chunks), 2)
+        self.assertTrue(any("CREATE TABLE jobs" in c.section_path for c in sql_chunks))
 
     def test_large_original_can_be_verified_and_tampering_is_still_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

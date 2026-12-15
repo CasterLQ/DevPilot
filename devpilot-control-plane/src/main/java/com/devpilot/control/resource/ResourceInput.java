@@ -45,7 +45,8 @@ public final class ResourceInput {
         String stem=name.split("\\.",2)[0].toUpperCase(Locale.ROOT);
         if(name.length()>128 || name.getBytes(StandardCharsets.UTF_8).length>240 || name.startsWith(".") ||
             name.endsWith(".") || name.endsWith(" ") || name.matches(".*[\\x00-\\x1f<>:\"/\\\\|?*].*") ||
-            stem.matches("CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]") || !name.toLowerCase(Locale.ROOT).matches(".*\\.(md|txt)"))
+            stem.matches("CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]") ||
+            !name.toLowerCase(Locale.ROOT).matches(".*\\.(md|txt|py|java|ts|tsx|js|jsx|go|rs|c|cpp|h|sql|yaml|yml|json)"))
             throw new ApiException(422,"INVALID_FILENAME");
     }
     public static String fingerprint(Map<String,Object> input) { return CredentialService.hash(JSON.writeValueAsString(new TreeMap<>(input))); }

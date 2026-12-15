@@ -25,4 +25,16 @@ class KnowledgeUploadTest {
         var parsed = ResourceInput.read(request, KnowledgeLimits.MAX_REQUEST_BYTES, "content");
         KnowledgeLimits.validateContent((String)parsed.get("content"));
     }
+    @Test void acceptsCodeAndConfigExtensionsAndRejectsUnsafeFilenames() {
+        for (String name : new String[]{
+            "guide.md", "notes.txt", "worker.py", "Service.java",
+            "adapter.ts", "index.js", "server.go", "schema.sql",
+            "config.yaml", "deploy.yml", "manifest.json"
+        }) {
+            assertDoesNotThrow(() -> ResourceInput.filename(name), name);
+        }
+        for (String bad : new String[]{"malware.exe", "script.sh", ".env", "../secret.py", "CON.py"}) {
+            assertThrows(ApiException.class, () -> ResourceInput.filename(bad), bad);
+        }
+    }
 }
