@@ -219,7 +219,16 @@ async def _run_single_case_async(
                 )
             report = result.content if isinstance(result.content, dict) else {}
         except Exception as exc:
-            error_msg = f"{type(exc).__name__}: {exc}"
+            findings = getattr(exc, "findings", None)
+            if isinstance(findings, list) and findings:
+                types = [
+                    str(item.get("type", "unknown"))
+                    for item in findings
+                    if isinstance(item, dict)
+                ]
+                error_msg = f"{type(exc).__name__}: {exc} ({','.join(types)})"
+            else:
+                error_msg = f"{type(exc).__name__}: {exc}"
         finally:
             trace_summary = tracer.summary()
             tracer.close()

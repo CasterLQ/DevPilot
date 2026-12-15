@@ -88,6 +88,32 @@ def enforce_check(check, decision, *, review_mode="answer_generation", goal=""):
         raise OutputValidationError(findings)
 
 
+_NON_ISSUE_REF_PREFIX_RE = re.compile(
+    r"(?:(?:\b(?:pr|pull\s+request|mr|merge\s+request|commit|step|round)\s*)|(?:拉取请求|合并请求)\s*)$",
+    re.IGNORECASE,
+)
+
+
+def _mentions_named_issue(text: str, record_id: int | str) -> bool:
+    """Match genuine Issue ID references while excluding PR/MR numbers and URL/doc #anchors."""
+    if not text:
+        return False
+    rid = re.escape(str(record_id))
+    if re.search(rf"\bissue\s*#?\s*{rid}(?!\d)", text, re.IGNORECASE):
+        return True
+    for match in re.finditer(rf"#{rid}(?!\d)", text):
+        start = match.start()
+        prefix = text[:start]
+        if start > 0 and re.match(r"[A-Za-z0-9_./:-]", text[start - 1]):
+            if re.search(r"\bissue$", prefix, re.IGNORECASE):
+                return True
+            continue
+        if _NON_ISSUE_REF_PREFIX_RE.search(prefix):
+            continue
+        return True
+    return False
+
+
 def validate_delivery_context(decision, payload):
     """Reject contradictions with resolved presentation and named collected records."""
     findings = []
@@ -106,12 +132,14 @@ def validate_delivery_context(decision, payload):
         for record in payload.get("snapshot", {}).get("issues", []):
             record_id = record["id"]
             ref = record.get("source", f"mock:issue:{record_id}")
-            pattern = rf"(?:\bissue\s*#?\s*|#){re.escape(str(record_id))}(?!\d)"
-            assertion_field = (
-                "recommendation" if re.search(pattern, issue.recommendation, re.I) else "title"
-            )
+            if _mentions_named_issue(issue.recommendation, record_id):
+                assertion_field = "recommendation"
+            elif _mentions_named_issue(issue.title, record_id):
+                assertion_field = "title"
+            else:
+                continue
             assertion = getattr(issue, assertion_field)
-            if re.search(pattern, assertion, re.I) and ref not in issue.evidence:
+            if ref not in issue.evidence:
                 findings.append(
                     {
                         "type": "named_record_source_missing",

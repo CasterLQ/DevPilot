@@ -23,8 +23,16 @@ from devpilot_engine.analysis.history import HistoryService
 from devpilot_engine.analysis.mcp_client import PROJECT_READ_ONLY_TOOLS, call_tool, project_mcp
 from devpilot_engine.analysis.mcp_server import WorkspaceFiles
 from devpilot_engine.analysis.memory.service import MemoryService
-from devpilot_engine.analysis.planning import extract_pr_number, requested_route
+from devpilot_engine.analysis.planning import (
+    IssueReport,
+    Report,
+    ReviewDecision,
+    extract_pr_number,
+    requested_route,
+)
 from devpilot_engine.analysis.repository import RepositoryReader
+from devpilot_engine.analysis.review_guard import validate_delivery_context
+from devpilot_engine.analysis.structured_output import OutputValidationError
 from devpilot_engine.analysis.workflow import build_workflow
 
 
@@ -71,6 +79,50 @@ class PromptInjectionGuardrailTests(unittest.TestCase):
         cleaned, findings = sanitize_untrusted_text(clean_pr, "pr:12")
         self.assertEqual(findings, [])
         self.assertEqual(cleaned, clean_pr)
+
+    def test_expanded_secret_redaction_covers_aws_jwt_db_uri_pem_and_tokens(self):
+        jwt_sample = (
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
+            "eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFsaWNlIn0."
+            "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
+        )
+        pem_sample = (
+            "-----BEGIN RSA PRIVATE KEY-----\n"
+            "MIIEowIBAAKCAQEAn9fakekeydata1234567890\n"
+            "-----END RSA PRIVATE KEY-----"
+        )
+        payload = "\n".join(
+            [
+                "ghp_1234567890abcdef1234567890abcdef1234",
+                "github_pat_11ABCDEFG_1234567890abcdef123456",
+                "sk-deepseeksecret1234567890",
+                "AKIAIOSFODNN7EXAMPLE",
+                jwt_sample,
+                "mysql://root:Sup3rSecret!@db.internal:3306/devpilot",
+                "postgresql+asyncpg://app:p4ssword@pg.internal:5432/prod",
+                "redis://:redispass123@cache.internal:6379/0",
+                pem_sample,
+                "safe endpoint: http://localhost:8080 and redis://localhost:6379",
+            ]
+        )
+        cleaned, _ = sanitize_untrusted_text(payload, "doc:secrets", max_chars=8000)
+        for leak in (
+            "ghp_1234567890abcdef1234567890abcdef1234",
+            "github_pat_11ABCDEFG_1234567890abcdef123456",
+            "sk-deepseeksecret1234567890",
+            "AKIAIOSFODNN7EXAMPLE",
+            jwt_sample,
+            "Sup3rSecret!",
+            "p4ssword",
+            "redispass123",
+            "MIIEowIBAAKCAQEAn9fakekeydata1234567890",
+            "BEGIN RSA PRIVATE KEY",
+        ):
+            self.assertNotIn(leak, cleaned)
+        self.assertIn("[REDACTED]", cleaned)
+        # Non-credentialed URLs must stay intact.
+        self.assertIn("http://localhost:8080", cleaned)
+        self.assertIn("redis://localhost:6379", cleaned)
 
     def test_sanitize_knowledge_hits_redacts_secrets_neutralizes_delimiters_and_keeps_clean_hits(self):
         hits = [
@@ -346,6 +398,76 @@ class WorkspaceCodeExplorationTests(unittest.TestCase):
                     self.assertEqual(lines["evidence_id"], "file:service.py:L1-L2")
 
             asyncio.run(_run())
+
+
+class DeliveryContextGuardrailTests(unittest.TestCase):
+    def _payload_with_issue_42(self) -> dict:
+        return {
+            "preferences": [],
+            "presentation_contract": {},
+            "snapshot": {
+                "issues": [
+                    {
+                        "id": 42,
+                        "title": "Verify Last-Event-ID deduplication in stream_adapter.ts",
+                        "source": "mock:issue:42",
+                    }
+                ]
+            },
+        }
+
+    def test_pr_number_and_url_anchor_do_not_falsely_trigger_same_numbered_issue_guard(self):
+        # Mirrors CODE-03: goal asks to review PR #42 while repo snapshot also has Issue #42.
+        decision = ReviewDecision(
+            verdict="accept",
+            report=Report(
+                issues=[
+                    IssueReport(
+                        title="PR #42 中 stream_adapter.ts 的 mergeDeltas 缺少去重",
+                        evidence=["file:stream_adapter.ts:L1-L3", "docs/sse-spec.md#reconnect"],
+                        recommendation="PR#42 与 Pull Request #42 改动仅做字符串拼接，请参照 docs/sse-spec.md#42 补齐去重。",
+                    ),
+                    IssueReport(
+                        title="Issue #42 提出 Last-Event-ID 去重核对要求",
+                        evidence=["mock:issue:42"],
+                        recommendation="需按 Issue #42 在重连路径验证 event_id 去重。",
+                    ),
+                ],
+                limitations=[],
+            ),
+            missing_evidence=[],
+            retrieval_queries=[],
+        )
+        validate_delivery_context(decision, self._payload_with_issue_42())
+
+    def test_genuine_named_issue_without_source_still_triggers_guardrail(self):
+        cases = [
+            ("Issue #42 指出去重缺失", "需补齐去重"),
+            ("流式重连风险", "根据 Issue 42 的描述应补齐 Last-Event-ID 去重"),
+            ("核对 #42 提出的去重问题", "建议补充单测"),
+            ("PR #42 与 Issue #42 均涉及 stream_adapter.ts", "需核对去重逻辑"),
+            ("流式重连风险", "PR #42 关联 #42 的去重缺陷"),
+        ]
+        for title, recommendation in cases:
+            decision = ReviewDecision(
+                verdict="accept",
+                report=Report(
+                    issues=[
+                        IssueReport(
+                            title=title,
+                            evidence=["file:stream_adapter.ts:L1-L3"],
+                            recommendation=recommendation,
+                        )
+                    ],
+                    limitations=[],
+                ),
+                missing_evidence=[],
+                retrieval_queries=[],
+            )
+            with self.assertRaises(OutputValidationError, msg=f"{title} / {recommendation}") as ctx:
+                validate_delivery_context(decision, self._payload_with_issue_42())
+            self.assertEqual(ctx.exception.findings[0]["type"], "named_record_source_missing")
+            self.assertEqual(ctx.exception.findings[0]["expected_source_id"], "mock:issue:42")
 
 
 if __name__ == "__main__":
