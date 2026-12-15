@@ -12,7 +12,7 @@ from devpilot_engine.analysis.context.manager import ContextManager
 from devpilot_engine.analysis.history import HistoryService
 from devpilot_engine.analysis.memory.service import MemoryService
 from devpilot_engine.analysis.scope import digest
-from devpilot_engine.analysis.tracing import ExecutionTracer
+from devpilot_engine.analysis.tracing import ExecutionTracer, current_traceparent
 from devpilot_engine.analysis.workflow import build_workflow
 from devpilot_engine.runtime.guard import ExecutionGuard
 from devpilot_engine.runtime.resources import RuntimeKnowledge, resolve
@@ -167,6 +167,7 @@ class AnalysisRuntime:
             project_id=command["project_id"],
             task_id=command["task_id"],
             execution_id=command["execution_id"],
+            traceparent=current_traceparent(),
         )
         try:
             # Locked SDK initialization remains contained in the database adapter.

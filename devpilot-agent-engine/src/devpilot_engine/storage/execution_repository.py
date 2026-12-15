@@ -7,6 +7,7 @@ from pathlib import Path
 
 from devpilot_contracts import ContractValidator
 
+from devpilot_engine.analysis.tracing import format_traceparent, parse_traceparent
 from devpilot_engine.messaging.events import append_event
 from devpilot_engine.messaging.outbox_wake import notify_outbox_ready
 from devpilot_engine.serialization import encode
@@ -25,7 +26,7 @@ class ExecutionRepository:
             cursor.execute("SELECT * FROM execution_job WHERE execution_id=%s", (execution_id,))
             return cursor.fetchone()
 
-    def accept(self, command):
+    def accept(self, command, traceparent=None):
         kind = (
             "cancel-requested"
             if command["message_type"].startswith("execution.cancel")
@@ -95,9 +96,25 @@ class ExecutionRepository:
             cursor.execute(
                 "INSERT INTO engine_inbox VALUES (%s,%s)", (command["message_id"], message_hash)
             )
+            parsed_tp = parse_traceparent(traceparent)
+            if parsed_tp is not None:
+                cursor.execute(
+                    """INSERT INTO engine_trace_context(execution_id, traceparent) VALUES (%s,%s)
+                    ON DUPLICATE KEY UPDATE traceparent=VALUES(traceparent), updated_at=CURRENT_TIMESTAMP(6)""",
+                    (command["execution_id"], format_traceparent(*parsed_tp)),
+                )
             connection.commit()
             notify_outbox_ready()
             return "ACCEPTED"
+
+    def get_traceparent(self, execution_id):
+        with database() as connection, connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT traceparent FROM engine_trace_context WHERE execution_id=%s",
+                (execution_id,),
+            )
+            row = cursor.fetchone()
+            return row["traceparent"] if row else None
 
     def claim(self, execution_id=None, worker_id=None):
         worker_id = worker_id or str(uuid.uuid4())

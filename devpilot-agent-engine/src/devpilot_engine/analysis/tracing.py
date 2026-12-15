@@ -24,10 +24,92 @@ _SECRET_PATTERN = re.compile(
     r"(sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|Bearer\s+[A-Za-z0-9._-]{16,})"
 )
 _MAX_ATTR_LEN = 512
+_TRACEPARENT_RE = re.compile(r"^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$", re.IGNORECASE)
+_APP_TRACE_W3C_RE = re.compile(r"^trace-([0-9a-f]{32})$", re.IGNORECASE)
+_ZERO_TRACE_ID = "0" * 32
+_ZERO_SPAN_ID = "0" * 16
 
+_ACTIVE_TRACE_ID: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "devpilot_active_trace_id", default=None
+)
 _ACTIVE_SPAN_ID: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "devpilot_active_span_id", default=None
 )
+_ACTIVE_TRACE_FLAGS: contextvars.ContextVar[str] = contextvars.ContextVar(
+    "devpilot_active_trace_flags", default="01"
+)
+
+
+def parse_traceparent(header: str | bytes | None) -> tuple[str, str, str] | None:
+    """Parse a W3C traceparent header ('00-<trace_id>-<span_id>-<flags>')."""
+    if header is None:
+        return None
+    if isinstance(header, (bytes, bytearray)):
+        try:
+            text = header.decode("utf-8").strip()
+        except UnicodeDecodeError:
+            return None
+    else:
+        text = str(header).strip()
+    match = _TRACEPARENT_RE.match(text)
+    if not match:
+        return None
+    trace_id, span_id, flags = (part.lower() for part in match.groups())
+    if trace_id == _ZERO_TRACE_ID or span_id == _ZERO_SPAN_ID:
+        return None
+    return (trace_id, span_id, flags)
+
+
+def format_traceparent(trace_id: str, span_id: str, flags: str = "01") -> str:
+    """Format a W3C traceparent header string."""
+    return f"00-{trace_id.lower()}-{span_id.lower()}-{flags.lower()}"
+
+
+def extract_w3c_trace_id(app_trace_id: str | None) -> str | None:
+    """Extract a 32-hex W3C trace_id embedded in an app-level 'trace-<32hex>' identifier."""
+    if not app_trace_id:
+        return None
+    parsed = parse_traceparent(app_trace_id)
+    if parsed is not None:
+        return parsed[0]
+    match = _APP_TRACE_W3C_RE.match(str(app_trace_id).strip())
+    if match:
+        candidate = match.group(1).lower()
+        if candidate != _ZERO_TRACE_ID:
+            return candidate
+    return None
+
+
+def current_trace_context() -> tuple[str | None, str | None, str]:
+    """Return active (trace_id, parent_span_id, flags) from ContextVars."""
+    return (_ACTIVE_TRACE_ID.get(), _ACTIVE_SPAN_ID.get(), _ACTIVE_TRACE_FLAGS.get())
+
+
+def current_traceparent() -> str | None:
+    """Return the active W3C traceparent header if trace_id and span_id are bound."""
+    trace_id, span_id, flags = current_trace_context()
+    if trace_id and span_id:
+        return format_traceparent(trace_id, span_id, flags)
+    return None
+
+
+@contextmanager
+def bind_traceparent(header: str | bytes | None) -> Iterator[tuple[str, str, str] | None]:
+    """Bind an inbound W3C traceparent into ContextVars for downstream spans and calls."""
+    parsed = parse_traceparent(header)
+    if parsed is None:
+        yield None
+        return
+    trace_id, parent_span_id, flags = parsed
+    t_tok = _ACTIVE_TRACE_ID.set(trace_id)
+    s_tok = _ACTIVE_SPAN_ID.set(parent_span_id)
+    f_tok = _ACTIVE_TRACE_FLAGS.set(flags)
+    try:
+        yield parsed
+    finally:
+        _ACTIVE_TRACE_ID.reset(t_tok)
+        _ACTIVE_SPAN_ID.reset(s_tok)
+        _ACTIVE_TRACE_FLAGS.reset(f_tok)
 
 
 def sanitize_trace_value(value: Any) -> Any:
@@ -210,9 +292,24 @@ class ExecutionTracer:
         jsonl_path: str | Path | None = None,
         transport: httpx.BaseTransport | None = None,
         max_spans: int = 200,
+        traceparent: str | bytes | None = None,
+        parent_span_id: str | None = None,
     ) -> None:
         self.app_trace_id = trace_id
-        self.otel_trace_id = secrets.token_hex(16)
+        parsed = parse_traceparent(traceparent)
+        active_trace_id, active_span_id, active_flags = current_trace_context()
+        if parsed is not None:
+            self.otel_trace_id, resolved_parent, self.trace_flags = parsed
+        elif active_trace_id is not None:
+            self.otel_trace_id = active_trace_id
+            resolved_parent = parent_span_id or active_span_id
+            self.trace_flags = active_flags
+        else:
+            embedded = extract_w3c_trace_id(trace_id)
+            self.otel_trace_id = embedded or secrets.token_hex(16)
+            resolved_parent = parent_span_id
+            self.trace_flags = "01"
+        self.root_parent_span_id: str | None = resolved_parent
         self.base_attrs = {
             "devpilot.trace_id": sanitize_trace_value(trace_id),
             "devpilot.tenant_id": sanitize_trace_value(tenant_id),
@@ -253,7 +350,7 @@ class ExecutionTracer:
         kind: str = "CHAIN",
         attributes: dict[str, Any] | None = None,
     ) -> Iterator[SpanRecord]:
-        parent_id = _ACTIVE_SPAN_ID.get()
+        parent_id = _ACTIVE_SPAN_ID.get() or self.root_parent_span_id
         span_id = secrets.token_hex(8)
         merged = {**self.base_attrs, "openinference.span.kind": kind}
         if attributes:
@@ -269,7 +366,9 @@ class ExecutionTracer:
             start_time_ns=time.time_ns(),
             attributes=merged,
         )
-        token = _ACTIVE_SPAN_ID.set(span_id)
+        t_token = _ACTIVE_TRACE_ID.set(self.otel_trace_id)
+        s_token = _ACTIVE_SPAN_ID.set(span_id)
+        f_token = _ACTIVE_TRACE_FLAGS.set(self.trace_flags)
         try:
             yield record
         except Exception as error:
@@ -278,7 +377,9 @@ class ExecutionTracer:
             raise
         finally:
             record.end_time_ns = time.time_ns()
-            _ACTIVE_SPAN_ID.reset(token)
+            _ACTIVE_TRACE_ID.reset(t_token)
+            _ACTIVE_SPAN_ID.reset(s_token)
+            _ACTIVE_TRACE_FLAGS.reset(f_token)
             if len(self._spans) < self._max_spans:
                 self._spans.append(record)
 
@@ -304,13 +405,14 @@ class ExecutionTracer:
         for rec in records:
             kind = str(rec.get("openinference_kind", "INTERNAL"))
             kinds[kind] = kinds.get(kind, 0) + 1
-            if rec.get("parent_span_id") is None:
+            if rec.get("parent_span_id") == self.root_parent_span_id:
                 total_ms = max(total_ms, float(rec.get("duration_ms", 0.0)))
         if total_ms == 0.0 and records:
             total_ms = round(sum(float(r.get("duration_ms", 0.0)) for r in records), 3)
         return {
             "app_trace_id": self.app_trace_id,
             "otel_trace_id": self.otel_trace_id,
+            **({"parent_span_id": self.root_parent_span_id} if self.root_parent_span_id else {}),
             "exporter": self.exporter_mode,
             "span_count": len(records),
             "span_kinds": kinds,

@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import os
+import secrets
 from contextlib import asynccontextmanager
 
 import pika
@@ -8,6 +9,11 @@ import pymysql
 import redis
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 
+from devpilot_engine.analysis.tracing import (
+    bind_traceparent,
+    format_traceparent,
+    parse_traceparent,
+)
 from devpilot_engine.knowledge_limits import MAX_UPLOAD_REQUEST_BYTES
 from devpilot_engine.storage.database import database as execution_database
 from devpilot_engine.storage.database import migrate
@@ -49,6 +55,26 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
 )
+
+
+@app.middleware("http")
+async def traceparent_middleware(request: Request, call_next):
+    inbound = request.headers.get("traceparent")
+    parsed = parse_traceparent(inbound)
+    if parsed is not None:
+        trace_id, parent_span_id, flags = parsed
+        active_header = format_traceparent(trace_id, parent_span_id, flags)
+    else:
+        trace_id = secrets.token_hex(16)
+        parent_span_id = secrets.token_hex(8)
+        flags = "01"
+        active_header = format_traceparent(trace_id, parent_span_id, flags)
+    request.state.trace_id = trace_id
+    request.state.parent_span_id = parent_span_id
+    with bind_traceparent(active_header):
+        response = await call_next(request)
+    response.headers["traceparent"] = format_traceparent(trace_id, parent_span_id, flags)
+    return response
 
 
 @app.post("/internal/v1/resources/{operation}")

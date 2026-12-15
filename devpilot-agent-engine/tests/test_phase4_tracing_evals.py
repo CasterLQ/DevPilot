@@ -2,17 +2,24 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import tempfile
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 import httpx
 
 from devpilot_engine.analysis.tracing import (
     ExecutionTracer,
     OtlpHttpJsonSpanExporter,
+    bind_traceparent,
     build_otlp_payload,
+    current_trace_context,
+    parse_traceparent,
     sanitize_trace_value,
 )
 from devpilot_engine.evals.runner import default_dataset_path, run_evaluation
@@ -123,6 +130,182 @@ class TracingTests(unittest.TestCase):
             parsed = json.loads(lines[0])
             self.assertEqual(parsed["name"], "workflow.jsonl")
             self.assertEqual(parsed["openinference_kind"], "CHAIN")
+
+    def test_w3c_traceparent_parsing_binding_and_otlp_parent_span_linkage(self):
+        trace_id = "4bf92f3577b34da6a3ce929d0e0e4736"
+        parent_span = "00f067aa0ba902b7"
+        header = f"00-{trace_id}-{parent_span}-01"
+
+        self.assertEqual(parse_traceparent(header), (trace_id, parent_span, "01"))
+        self.assertEqual(parse_traceparent(header.encode("utf-8")), (trace_id, parent_span, "01"))
+        self.assertIsNone(parse_traceparent(f"00-{'0'*32}-{parent_span}-01"))
+        self.assertIsNone(parse_traceparent(f"00-{trace_id}-{'0'*16}-01"))
+        self.assertIsNone(parse_traceparent("invalid"))
+
+        captured: list[dict] = []
+        with bind_traceparent(header):
+            self.assertEqual(current_trace_context(), (trace_id, parent_span, "01"))
+            tracer = ExecutionTracer(
+                trace_id=f"trace-{trace_id}",
+                tenant_id="t1",
+                project_id="p1",
+                task_id="task-tp",
+                execution_id="exec-tp",
+                exporter_mode="otlp_http",
+                otlp_endpoint="http://phoenix.local:6006/v1/traces",
+                transport=httpx.MockTransport(
+                    lambda req: (
+                        captured.append(json.loads(req.content.decode("utf-8"))),
+                        httpx.Response(200, json={}),
+                    )[1]
+                ),
+            )
+            with tracer.span("workflow.devpilot_analysis", kind="CHAIN"):
+                with tracer.span("agent.Planner", kind="AGENT"):
+                    pass
+            summary = tracer.summary()
+            tracer.close()
+
+        self.assertEqual(current_trace_context(), (None, None, "01"))
+        self.assertEqual(summary["otel_trace_id"], trace_id)
+        self.assertEqual(summary["parent_span_id"], parent_span)
+
+        spans = captured[0]["resourceSpans"][0]["scopeSpans"][0]["spans"]
+        by_name = {s["name"]: s for s in spans}
+        self.assertEqual(by_name["workflow.devpilot_analysis"]["traceId"], trace_id)
+        self.assertEqual(by_name["workflow.devpilot_analysis"]["parentSpanId"], parent_span)
+        self.assertEqual(by_name["agent.Planner"]["traceId"], trace_id)
+        self.assertEqual(
+            by_name["agent.Planner"]["parentSpanId"],
+            by_name["workflow.devpilot_analysis"]["spanId"],
+        )
+
+    def test_fastapi_traceparent_middleware_binds_context_and_echoes_trace_id(self):
+        from devpilot_engine.app import app
+
+        trace_id = "a1b2c3d4e5f60718293a4b5c6d7e8f90"
+        parent_span = "1234567890abcdef"
+        inbound = f"00-{trace_id}-{parent_span}-01"
+        observed: list[tuple] = []
+
+        original_live = app.router.routes
+
+        async def _probe():
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                resp = await client.get("/health/live", headers={"traceparent": inbound})
+                self.assertEqual(resp.status_code, 200)
+                self.assertEqual(resp.headers.get("traceparent"), inbound)
+
+                # Also verify contextvars propagate into sync threadpool handlers via middleware.
+                @app.get("/_test_trace_probe")
+                def _trace_probe():
+                    ctx = current_trace_context()
+                    observed.append(ctx)
+                    return {"trace_id": ctx[0], "parent_span_id": ctx[1]}
+
+                try:
+                    resp2 = await client.get("/_test_trace_probe", headers={"traceparent": inbound})
+                    self.assertEqual(resp2.status_code, 200)
+                    self.assertEqual(
+                        resp2.json(),
+                        {"trace_id": trace_id, "parent_span_id": parent_span},
+                    )
+                finally:
+                    app.router.routes[:] = [
+                        r for r in original_live if getattr(r, "path", None) != "/_test_trace_probe"
+                    ]
+
+        asyncio.run(_probe())
+        self.assertEqual(observed, [(trace_id, parent_span, "01")])
+
+    def test_rabbitmq_consumer_binds_traceparent_propagates_to_repository_and_preserves_on_retry(self):
+        from devpilot_engine.messaging import consumer
+
+        trace_id = "0f1e2d3c4b5a69788796a5b4c3d2e1f0"
+        parent_span = "fedcba0987654321"
+        inbound = f"00-{trace_id}-{parent_span}-01"
+        command = {
+            "execution_id": "exec-amqp-1",
+            "trace_id": f"trace-{trace_id}",
+            "message_id": "msg-amqp-1",
+        }
+        seen_auth_ctx: list[tuple] = []
+        accepted: list[tuple] = []
+
+        class _FakeChannel:
+            def __init__(self, fail_auth: bool = False):
+                self.acked = []
+                self.published = []
+                self.fail_auth = fail_auth
+
+            def confirm_delivery(self):
+                pass
+
+            def basic_get(self, queue, auto_ack=False):
+                method = SimpleNamespace(delivery_tag=7)
+                props = SimpleNamespace(
+                    message_id="msg-amqp-1",
+                    headers={"traceparent": inbound.encode("utf-8")},
+                )
+                return method, props, json.dumps(command).encode("utf-8")
+
+            def basic_ack(self, tag):
+                self.acked.append(tag)
+
+            def basic_nack(self, tag, requeue=False):
+                raise AssertionError("Unexpected nack")
+
+            def basic_publish(self, exchange, routing_key, body, properties, mandatory=False):
+                self.published.append((exchange, routing_key, properties.headers))
+
+        class _FakeRepo:
+            validator = SimpleNamespace(validate=lambda kind, wire: json.loads(wire.decode("utf-8")))
+
+            def get(self, execution_id):
+                return None
+
+            def accept(self, cmd, traceparent=None):
+                accepted.append((cmd["execution_id"], traceparent, current_trace_context()))
+                return "ACCEPTED"
+
+        ch_ok = _FakeChannel()
+
+        @contextmanager
+        def _fake_broker_ok():
+            yield SimpleNamespace(channel=lambda: ch_ok)
+
+        with (
+            mock.patch.object(consumer, "broker", _fake_broker_ok),
+            mock.patch.object(
+                consumer, "authorize", side_effect=lambda cmd: seen_auth_ctx.append(current_trace_context())
+            ),
+        ):
+            self.assertTrue(consumer.consume(_FakeRepo()))
+
+        self.assertEqual(ch_ok.acked, [7])
+        self.assertEqual(seen_auth_ctx, [(trace_id, parent_span, "01")])
+        self.assertEqual(accepted, [("exec-amqp-1", inbound, (trace_id, parent_span, "01"))])
+
+        # Verify transient retry preserves traceparent header on devpilot.retry publish.
+        ch_retry = _FakeChannel()
+
+        @contextmanager
+        def _fake_broker_retry():
+            yield SimpleNamespace(channel=lambda: ch_retry)
+
+        with (
+            mock.patch.object(consumer, "broker", _fake_broker_retry),
+            mock.patch.object(consumer, "authorize", side_effect=TimeoutError("transient")),
+        ):
+            self.assertTrue(consumer.consume(_FakeRepo()))
+
+        self.assertEqual(len(ch_retry.published), 1)
+        exchange, routing_key, headers = ch_retry.published[0]
+        self.assertEqual(exchange, "devpilot.retry")
+        self.assertEqual(routing_key, "analysis.requested.v1")
+        self.assertEqual(headers["x-devpilot-retry"], 1)
+        self.assertEqual(headers["traceparent"], inbound)
 
 
 class EvalOpsTests(unittest.TestCase):

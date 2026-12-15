@@ -11,8 +11,19 @@ class ContextBudgetExceeded(ValueError):
 
 class BudgetGuardMixin:
     input_budget: int = 12000
+    observation_mask_keep_recent: int = 2
+    observation_mask_min_tokens: int = 120
 
-    def _check_budget(self, messages, kwargs):
+    def _mask_messages(self, messages):
+        from devpilot_engine.analysis.context.manager import mask_tool_observations
+
+        return mask_tool_observations(
+            messages,
+            keep_recent=max(1, int(getattr(self, "observation_mask_keep_recent", 2))),
+            min_tokens=max(1, int(getattr(self, "observation_mask_min_tokens", 120))),
+        )
+
+    def _check_budget(self, messages, kwargs, *, masked_count: int = 0, masked_tokens_saved: int = 0):
         validator = getattr(self, "context_validator", None)
         if validator and not validator():
             raise ValueError("Context memory changed before model call")
@@ -41,6 +52,8 @@ class BudgetGuardMixin:
                 "estimated_input_tokens": count,
                 "budget": self.input_budget,
                 "tokenizer_backend": tokenizer_backend(),
+                "masked_tool_observations": masked_count,
+                "masked_tokens_saved": masked_tokens_saved,
                 "accepted": count <= self.input_budget,
             }
         )
@@ -57,9 +70,12 @@ class BudgetGuardMixin:
             recorder(call_id, response, error)
 
     def invoke(self, messages, **kwargs):
-        call_id = self._check_budget(messages, kwargs)
+        masked_messages, masked_count, saved = self._mask_messages(messages)
+        call_id = self._check_budget(
+            masked_messages, kwargs, masked_count=masked_count, masked_tokens_saved=saved
+        )
         try:
-            response = super().invoke(messages, **kwargs)
+            response = super().invoke(masked_messages, **kwargs)
         except Exception as error:
             self._record(call_id, error=type(error).__name__)
             raise
@@ -67,9 +83,12 @@ class BudgetGuardMixin:
         return response
 
     async def ainvoke(self, messages, **kwargs):
-        call_id = self._check_budget(messages, kwargs)
+        masked_messages, masked_count, saved = self._mask_messages(messages)
+        call_id = self._check_budget(
+            masked_messages, kwargs, masked_count=masked_count, masked_tokens_saved=saved
+        )
         try:
-            response = await super().ainvoke(messages, **kwargs)
+            response = await super().ainvoke(masked_messages, **kwargs)
         except Exception as error:
             self._record(call_id, error=type(error).__name__)
             raise
@@ -77,9 +96,15 @@ class BudgetGuardMixin:
         return response
 
     def invoke_stream(self, messages, **kwargs):
-        self._check_budget(messages, kwargs)
-        return super().invoke_stream(messages, **kwargs)
+        masked_messages, masked_count, saved = self._mask_messages(messages)
+        self._check_budget(
+            masked_messages, kwargs, masked_count=masked_count, masked_tokens_saved=saved
+        )
+        return super().invoke_stream(masked_messages, **kwargs)
 
     def ainvoke_stream(self, messages, **kwargs):
-        self._check_budget(messages, kwargs)
-        return super().ainvoke_stream(messages, **kwargs)
+        masked_messages, masked_count, saved = self._mask_messages(messages)
+        self._check_budget(
+            masked_messages, kwargs, masked_count=masked_count, masked_tokens_saved=saved
+        )
+        return super().ainvoke_stream(masked_messages, **kwargs)

@@ -7,6 +7,7 @@ import java.util.*;
 import com.devpilot.contracts.ContractValidator;
 import com.devpilot.control.project.AuthorizationService;
 import com.devpilot.control.messaging.RabbitTopology;
+import com.devpilot.control.ops.TraceContext;
 import com.devpilot.control.security.*;
 import com.devpilot.control.persistence.mapper.TaskMapper;
 import com.devpilot.control.persistence.row.PersistenceRows.*;
@@ -67,7 +68,7 @@ public class TaskApplicationService {
         payload.put("deadline_at",deadline.toString()); payload.put("context_budget",project.contextBudget()); payload.put("output_budget",project.outputBudget());
         Map<String,Object> envelope=new LinkedHashMap<>();
         envelope.put("schema_version","1.0"); envelope.put("message_id",message); envelope.put("message_type","analysis.requested.v1");
-        envelope.put("occurred_at",now.toString()); envelope.put("trace_id",id("trace")); envelope.put("tenant_id",actor.tenantId());
+        envelope.put("occurred_at",now.toString()); envelope.put("trace_id",TraceContext.appTraceId()); envelope.put("tenant_id",actor.tenantId());
         envelope.put("project_id",projectId); envelope.put("task_id",task); envelope.put("execution_id",execution);
         envelope.put("attempt_no",1); envelope.put("generation",1); envelope.put("payload",payload);
         byte[] wire=JSON.writeValueAsBytes(envelope);

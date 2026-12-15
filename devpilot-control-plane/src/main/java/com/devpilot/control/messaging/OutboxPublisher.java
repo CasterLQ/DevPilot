@@ -5,16 +5,19 @@ import java.util.concurrent.TimeUnit;
 import org.springframework.amqp.core.*;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import com.devpilot.control.ops.TraceContext;
 import com.devpilot.control.persistence.mapper.OutboxMapper;
 import com.devpilot.control.persistence.row.PersistenceRows.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.json.JsonMapper;
 
 @Service
 public class OutboxPublisher {
     private final OutboxMapper mapper;
     private final TransactionTemplate transactions;
     private final RabbitTemplate rabbit;
+    private static final JsonMapper JSON = JsonMapper.builder().build();
     public OutboxPublisher(OutboxMapper mapper,TransactionTemplate transactions,RabbitTemplate rabbit) {
         this.mapper=mapper; this.transactions=transactions; this.rabbit=rabbit;
     }
@@ -38,6 +41,7 @@ public class OutboxPublisher {
                 MessageProperties properties=new MessageProperties();
                 properties.setContentType("application/json"); properties.setContentEncoding("UTF-8");
                 properties.setMessageId(row.messageId().toString()); properties.setDeliveryMode(MessageDeliveryMode.PERSISTENT);
+                properties.setHeader(TraceContext.HEADER_NAME, TraceContext.outboundTraceparent(extractTraceId((byte[])row.payload(), row.messageId().toString())));
                 CorrelationData correlation=new CorrelationData(row.messageId().toString());
                 rabbit.send(row.exchangeName().toString(),row.routingKey().toString(),
                     new Message((byte[])row.payload(),properties),correlation);
@@ -55,5 +59,14 @@ public class OutboxPublisher {
             if (Thread.currentThread().isInterrupted()) break;
         }
         return new PublishBatchResult(sent,retained);
+    }
+
+    static String extractTraceId(byte[] payload, String fallback) {
+        try {
+            String value = JSON.readTree(payload).path("trace_id").asString("");
+            return value != null && !value.isBlank() ? value : fallback;
+        } catch (Exception e) {
+            return fallback;
+        }
     }
 }

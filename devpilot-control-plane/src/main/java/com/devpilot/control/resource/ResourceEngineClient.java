@@ -3,6 +3,7 @@ package com.devpilot.control.resource;
 import java.net.*;
 import java.io.IOException;
 import java.util.*;
+import com.devpilot.control.ops.TraceContext;
 import com.devpilot.control.security.ApiException;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
@@ -20,6 +21,7 @@ public class ResourceEngineClient {
             c.setConnectTimeout(3000); c.setReadTimeout(20000); c.setInstanceFollowRedirects(false);
             c.setRequestMethod("POST"); c.setDoOutput(true);
             c.setRequestProperty("Authorization","Bearer "+token); c.setRequestProperty("Content-Type","application/json");
+            c.setRequestProperty(TraceContext.HEADER_NAME, TraceContext.outboundTraceparent(String.valueOf(scope.getOrDefault("trace_id",""))));
             try {
                 try(var out=c.getOutputStream()) { out.write(ResourceInput.JSON.writeValueAsBytes(Map.of("scope",scope,"input",input))); }
                 int status=c.getResponseCode();

@@ -1,9 +1,11 @@
 import json
+from copy import copy
 from uuid import uuid4
 
 from agno.agent import Agent
 from pydantic import BaseModel
 
+from devpilot_engine.analysis.agents import build_static_role_prefix
 from devpilot_engine.analysis.context.contracts import ContextBundle, ContextManifest
 from devpilot_engine.analysis.context.model_guard import ContextBudgetExceeded
 from devpilot_engine.analysis.context.tokenizer import (
@@ -16,6 +18,100 @@ from devpilot_engine.analysis.scope import digest
 
 _RECENT_VERBATIM_HISTORY = 2
 _MASK_OBSERVATION_MIN_TOKENS = 180
+_RECENT_VERBATIM_TOOLS = 2
+_TOOL_MASK_MIN_TOKENS = 120
+_TOOL_MASK_PREVIEW_TOKENS = 48
+
+
+def _extract_tool_refs(content: str) -> list[str]:
+    """Preserve critical provenance IDs (evidence_id/source/path) when folding a JSON tool output."""
+    try:
+        parsed = json.loads(content)
+    except Exception:
+        return []
+    refs: list[str] = []
+
+    def collect(obj) -> None:
+        if isinstance(obj, dict):
+            for key in ("evidence_id", "source", "path"):
+                val = obj.get(key)
+                if isinstance(val, str) and val and val not in refs:
+                    refs.append(val)
+                    if len(refs) >= 8:
+                        return
+            for value in obj.values():
+                if len(refs) >= 8:
+                    return
+                if isinstance(value, (dict, list)):
+                    collect(value)
+        elif isinstance(obj, list):
+            for item in obj[:16]:
+                if len(refs) >= 8:
+                    return
+                collect(item)
+
+    collect(parsed)
+    return refs
+
+
+def mask_tool_observations(
+    messages: list,
+    *,
+    keep_recent: int = _RECENT_VERBATIM_TOOLS,
+    min_tokens: int = _TOOL_MASK_MIN_TOKENS,
+    preview_tokens: int = _TOOL_MASK_PREVIEW_TOKENS,
+) -> tuple[list, int, int]:
+    """Fold bulky earlier tool observations in multi-turn trajectories while keeping recent ones verbatim."""
+    tool_indices = [
+        idx for idx, msg in enumerate(messages) if getattr(msg, "role", None) == "tool"
+    ]
+    if len(tool_indices) <= keep_recent:
+        return list(messages), 0, 0
+
+    maskable = set(tool_indices[: len(tool_indices) - keep_recent])
+    masked_messages: list = []
+    masked_count = 0
+    tokens_saved = 0
+
+    for idx, msg in enumerate(messages):
+        if idx not in maskable:
+            masked_messages.append(msg)
+            continue
+        raw_content = (
+            msg.get_content(use_compressed_content=False)
+            if hasattr(msg, "get_content")
+            else getattr(msg, "content", "")
+        )
+        text = (
+            raw_content
+            if isinstance(raw_content, str)
+            else json.dumps(raw_content, ensure_ascii=False, default=str)
+        )
+        orig_tokens = count_text_tokens(text)
+        if orig_tokens < min_tokens:
+            masked_messages.append(msg)
+            continue
+        folded_payload = {
+            "masked_observation": True,
+            "tool_name": getattr(msg, "tool_name", None) or "tool",
+            "original_tokens": orig_tokens,
+            "source_refs": _extract_tool_refs(text),
+            "preview": excerpt_to_token_budget(text, preview_tokens),
+        }
+        folded_text = json.dumps(folded_payload, ensure_ascii=False)
+        folded_tokens = count_text_tokens(folded_text)
+        if folded_tokens >= orig_tokens:
+            masked_messages.append(msg)
+            continue
+        cloned = copy(msg)
+        cloned.content = folded_text
+        if hasattr(cloned, "compressed_content"):
+            cloned.compressed_content = None
+        masked_messages.append(cloned)
+        masked_count += 1
+        tokens_saved += orig_tokens - folded_tokens
+
+    return masked_messages, masked_count, tokens_saved
 
 
 class Summary(BaseModel):
@@ -102,7 +198,15 @@ class ContextManager:
         return "\n".join(parts)
 
     async def prepare(
-        self, scope, role, protected, memories=None, history=None, evidence=None, extras=None
+        self,
+        scope,
+        role,
+        protected,
+        memories=None,
+        history=None,
+        evidence=None,
+        extras=None,
+        tool_names=None,
     ):
         memories = memories or []
         history = history or []
@@ -124,6 +228,17 @@ class ContextManager:
             key=lambda x: (x["key"], x["value"]),
         )
 
+        static_prefix = build_static_role_prefix(
+            role,
+            constraints=protected.constraints,
+            tool_names=tool_names,
+        )
+        user_static_prefix = {
+            "role": static_prefix["role"],
+            "constraints": static_prefix["constraints"],
+            "tool_declarations": static_prefix["tool_declarations"],
+        }
+
         manifest = ContextManifest(
             role=role,
             memory_ids=[m.id for m in memories],
@@ -131,7 +246,10 @@ class ContextManager:
             tokenizer_backend=tokenizer_backend(),
             count_method=f"{tokenizer_backend()}; not provider billing",
         )
+        # Keep the static role/constraint/tool prefix strictly at Token 0 of the payload,
+        # and place all per-request/per-session dynamic context strictly after it for KV-Cache reuse.
         payload = {
+            "static_prefix": user_static_prefix,
             "goal": protected.goal,
             "protected": protected.model_dump(),
             "preferences": preferences,
@@ -140,7 +258,8 @@ class ContextManager:
             "documents": list(evidence),
             **(extras or {}),
         }
-        # Extras are application-controlled, but cannot replace the protected goal.
+        # Extras are application-controlled, but cannot replace the static prefix or protected goal.
+        payload["static_prefix"] = user_static_prefix
         payload["goal"] = protected.goal
         payload["protected"] = protected.model_dump()
         if (
@@ -224,14 +343,10 @@ class ContextManager:
         if count > self.settings.context_token_budget:
             raise ContextBudgetExceeded("Required role input exceeds context budget")
 
-        cacheable_prefix = {
-            "constraints": sorted(protected.constraints),
-            "facts": sorted(protected.facts),
-            "preferences": payload["preferences"],
-            "project_facts": payload["project_facts"],
-        }
-        manifest.cacheable_prefix_tokens = self.estimate(cacheable_prefix)
-        manifest.prefix_hash = digest(cacheable_prefix)[:16]
+        # Compute KV-cache prefix hash strictly over static role instructions, tools, and constraints
+        # (excluding dynamic goals, session memories, retrieved evidence, or timestamps).
+        manifest.cacheable_prefix_tokens = self.estimate(static_prefix)
+        manifest.prefix_hash = digest(static_prefix)[:16]
         manifest.estimated_tokens = count
         manifest.compression_saved_tokens = max(0, tokens_before - count)
         manifest.category_estimates = {key: self.estimate(value) for key, value in payload.items()}

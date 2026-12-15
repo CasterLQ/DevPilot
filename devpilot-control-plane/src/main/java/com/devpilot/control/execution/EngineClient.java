@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.HexFormat;
+import com.devpilot.control.ops.TraceContext;
 import com.devpilot.control.security.ApiException;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
@@ -26,6 +27,7 @@ public class EngineClient {
             var connection=(HttpURLConnection)URI.create(base+path+query).toURL().openConnection();
             connection.setConnectTimeout(3000); connection.setReadTimeout(5000); connection.setInstanceFollowRedirects(false);
             connection.setRequestProperty("Authorization","Bearer "+token);
+            connection.setRequestProperty(TraceContext.HEADER_NAME, TraceContext.outboundTraceparent(event.path("trace_id").asString("")));
             try {
                 if (connection.getResponseCode()!=200) throw new IOException("Engine resource unavailable");
                 try (var stream=connection.getInputStream()) {

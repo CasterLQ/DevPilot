@@ -101,6 +101,43 @@ decision_feedback必须简短说明独立判定理由，preference_conflicts没�
 """
 
 
+ROLE_TOOL_DECLARATIONS: dict[str, list[str]] = {
+    "Planner": [],
+    "Research": ["search_project_knowledge"],
+    "Developer": [
+        "collect_project_evidence",
+        "find_references",
+        "git_diff_summary",
+        "grep_symbol",
+        "read_file_lines",
+        "read_pr_diff",
+        "search_project_files",
+    ],
+    "Reviewer": [],
+    "EvidenceVerifier": [],
+}
+
+
+def build_static_role_prefix(
+    role: str,
+    *,
+    constraints: list[str] | tuple[str, ...] | None = None,
+    tool_names: list[str] | tuple[str, ...] | None = None,
+) -> dict:
+    """Return the deterministic, cacheable static prefix for a role (zero dynamic fields)."""
+    declared_tools = sorted(
+        str(name)
+        for name in (ROLE_TOOL_DECLARATIONS.get(role, []) if tool_names is None else tool_names)
+        if name
+    )
+    return {
+        "role": role,
+        "system_instructions": INSTRUCTIONS.get(role, ""),
+        "tool_declarations": declared_tools,
+        "constraints": sorted(str(item) for item in (constraints or [])),
+    }
+
+
 def role_agent(settings, role, model, tools, output_schema, compression_model):
     return Agent(
         name=role,

@@ -5,6 +5,7 @@ import os
 import threading
 import uuid
 
+from devpilot_engine.analysis.tracing import bind_traceparent
 from devpilot_engine.runtime.authorization import authorize
 from devpilot_engine.runtime.stub_executor import execute_stub
 
@@ -14,6 +15,16 @@ def execute(repository, fault=None):
     if lease is None:
         return False
     command = json.loads(lease["command_json"])
+    traceparent = (
+        repository.get_traceparent(lease["execution_id"])
+        if hasattr(repository, "get_traceparent")
+        else None
+    )
+    with bind_traceparent(traceparent):
+        return _execute_claimed(repository, lease, command, fault)
+
+
+def _execute_claimed(repository, lease, command, fault):
     try:
         authorize(command)
     except ValueError:

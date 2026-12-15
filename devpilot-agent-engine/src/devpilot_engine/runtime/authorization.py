@@ -5,17 +5,22 @@ import os
 import urllib.error
 import urllib.request
 
+from devpilot_engine.analysis.tracing import current_traceparent
 from devpilot_engine.serialization import encode
 
 
 def authorize(command):
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + os.environ["DEVPILOT_CONTROL_TOKEN"],
+    }
+    traceparent = current_traceparent()
+    if traceparent:
+        headers["traceparent"] = traceparent
     request = urllib.request.Request(
         os.environ["DEVPILOT_CONTROL_URL"].rstrip("/") + "/internal/v1/executions/authorize",
         data=encode(command),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + os.environ["DEVPILOT_CONTROL_TOKEN"],
-        },
+        headers=headers,
     )
     try:
         with urllib.request.urlopen(request, timeout=5) as response:
