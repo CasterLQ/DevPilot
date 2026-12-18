@@ -10,6 +10,7 @@ import {
 } from "@/hooks/use-resource-boundary";
 import { scopedQueryKey, useWorkspaceStore } from "@/stores/workspace-store";
 import {
+  KNOWLEDGE_UPLOAD_ACCEPT,
   getKnowledgeDocument,
   getKnowledgeIndex,
   getKnowledgeJob,
@@ -371,7 +372,7 @@ function ScopedKnowledgeCenter({
                 ref={fileInput}
                 type="file"
                 hidden
-                accept=".md,.txt"
+                accept={KNOWLEDGE_UPLOAD_ACCEPT}
                 disabled={disabled || blocked}
                 onChange={async (event) => {
                   const version = ++fileRead.current;
@@ -416,7 +417,7 @@ function ScopedKnowledgeCenter({
                 </div>
               )}
               <p className="resource-hint" id="knowledge-upload-help">
-                支持 UTF-8 编码的 Markdown（.md）和 TXT，每份最多 3 MiB。上传后自动建立索引。
+                支持 UTF-8 编码的 Markdown（.md）、TXT 及常见源码/配置文件（.py/.java/.ts/.js/.go/.sql/.yaml/.json 等），每份最多 3 MiB。上传后自动建立索引。
               </p>
               {readingFile && <p className="resource-hint" role="status">正在读取并校验文件…</p>}
               {fileError && <p role="alert">{fileError}</p>}

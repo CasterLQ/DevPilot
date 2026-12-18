@@ -118,7 +118,11 @@ it("strictly reads UTF-8 documents and rejects invalid, reserved or oversized fi
       file("中文.md", new TextEncoder().encode("# 中文")),
     ),
   ).toEqual({ filename: "中文.md", content: "# 中文" });
-  for (const name of ["../guide.md", "CON.txt", ".hidden.md", "guide.pdf"])
+  for (const name of ["worker.py", "Service.java", "adapter.ts", "schema.sql", "config.yaml", "manifest.json"])
+    expect(
+      await readKnowledgeFile(file(name, new TextEncoder().encode("ok"))),
+    ).toEqual({ filename: name, content: "ok" });
+  for (const name of ["../guide.md", "CON.txt", ".hidden.md", "guide.pdf", "malware.exe"])
     await expect(
       readKnowledgeFile(file(name, new Uint8Array([65]))),
     ).rejects.toThrow();

@@ -10,14 +10,19 @@ import {
   type KnowledgeOperation,
 } from "@/types/knowledge";
 const base = "/api/proxy/v1/knowledge";
+export const KNOWLEDGE_UPLOAD_ACCEPT =
+  ".md,.txt,.py,.java,.ts,.tsx,.js,.jsx,.go,.rs,.c,.cpp,.h,.sql,.yaml,.yml,.json";
+const ALLOWED_KNOWLEDGE_EXT_RE =
+  /\.(md|txt|py|java|ts|tsx|js|jsx|go|rs|c|cpp|h|sql|yaml|yml|json)$/i;
+
 export async function readKnowledgeFile(file: File) {
   if (
-    !/\.(md|txt)$/i.test(file.name) ||
+    !ALLOWED_KNOWLEDGE_EXT_RE.test(file.name) ||
     /[\\/:\u0000-\u001f]/.test(file.name) ||
     file.name.startsWith(".") ||
     /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(file.name)
   )
-    throw new Error("请选择有效单层文件名的 MD 或 TXT 文件");
+    throw new Error("请选择有效单层文件名的文档或代码文件（.md/.txt/.py/.java/.ts/.js/.go/.sql/.yaml/.json 等）");
   if (
     file.name.length > 128 ||
     new TextEncoder().encode(file.name).length > 240
