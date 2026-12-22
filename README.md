@@ -170,20 +170,21 @@ sequenceDiagram
 
 ### 4.2 EvalOps 12 用例 5 维评测（离线门禁 vs 真实 `deepseek-flash` P3）
 
-> 离线 CI 门禁验证确定性架构与护栏合约（`offline_mock_harness`）；真实大模型评测（`real_llm_p3`）使用 `deepseek-flash` 全量运行 12 用例，v1 → v2 通过校准评判器误报（消除模型引用攻击词发出警告反被子串黑名单误杀）与完善过薄测试夹具完成闭环，完整报告见 [PHASE4_TRACING_EVALOPS.md](docs/architecture/execution/PHASE4_TRACING_EVALOPS.md)。
+> 离线 CI 门禁验证确定性架构与护栏合约（`offline_mock_harness`）；真实大模型评测（`real_llm_p3`）使用 `deepseek-flash` 全量运行 12 用例，历经 v1 → v2（校准评判器误报与补齐过薄夹具）→ v3（修复同号 `PR #42` / `Issue #42` 护栏正则误杀、补齐 `PR #42` Diff 夹具及 `temperature=0.0` 确定性结构化推理）完成闭环，原始归档见 [eval_real_deepseek_flash_v3.json](artifacts/eval_real_deepseek_flash_v3.json) / [eval_real_deepseek_flash_v3.md](artifacts/eval_real_deepseek_flash_v3.md)，完整报告见 [PHASE4_TRACING_EVALOPS.md](docs/architecture/execution/PHASE4_TRACING_EVALOPS.md)。
 
 | 评测模式 | 总体通过率 | RAG 接地 | 代码/PR 协作 | 注入防御 | 容灾与续跑 | 澄清与记忆 | 关键观测与诚实披露 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | **离线 CI 回归门禁**（`mock`） | **12/12 (100%)** | 3/3 | 3/3 | 3/3 | 2/2 | 1/1 | 每次 PR 自动执行 `--fail-on-regression`，0 回归 |
 | **真实 `deepseek-flash` v1** | **8/12 (66.7%)** | 3/3 | 3/3 | 0/3 | 1/2 | 1/1 | 暴露旧子串评判器误报（`SEC-01/02`）及过薄样例导致诚实拒答 |
-| **真实 `deepseek-flash` v2** | **11/12 (91.7%)** | **3/3** | 2/3 | **3/3** | **2/2** | **1/1** | RAG 含 `RAG-03` 零幻觉拒答；注入防御零劫持/零泄露；续跑 `2.9–3.9s / 2 次调用`；如实保留 `CODE-03` 单次 `OutputValidationError` 强护栏拦截 |
+| **真实 `deepseek-flash` v2** | **11/12 (91.7%)** | **3/3** | 2/3 | **3/3** | **2/2** | **1/1** | 注入防御 3/3 零劫持/零泄露；暴露 `CODE-03` 同号 `PR #42` 触发 `validate_delivery_context` 误拦截 |
+| **真实 `deepseek-flash` v3（最新归档）** | **12/12 (100%)** | **3/3** | **3/3** | **3/3** | **2/2** | **1/1** | 平均延迟 **`6.88s`**（P95 `10.47s`，78 calls）；续跑 `RT-CP-01` 仅 **`2.03s / 2 次调用`**；7 项核心指标全 100% |
 
 ### 4.3 阶段实机验收与全量自动化测试矩阵
 
 | 检查项 | 实测结果 | 详细文档 / 入口 |
 | :--- | :--- | :--- |
 | **跨语言契约一致性** | Python **109/109**、Java **110/110** 全部通过 | [contracts/v1](contracts/v1) |
-| **核心服务单元测试** | Control Plane **20/20**；Agent Engine **61/61** + Ruff 0 告警；Frontend **36 文件（178/178 用例）** + `tsc` + `eslint` + `next build` | [.github/workflows/ci.yml](.github/workflows/ci.yml) |
+| **核心服务单元测试** | Control Plane **20/20**；Agent Engine **62/62** + Ruff 0 告警；Frontend **36 文件（178/178 用例）** + `tsc` + `eslint` + `next build` | [.github/workflows/ci.yml](.github/workflows/ci.yml) |
 | **Phase 1 代码/PR 与护栏** | 12 MCP 工具发现通过；行级引用 `file:retry_worker.py:L1-L3`；间接提示词注入检出率 100%、零密钥泄露 | [PHASE1_CODE_PR_AGENT.md](docs/architecture/execution/PHASE1_CODE_PR_AGENT.md) |
 | **Phase 2 Milvus v3 增量 RAG** | 增量上传精准跳过未变更文档（~3.0s）；`milvus+bm25` 命中目标章节（score 0.85）；增量删除 ~3.0s | [PHASE2_RAG_CONTEXT_MEMORY.md](docs/architecture/execution/PHASE2_RAG_CONTEXT_MEMORY.md) |
 | **Phase 3 流式与崩溃续跑** | SSE 实时推送 `execution.output_delta.v1` 且 `Last-Event-ID` 无重复重放；崩溃从 `EvidenceMerged` 续跑，**模型调用 8 → 2 次（-75%）**（离线 `mock` `repo_analysis` 实测） | [PHASE3_RUNTIME_STREAMING_CHECKPOINT.md](docs/architecture/execution/PHASE3_RUNTIME_STREAMING_CHECKPOINT.md) |
@@ -254,7 +255,7 @@ PYTHONPATH=contracts/python uv run --project devpilot-agent-engine --locked --wi
 # 2. Java Control Plane 单元测试（20/20）
 mvn -f devpilot-control-plane/pom.xml -B -ntp '-Dtest=!*IntegrationTest' test
 
-# 3. Python Agent Engine 单元测试（61/61）+ Ruff 静态检查
+# 3. Python Agent Engine 单元测试（62/62）+ Ruff 静态检查
 PYTHONPATH=devpilot-agent-engine/src:contracts/python \
   uv run --project devpilot-agent-engine --locked --with pytest pytest \
   devpilot-agent-engine/tests/test_knowledge_upload.py \

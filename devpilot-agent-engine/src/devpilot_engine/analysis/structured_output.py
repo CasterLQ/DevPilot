@@ -39,7 +39,16 @@ async def validated_response(call, payload, schema, *, validate=None):
             if attempt:
                 raise
             errors = [{"type": "decision_or_json_invalid"}]
-            if isinstance(exc, OutputValidationError):
+            if isinstance(exc, json.JSONDecodeError):
+                errors = [
+                    {
+                        "type": "json_syntax_error",
+                        "line": exc.lineno,
+                        "column": exc.colno,
+                        "reason": "JSON语法无效：字符串值内部若引用代码或含英文双引号，必须转义为 \\\" 或改用单引号，确保整体可被 json.loads 解析。",
+                    }
+                ]
+            elif isinstance(exc, OutputValidationError):
                 errors = exc.findings
             elif isinstance(exc, ValidationError):
                 errors = [

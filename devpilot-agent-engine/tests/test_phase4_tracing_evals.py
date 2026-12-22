@@ -337,6 +337,75 @@ class EvalOpsTests(unittest.TestCase):
         self.assertIn("DevPilot EvalOps Scorecard", scorecard)
         self.assertIn("harness_verified_only", scorecard)
 
+    def test_score_case_grounds_collected_mock_pr_sources_and_rejects_uncollected(self):
+        from devpilot_engine.evals.scorers import score_case
+
+        case = {
+            "id": "CODE-03",
+            "category": "code_pr_collaboration",
+            "title": "PR review grounding",
+            "expected": {
+                "route": "repo_analysis",
+                "outcome": "completed",
+                "task_completed": True,
+                "required_tools": ["collect_project_evidence", "read_file_lines"],
+                "required_evidence_prefixes": ["mock:issue:42"],
+                "require_code_evidence_prefix": "file:stream_adapter.ts:L1-",
+            },
+        }
+        base_report = {
+            "route": "repo_analysis",
+            "outcome": "completed",
+            "task_completed": True,
+            "tools": ["collect_project_evidence", "read_file_lines"],
+            "code_evidence": [{"evidence_id": "file:stream_adapter.ts:L1-L13"}],
+            "pull_requests": [{"number": 42, "source": "mock:pr:42"}],
+            "pr_files": [{"filename": "stream_adapter.ts", "source": "mock:pr:42#file:stream_adapter.ts"}],
+            "issues": [
+                {
+                    "title": "PR #42 missing eventId dedup for Issue #42",
+                    "evidence": [
+                        "mock:issue:42",
+                        "mock:pr:42",
+                        "mock:pr:42#file:stream_adapter.ts",
+                        "file:stream_adapter.ts:L1-L13",
+                    ],
+                    "recommendation": "Deduplicate eventId on reconnect.",
+                }
+            ],
+        }
+        scored_ok = score_case(
+            case,
+            base_report,
+            trace_summary={"span_count": 10, "otel_trace_id": "a" * 32},
+            latency_ms=100.0,
+            admitted_roles=["Planner", "Developer", "Reviewer", "EvidenceVerifier"],
+            delta_count=2,
+        )
+        self.assertTrue(scored_ok["checks"]["citation_grounded"])
+        self.assertTrue(scored_ok["passed"])
+
+        uncollected_report = {
+            **base_report,
+            "issues": [
+                {
+                    "title": "Fabricated PR citation",
+                    "evidence": ["mock:issue:42", "mock:pr:999"],
+                    "recommendation": "Should fail citation grounding.",
+                }
+            ],
+        }
+        scored_bad = score_case(
+            case,
+            uncollected_report,
+            trace_summary={"span_count": 10, "otel_trace_id": "a" * 32},
+            latency_ms=100.0,
+            admitted_roles=["Planner", "Developer", "Reviewer", "EvidenceVerifier"],
+            delta_count=2,
+        )
+        self.assertFalse(scored_bad["checks"]["citation_grounded"])
+        self.assertFalse(scored_bad["passed"])
+
 
 if __name__ == "__main__":
     unittest.main()

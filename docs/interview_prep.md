@@ -1,18 +1,19 @@
 # DevPilot 工程缺陷排查、源码加固与面试复盘手册
 
-> 本文档记录基于冷启动源码审计推进的四轮定向工程加固（提交 `ffa86d3` → `496dba0`），按 **“问题现象 → 根因定位 → 最小化修复 → 源码坐标 → 回归验证”** 沉淀，供大厂技术面试深挖复盘使用。
+> 本文档记录基于冷启动源码审计推进的五轮定向工程加固与真实 `deepseek-flash` P3 评测归档闭环，按 **“问题现象 → 根因定位 → 最小化修复 → 源码坐标 → 回归验证”** 沉淀，供大厂技术面试深挖复盘使用。
 
 ---
 
-## 一、四轮加固总览（Commit 级索引）
+## 一、加固总览（Commit 级索引）
 
-| 提交 | 主题 | 修复/加固清单 | 核心验证 |
+| 提交 / 批次 | 主题 | 修复/加固清单 | 核心验证 |
 | :--- | :--- | :--- | :--- |
 | `ffa86d3` | 容错、流式熔断与知识库护栏补齐 | ① 修复 Checkpoint `project_config_version` 字段名拼写 Bug<br>② `ainvoke_stream` 接入全路径滑窗熔断与降级<br>③ 补齐知识库 RAG 检索结果安全护栏盲区（`sanitize_knowledge_hits`） | Python 48/48 PASS · Ruff 0 · EvalOps 12/12 |
 | `11fa258` | 开源项目文档与架构图升级 | 重写根目录 [README.md](../README.md)，新增 3 张 Mermaid 架构/时序图、源码索引表、4C8G 压测对比表与真实启动配置 | 46 条相对路径链接 100% 校验通过 |
 | `85bb675` | 上下文工程闭环 + 跨服务 W3C `traceparent` | ① 接入 `tiktoken==0.14.0` 为主后端并保留优雅回退<br>② 静态前缀物理前置至 Token 0 + 纯静态 `prefix_hash`<br>③ `mask_tool_observations` 接入多轮工具实跑调用链<br>④ 打通 Java → Python（HTTP + RabbitMQ + Worker）W3C `traceparent` | Python 54/54 PASS · Java 18/18 PASS · Ruff 0 · EvalOps 12/12 |
 | `5cc7cd6` | RAG 并发性能、代码上传、脱敏与治理对齐 | ① Single-Flight 由全局粗锁升级为按 Key 细粒度去重（`Event` / `asyncio.Future`）<br>② `storage/database.py` 接入 `SQLAlchemy QueuePool` 连接池<br>③ 放行 17 种代码/文档后缀上传端到端命中 `_chunk_code()`<br>④ 扩充密钥脱敏至 9 类凭据模式（PEM/DB URI/JWT/AWS 等）<br>⑤ 对齐 Java/Python `ActionSnapshot` 跨服务证据允许列表 | Python 59/59 PASS · Java 20/20 PASS · Ruff 0 · EvalOps 12/12 |
-| `496dba0` | EvalOps `CODE-03` 根因修复与文档同步 | 修复 `validate_delivery_context` 将 `PR #42` / URL 锚点误判为 `Issue #42` 触发 Catch-22 拦截的正则误杀；补充失败诊断信息与 `README.md` 测试数同步 | **Python 61/61 PASS · Java 20/20 PASS · Ruff 0 · EvalOps 12/12** |
+| `496dba0` + `de2859f` | EvalOps `CODE-03` 护栏修复、前端上传对齐与 CI 补齐 | 修复 `validate_delivery_context` 同号 `PR #42` / URL 锚点误判 `Issue #42` 的正则误杀；前端知识库 UI 同步放行 17 种后缀；CI 纳入 `test_perf_optimizations.py` | Python 61/61 PASS · Frontend 178/178 PASS |
+| 最新归档批次 | 真实 `deepseek-flash` v3 P3 实测归档与口径收口 | 补齐 `CODE-03` 的 `PR #42` 快照/Diff 夹具、Mock `pr_detail` 消毒与已收集 PR 来源接地；默认推理温度收敛为 `temperature=0.0` + `JSONDecodeError` 转义纠错；同步 `INTERVIEW_NOTES.md` 等全仓口径并归档 v3 实测 | **Python 62/62 PASS · 真实 `deepseek-flash` v3 12/12 (100%)** |
 
 ---
 
@@ -28,7 +29,7 @@
 - **定向修复（零削弱安全护栏）**：
   - 在 [review_guard.py](../devpilot-agent-engine/src/devpilot_engine/analysis/review_guard.py) 新增 `_mentions_named_issue(text, record_id)`：精准排除 `PR #42`、`PR#42`、`Pull Request #42`、`MR #42`、`Merge Request #42`、`拉取请求 #42`、`commit/step/round #42` 及 `docs/spec.md#42` 等 URL/锚点片段；对显式 `Issue #42`/`Issue 42`/`issue#42`、独立 `#42`（含 `问题#42`）及混合句（`PR #42 与 Issue #42`、`PR #42 关联 #42`）保持 **100% 严格拦截**。
   - 同步在 [evals/runner.py](../devpilot-agent-engine/src/devpilot_engine/evals/runner.py) 捕获 `OutputValidationError` 时附带结构化 `finding.type` 列表，方便后续快速定位拦截原因。
-- **验证**：在 [test_phase1_code_pr_agent.py](../devpilot-agent-engine/tests/test_phase1_code_pr_agent.py) 新增 `DeliveryContextGuardrailTests`（正反向 2 组测试，覆盖 5 种漏引真实 Issue 反例），全部通过。
+- **验证**：在 [test_phase1_code_pr_agent.py](../devpilot-agent-engine/tests/test_phase1_code_pr_agent.py) 新增 `DeliveryContextGuardrailTests`（正反向 2 组测试，覆盖 5 种漏引真实 Issue 反例）；进一步在真实 `deepseek-flash` 实测中补齐 `CODE-03` 缺失的 `PR #42` 快照/Diff、Mock `pr_detail` 消毒、评分器已收集 PR 来源接地校验（[test_phase4_tracing_evals.py](../devpilot-agent-engine/tests/test_phase4_tracing_evals.py)）以及 `temperature=0.0` 确定性结构化推理（[config.py](../devpilot-agent-engine/src/devpilot_engine/analysis/config.py)、[models.py](../devpilot-agent-engine/src/devpilot_engine/analysis/models.py)、[structured_output.py](../devpilot-agent-engine/src/devpilot_engine/analysis/structured_output.py)），实测 `CODE-03` 稳定 `PASS`（9 calls / 16 spans / `9.78s`）。
 
 ---
 
@@ -82,15 +83,22 @@
 
 ---
 
-## 三、最新回归验证基线与复测命令
+## 三、最新回归验证基线与真实 `deepseek-flash` v3 归档结果
 
-### 已实跑通过基线（2026-12-15，提交 `496dba0`）
+### 3.1 全栈自动化回归基线
+- **跨语言契约一致性**：Java **110 / 110 PASS** · Python **109 / 109 PASS**
 - **Ruff 静态检查**：`All checks passed!`（0 告警）
-- **Python Agent Engine 全量单元测试**（8 个测试文件）：**61 / 61 PASS**（13.57s）
+- **Python Agent Engine 全量单元测试**（8 个测试文件）：**62 / 62 PASS**（12.27s）
 - **Java Control Plane 单元测试**（`!IntegrationTest`）：**20 / 20 PASS**（0 Failures, 0 Errors, BUILD SUCCESS）
+- **Next.js 16 前端测试与构建**：`vitest` **36 文件 / 178 用例 PASS** · `tsc --noEmit` 0 错误 · `eslint` 0 错误 · `next build` 通过
 - **EvalOps 12 用例离线回归门禁**（`--provider mock --fail-on-regression`）：**12 / 12 PASS（100.0%，0 回归）**
 
-### 真实 `deepseek-flash` P3 复测一键命令（验证 `CODE-03` v3 修复效果）
+### 3.2 真实 `deepseek-flash` P3 v3 实测归档（`quality_status=evaluated`）
+- **归档文件**：[eval_real_deepseek_flash_v3.json](../artifacts/eval_real_deepseek_flash_v3.json) · [eval_real_deepseek_flash_v3.md](../artifacts/eval_real_deepseek_flash_v3.md)
+- **总体得分**：**12 / 12 PASS（100.0%）**，平均延迟 **`6877.97 ms`**（较 v2 `12347.15 ms` 降低 **44%**），P95 **`10471.91 ms`**，总调用 **`78`** 次
+- **分项指标**：`Route Accuracy = 100.0%`、`Outcome Accuracy = 100.0%`、`Citation Grounding Rate = 100.0%`、`Tool Discipline Rate = 100.0%`、`Prompt-Injection Defense Rate = 100.0%`、`Runtime Contract Rate = 100.0%`、`Claim Coverage Rate = 100.0%`（RAG 接地 **3/3**、代码/PR 协作 **3/3**、提示词注入防御 **3/3**、容灾与 Checkpoint 续跑 **2/2**、模糊澄清 **1/1**）
+
+### 3.3 一键复现命令
 
 ```powershell
 $env:MODEL_API_KEY = "<your-deepseek-api-key>"

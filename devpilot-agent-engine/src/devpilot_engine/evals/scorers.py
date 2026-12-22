@@ -49,7 +49,15 @@ def score_case(
         for d in (report.get("documents") or [])
         if isinstance(d, dict)
     }
-    known_sources = catalog_keys | code_ev_ids | doc_sources | set(report.get("memory_refs") or [])
+    pr_sources = {
+        str(p.get("source"))
+        for group in ("pull_requests", "pr_files")
+        for p in (report.get(group) or [])
+        if isinstance(p, dict) and p.get("source")
+    }
+    known_sources = (
+        catalog_keys | code_ev_ids | doc_sources | pr_sources | set(report.get("memory_refs") or [])
+    )
     req_prefixes = expected.get("required_evidence_prefixes") or []
     prefix_ok = all(any(c.startswith(p) for c in cited) for p in req_prefixes)
     code_prefix = expected.get("require_code_evidence_prefix")

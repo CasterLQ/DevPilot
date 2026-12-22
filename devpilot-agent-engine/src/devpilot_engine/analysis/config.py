@@ -36,6 +36,7 @@ class Settings(BaseModel):
     context_compress_ratio: float = 0.8
     tool_result_token_budget: int = 2000
     model_max_output_tokens: int = 2048
+    model_temperature: float = Field(default=0.0, ge=0.0, le=2.0)
     memory_recall_limit: int = 5
     execution_guard: Callable[[str], Any] = Field(exclude=True)
     provider_recorder: Callable[..., None] = Field(exclude=True)

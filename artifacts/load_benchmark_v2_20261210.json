@@ -1,0 +1,524 @@
+{
+  "benchmark_id": "bench-e13c4dbc",
+  "environment": {
+    "cpu_cores": 4,
+    "memory_mb": "内存：          7893        3076        1380           9        3744        4816",
+    "timestamp_utc": "2026-12-10T03:00:13.479025+00:00"
+  },
+  "docker_stats_baseline": [
+    {
+      "container": "devpilot-m1-20261116-agent-consumer-1",
+      "cpu": "4.09%",
+      "mem_usage": "24.09MiB / 128MiB",
+      "mem_pct": "18.82%"
+    },
+    {
+      "container": "devpilot-m1-20261116-agent-engine-1",
+      "cpu": "0.12%",
+      "mem_usage": "57.97MiB / 1.5GiB",
+      "mem_pct": "3.77%"
+    },
+    {
+      "container": "devpilot-m1-20261116-agent-publisher-1",
+      "cpu": "7.35%",
+      "mem_usage": "32.43MiB / 128MiB",
+      "mem_pct": "25.34%"
+    },
+    {
+      "container": "devpilot-m1-20261116-agent-reaper-1",
+      "cpu": "0.00%",
+      "mem_usage": "87.14MiB / 384MiB",
+      "mem_pct": "22.69%"
+    },
+    {
+      "container": "devpilot-m1-20261116-agent-worker-1",
+      "cpu": "11.26%",
+      "mem_usage": "23.58MiB / 2.5GiB",
+      "mem_pct": "0.92%"
+    },
+    {
+      "container": "devpilot-m1-20261116-control-plane-1",
+      "cpu": "1.27%",
+      "mem_usage": "302.7MiB / 768MiB",
+      "mem_pct": "39.42%"
+    },
+    {
+      "container": "devpilot-m1-20261116-mysql-1",
+      "cpu": "4.61%",
+      "mem_usage": "316.6MiB / 1GiB",
+      "mem_pct": "30.92%"
+    },
+    {
+      "container": "devpilot-m1-20261116-rabbitmq-1",
+      "cpu": "3.79%",
+      "mem_usage": "93.38MiB / 768MiB",
+      "mem_pct": "12.16%"
+    },
+    {
+      "container": "devpilot-m1-20261116-redis-1",
+      "cpu": "0.14%",
+      "mem_usage": "6.566MiB / 128MiB",
+      "mem_pct": "5.13%"
+    },
+    {
+      "container": "devpilot-m1-20261116-resource-worker-1",
+      "cpu": "1.88%",
+      "mem_usage": "22.97MiB / 2.5GiB",
+      "mem_pct": "0.90%"
+    },
+    {
+      "container": "milvus-etcd",
+      "cpu": "0.30%",
+      "mem_usage": "42.92MiB / 7.709GiB",
+      "mem_pct": "0.54%"
+    },
+    {
+      "container": "milvus-minio",
+      "cpu": "0.02%",
+      "mem_usage": "138.1MiB / 7.709GiB",
+      "mem_pct": "1.75%"
+    },
+    {
+      "container": "milvus-standalone",
+      "cpu": "2.18%",
+      "mem_usage": "338.8MiB / 7.709GiB",
+      "mem_pct": "4.29%"
+    }
+  ],
+  "suites": {
+    "rag_hybrid_search": {
+      "steps": [
+        {
+          "concurrency": 5,
+          "duration_s": 15.11,
+          "count": 245,
+          "qps": 16.21,
+          "avg_ms": 307.15,
+          "p50_ms": 295.86,
+          "p95_ms": 387.78,
+          "p99_ms": 643.98,
+          "max_ms": 727.99,
+          "errors": 0,
+          "error_rate": 0.0,
+          "milvus_hit_ratio": 1.0
+        },
+        {
+          "concurrency": 10,
+          "duration_s": 15.33,
+          "count": 259,
+          "qps": 16.9,
+          "avg_ms": 588.74,
+          "p50_ms": 582.73,
+          "p95_ms": 803.0,
+          "p99_ms": 906.37,
+          "max_ms": 1054.83,
+          "errors": 0,
+          "error_rate": 0.0,
+          "milvus_hit_ratio": 1.0
+        },
+        {
+          "concurrency": 20,
+          "duration_s": 15.64,
+          "count": 266,
+          "qps": 17.01,
+          "avg_ms": 1164.3,
+          "p50_ms": 1143.04,
+          "p95_ms": 1473.55,
+          "p99_ms": 1573.42,
+          "max_ms": 1830.67,
+          "errors": 0,
+          "error_rate": 0.0,
+          "milvus_hit_ratio": 1.0
+        }
+      ],
+      "cold_unique_steps": [
+        {
+          "concurrency": 5,
+          "duration_s": 10.21,
+          "count": 156,
+          "qps": 15.29,
+          "avg_ms": 325.28,
+          "p50_ms": 318.68,
+          "p95_ms": 417.65,
+          "p99_ms": 529.45,
+          "max_ms": 556.65,
+          "errors": 0,
+          "error_rate": 0.0,
+          "milvus_hit_ratio": 1.0
+        },
+        {
+          "concurrency": 10,
+          "duration_s": 10.37,
+          "count": 168,
+          "qps": 16.2,
+          "avg_ms": 608.43,
+          "p50_ms": 598.73,
+          "p95_ms": 857.68,
+          "p99_ms": 1028.47,
+          "max_ms": 1033.63,
+          "errors": 0,
+          "error_rate": 0.0,
+          "milvus_hit_ratio": 1.0
+        }
+      ],
+      "peak_docker_stats_c20": [
+        {
+          "container": "devpilot-m1-20261116-agent-consumer-1",
+          "cpu": "2.69%",
+          "mem_usage": "23.89MiB / 128MiB",
+          "mem_pct": "18.66%"
+        },
+        {
+          "container": "devpilot-m1-20261116-agent-engine-1",
+          "cpu": "324.17%",
+          "mem_usage": "750.3MiB / 1.5GiB",
+          "mem_pct": "48.85%"
+        },
+        {
+          "container": "devpilot-m1-20261116-agent-publisher-1",
+          "cpu": "5.52%",
+          "mem_usage": "31.97MiB / 128MiB",
+          "mem_pct": "24.98%"
+        },
+        {
+          "container": "devpilot-m1-20261116-agent-reaper-1",
+          "cpu": "5.37%",
+          "mem_usage": "86.71MiB / 384MiB",
+          "mem_pct": "22.58%"
+        },
+        {
+          "container": "devpilot-m1-20261116-agent-worker-1",
+          "cpu": "10.32%",
+          "mem_usage": "23.8MiB / 2.5GiB",
+          "mem_pct": "0.93%"
+        },
+        {
+          "container": "devpilot-m1-20261116-control-plane-1",
+          "cpu": "12.48%",
+          "mem_usage": "390MiB / 768MiB",
+          "mem_pct": "50.78%"
+        },
+        {
+          "container": "devpilot-m1-20261116-mysql-1",
+          "cpu": "17.07%",
+          "mem_usage": "319.6MiB / 1GiB",
+          "mem_pct": "31.21%"
+        },
+        {
+          "container": "devpilot-m1-20261116-rabbitmq-1",
+          "cpu": "4.71%",
+          "mem_usage": "93.63MiB / 768MiB",
+          "mem_pct": "12.19%"
+        },
+        {
+          "container": "devpilot-m1-20261116-redis-1",
+          "cpu": "0.22%",
+          "mem_usage": "6.445MiB / 128MiB",
+          "mem_pct": "5.04%"
+        },
+        {
+          "container": "devpilot-m1-20261116-resource-worker-1",
+          "cpu": "1.87%",
+          "mem_usage": "689.3MiB / 2.5GiB",
+          "mem_pct": "26.93%"
+        },
+        {
+          "container": "milvus-etcd",
+          "cpu": "0.28%",
+          "mem_usage": "42.92MiB / 7.709GiB",
+          "mem_pct": "0.54%"
+        },
+        {
+          "container": "milvus-minio",
+          "cpu": "0.02%",
+          "mem_usage": "134MiB / 7.709GiB",
+          "mem_pct": "1.70%"
+        },
+        {
+          "container": "milvus-standalone",
+          "cpu": "6.34%",
+          "mem_usage": "230.8MiB / 7.709GiB",
+          "mem_pct": "2.92%"
+        }
+      ]
+    },
+    "sse_pubsub_and_limits": {
+      "live_event_delivery_latency_ms": {
+        "count": 126,
+        "qps": 126.0,
+        "avg_ms": 57.45,
+        "p50_ms": 47.7,
+        "p95_ms": 117.25,
+        "p99_ms": 139.39,
+        "max_ms": 140.1
+      },
+      "output_delta_delivery_latency_ms": {
+        "count": 20,
+        "qps": 20.0,
+        "avg_ms": 67.87,
+        "p50_ms": 64.94,
+        "p95_ms": 117.25,
+        "p99_ms": 127.5,
+        "max_ms": 127.5
+      },
+      "saturation_64_and_429": {
+        "concurrent_held_target": 64,
+        "concurrent_held_200": 60,
+        "open_errors": [
+          429,
+          429,
+          429,
+          429
+        ],
+        "overflow_statuses": [
+          429,
+          429,
+          429,
+          429,
+          429
+        ],
+        "overflow_error_codes": [
+          "STREAM_LIMIT",
+          "STREAM_LIMIT",
+          "STREAM_LIMIT",
+          "STREAM_LIMIT",
+          "STREAM_LIMIT"
+        ],
+        "all_overflow_429_stream_limit": true,
+        "post_release_recovery_status": 200
+      }
+    },
+    "task_ingestion_and_drain": {
+      "idempotency_storm_20": {
+        "concurrency": 20,
+        "unique_task_ids_created": 1,
+        "status_202_or_200_count": 20,
+        "zero_duplicates": true,
+        "count": 20,
+        "qps": 463.31,
+        "avg_ms": 14.86,
+        "p50_ms": 13.74,
+        "p95_ms": 21.69,
+        "p99_ms": 22.33,
+        "max_ms": 22.33
+      },
+      "stepped_ingestion": [
+        {
+          "concurrency": 10,
+          "requests": 10,
+          "duration_s": 0.062,
+          "status_counts": {
+            "202": 10
+          },
+          "count": 10,
+          "qps": 160.58,
+          "avg_ms": 36.46,
+          "p50_ms": 37.77,
+          "p95_ms": 56.99,
+          "p99_ms": 56.99,
+          "max_ms": 56.99
+        },
+        {
+          "concurrency": 25,
+          "requests": 25,
+          "duration_s": 0.15,
+          "status_counts": {
+            "202": 25
+          },
+          "count": 25,
+          "qps": 166.81,
+          "avg_ms": 76.39,
+          "p50_ms": 76.05,
+          "p95_ms": 131.79,
+          "p99_ms": 138.06,
+          "max_ms": 138.06
+        },
+        {
+          "concurrency": 40,
+          "requests": 40,
+          "duration_s": 0.642,
+          "status_counts": {
+            "202": 40
+          },
+          "count": 40,
+          "qps": 62.27,
+          "avg_ms": 187.41,
+          "p50_ms": 139.35,
+          "p95_ms": 552.22,
+          "p99_ms": 606.65,
+          "max_ms": 606.65
+        }
+      ],
+      "async_worker_drain": {
+        "total_unique_tasks": 76,
+        "drained_tasks": 36,
+        "still_pending": 40,
+        "succeeded_and_completed": 36,
+        "failed_or_cancelled": 0,
+        "event_coverage_complete": 36,
+        "drain_elapsed_s": 183.56,
+        "effective_tasks_per_sec": 0.2
+      },
+      "peak_docker_stats_c40": [
+        {
+          "container": "devpilot-m1-20261116-agent-consumer-1",
+          "cpu": "57.63%",
+          "mem_usage": "34.98MiB / 128MiB",
+          "mem_pct": "27.33%"
+        },
+        {
+          "container": "devpilot-m1-20261116-agent-engine-1",
+          "cpu": "3.89%",
+          "mem_usage": "764.2MiB / 1.5GiB",
+          "mem_pct": "49.75%"
+        },
+        {
+          "container": "devpilot-m1-20261116-agent-publisher-1",
+          "cpu": "45.76%",
+          "mem_usage": "32.35MiB / 128MiB",
+          "mem_pct": "25.27%"
+        },
+        {
+          "container": "devpilot-m1-20261116-agent-reaper-1",
+          "cpu": "5.80%",
+          "mem_usage": "86.66MiB / 384MiB",
+          "mem_pct": "22.57%"
+        },
+        {
+          "container": "devpilot-m1-20261116-agent-worker-1",
+          "cpu": "48.57%",
+          "mem_usage": "1.02GiB / 2.5GiB",
+          "mem_pct": "40.82%"
+        },
+        {
+          "container": "devpilot-m1-20261116-control-plane-1",
+          "cpu": "16.94%",
+          "mem_usage": "354.3MiB / 768MiB",
+          "mem_pct": "46.14%"
+        },
+        {
+          "container": "devpilot-m1-20261116-mysql-1",
+          "cpu": "24.23%",
+          "mem_usage": "318.5MiB / 1GiB",
+          "mem_pct": "31.10%"
+        },
+        {
+          "container": "devpilot-m1-20261116-rabbitmq-1",
+          "cpu": "166.52%",
+          "mem_usage": "233.7MiB / 768MiB",
+          "mem_pct": "30.43%"
+        },
+        {
+          "container": "devpilot-m1-20261116-redis-1",
+          "cpu": "0.26%",
+          "mem_usage": "5.367MiB / 128MiB",
+          "mem_pct": "4.19%"
+        },
+        {
+          "container": "devpilot-m1-20261116-resource-worker-1",
+          "cpu": "1.93%",
+          "mem_usage": "688.7MiB / 2.5GiB",
+          "mem_pct": "26.90%"
+        },
+        {
+          "container": "milvus-etcd",
+          "cpu": "0.43%",
+          "mem_usage": "25.13MiB / 7.709GiB",
+          "mem_pct": "0.32%"
+        },
+        {
+          "container": "milvus-minio",
+          "cpu": "0.01%",
+          "mem_usage": "108.5MiB / 7.709GiB",
+          "mem_pct": "1.37%"
+        },
+        {
+          "container": "milvus-standalone",
+          "cpu": "3.28%",
+          "mem_usage": "168.2MiB / 7.709GiB",
+          "mem_pct": "2.13%"
+        }
+      ]
+    }
+  },
+  "docker_stats_post": [
+    {
+      "container": "devpilot-m1-20261116-agent-consumer-1",
+      "cpu": "3.32%",
+      "mem_usage": "35.13MiB / 128MiB",
+      "mem_pct": "27.44%"
+    },
+    {
+      "container": "devpilot-m1-20261116-agent-engine-1",
+      "cpu": "3.67%",
+      "mem_usage": "764MiB / 1.5GiB",
+      "mem_pct": "49.74%"
+    },
+    {
+      "container": "devpilot-m1-20261116-agent-publisher-1",
+      "cpu": "23.02%",
+      "mem_usage": "32.49MiB / 128MiB",
+      "mem_pct": "25.38%"
+    },
+    {
+      "container": "devpilot-m1-20261116-agent-reaper-1",
+      "cpu": "5.54%",
+      "mem_usage": "88.42MiB / 384MiB",
+      "mem_pct": "23.03%"
+    },
+    {
+      "container": "devpilot-m1-20261116-agent-worker-1",
+      "cpu": "90.50%",
+      "mem_usage": "1.029GiB / 2.5GiB",
+      "mem_pct": "41.15%"
+    },
+    {
+      "container": "devpilot-m1-20261116-control-plane-1",
+      "cpu": "2.18%",
+      "mem_usage": "356.4MiB / 768MiB",
+      "mem_pct": "46.40%"
+    },
+    {
+      "container": "devpilot-m1-20261116-mysql-1",
+      "cpu": "15.98%",
+      "mem_usage": "351.7MiB / 1GiB",
+      "mem_pct": "34.35%"
+    },
+    {
+      "container": "devpilot-m1-20261116-rabbitmq-1",
+      "cpu": "5.99%",
+      "mem_usage": "79.61MiB / 768MiB",
+      "mem_pct": "10.37%"
+    },
+    {
+      "container": "devpilot-m1-20261116-redis-1",
+      "cpu": "0.22%",
+      "mem_usage": "5.707MiB / 128MiB",
+      "mem_pct": "4.46%"
+    },
+    {
+      "container": "devpilot-m1-20261116-resource-worker-1",
+      "cpu": "1.90%",
+      "mem_usage": "688.4MiB / 2.5GiB",
+      "mem_pct": "26.89%"
+    },
+    {
+      "container": "milvus-etcd",
+      "cpu": "0.36%",
+      "mem_usage": "26.08MiB / 7.709GiB",
+      "mem_pct": "0.33%"
+    },
+    {
+      "container": "milvus-minio",
+      "cpu": "0.00%",
+      "mem_usage": "116.1MiB / 7.709GiB",
+      "mem_pct": "1.47%"
+    },
+    {
+      "container": "milvus-standalone",
+      "cpu": "1.94%",
+      "mem_usage": "168.9MiB / 7.709GiB",
+      "mem_pct": "2.14%"
+    }
+  ]
+}

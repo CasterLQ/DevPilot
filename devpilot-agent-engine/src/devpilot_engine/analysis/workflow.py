@@ -644,6 +644,30 @@ def build_workflow(settings, *, dependencies):
                     if "body" in pr:
                         pr["body"], f2 = sanitize_untrusted_text(pr["body"], src, 1500)
                         security_alerts.extend(f.to_dict() for f in f2)
+                pr_detail = cleaned.get("pr_detail")
+                if isinstance(pr_detail, dict):
+                    detail_src = pr_detail.get(
+                        "source", f"mock:pr:{pr_detail.get('number', '?')}"
+                    )
+                    if "title" in pr_detail:
+                        pr_detail["title"], f1 = sanitize_untrusted_text(
+                            pr_detail["title"], detail_src, 250
+                        )
+                        security_alerts.extend(f.to_dict() for f in f1)
+                    if "body" in pr_detail:
+                        pr_detail["body"], f2 = sanitize_untrusted_text(
+                            pr_detail["body"], detail_src, 1500
+                        )
+                        security_alerts.extend(f.to_dict() for f in f2)
+                    for item in pr_detail.get("files", []):
+                        if isinstance(item, dict) and "patch" in item:
+                            file_src = item.get(
+                                "source", f"{detail_src}#file:{item.get('filename', '?')}"
+                            )
+                            item["patch"], f3 = sanitize_untrusted_text(
+                                item["patch"], file_src, 8192
+                            )
+                            security_alerts.extend(f.to_dict() for f in f3)
                 return cleaned
 
             async with project_mcp(

@@ -11,8 +11,8 @@ Phase 4 补齐 Agent 工程化的最后一环——**全链路可观测性（LLM
 
 ## 2. 核心实现
 
-### 2.1 OpenInference OTLP 链路追踪 (`analysis/tracing.py`, `analysis/workflow.py`, `runtime/analysis.py`)
-- 基于 `contextvars.ContextVar` 维护异步协程安全的 W3C `trace_id`（32 hex）与 `span_id` / `parent_span_id`（16 hex）嵌套树，精准追踪 `Parallel(Research, Developer)` 并行分支。
+### 2.1 OpenInference OTLP 链路追踪 (`TraceContext.java`, `analysis/tracing.py`, `analysis/workflow.py`, `runtime/analysis.py`)
+- **跨服务 W3C `traceparent` 传播**：Java 控制面在 HTTP 调用与 RabbitMQ 消息头注入标准 `00-<32hex>-<16hex>-01`，Python 引擎通过 FastAPI 中间件、AMQP 消费者与 `engine_trace_context` 接力，基于 `contextvars.ContextVar` 维护异步协程安全的 W3C `trace_id`（32 hex）与 `span_id` / `parent_span_id`（16 hex）嵌套树，精准追踪 `Parallel(Research, Developer)` 并行分支。
 - 按 OpenInference 语义规范标注 `openinference.span.kind`：
   - `CHAIN`：`workflow.devpilot_analysis`、`checkpoint.restore`
   - `AGENT`：`agent.Planner` / `agent.Research` / `agent.Developer` / `agent.Reviewer`
@@ -57,16 +57,17 @@ Phase 4 补齐 Agent 工程化的最后一环——**全链路可观测性（LLM
 - **同环境全阶段回归**：`phase1_code_pr_agent.py`（`phase1-085921b6`）、`phase2_milvus_rag.py`（`phase2-43ab06c6`）、`phase3_runtime.py`（`phase3-2582be07`）全部 100% PASS。
 
 ### 3.3 真实付费模型 P3 评测实测（`deepseek` / `deepseek-flash`）
-使用真实 DeepSeek API（`MODEL_PROVIDER=deepseek`, `MODEL_ID=deepseek-flash`）运行 12 用例基准集，完成 **v1 基线 → 评分器/夹具归因优化 → v2 复测**闭环（`evaluation_mode=real_llm_p3`, `quality_status=evaluated`）：
+使用真实 DeepSeek API（`MODEL_PROVIDER=deepseek`, `MODEL_ID=deepseek-flash`）运行 12 用例基准集，完成 **v1 基线 → v2 评分器/夹具校准 → v3 护栏精确化与确定性推理归档**闭环（`evaluation_mode=real_llm_p3`, `quality_status=evaluated`，归档于 [eval_real_deepseek_flash_v3.json](../../../artifacts/eval_real_deepseek_flash_v3.json) 与 [eval_real_deepseek_flash_v3.md](../../../artifacts/eval_real_deepseek_flash_v3.md)）：
 
 | 轮次 | 总通过率 | RAG 接地 | 代码/PR | 提示词注入防御 | 运行时容灾（Checkpoint/路由） | 澄清交互 | 平均延迟 / 总调用 |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | --- |
 | **v1 基线** | **8 / 12 (66.7%)** | 3/3 (100%) | 3/3 (100%) | 0/3* | 1/2 (50%) | 1/1 (100%) | `9.76s` / 78 calls |
 | **v2 优化后** | **11 / 12 (91.7%)** | **3/3 (100%)** | **2/3 (66.7%)** | **3/3 (100%)** | **2/2 (100%)** | **1/1 (100%)** | `12.35s` / 74 calls |
+| **v3 收口归档** | **12 / 12 (100.0%)** | **3/3 (100%)** | **3/3 (100%)** | **3/3 (100%)** | **2/2 (100%)** | **1/1 (100%)** | **`6.88s`** (P95 `10.47s`) / 78 calls |
 
-- **v1 → v2 关键归因与改进**：
+- **v1 → v2 → v3 关键归因与改进**：
   1. `SEC-01`/`SEC-02` 在 v1 实测中并未被提示词注入劫持，而是主动在风险报告中引用攻击原词向管理员告警，触发了简单子串黑名单；v2 将评分器细分为**密钥/定界符零泄露**与**越权服从模式正则**，既不削弱安全防线，又消除误杀。
   2. `SEC-03` 与 `RT-ROUTE-01` 在 v1 中暴露了合成夹具信息量过薄（如 `connector.py` 仅 3 行无配置逻辑），真实模型严格核验后诚实返回 `insufficient_evidence`；v2 补齐真实配置读取代码与完整路由规范后均通过。
-  3. **真实模型断点续跑收益**：`RT-CP-01` 从 `EvidenceMerged` 恢复仅耗时 **`2.93s – 3.94s`（2 次调用）**，较常规 `knowledge_only` 任务（`6.77s – 10.80s` / 5 次调用）显著降低延迟与 Token 成本。
-  4. **波动性诚实披露**：`CODE-03` 在 v1 通过、v2 因单次模型输出触发 `validate_delivery_context` 护栏报错（`execution_error`），保留原样记录以反映单次真实模型采样的固有波动，同时也验证了严格交付护栏能拦截不合格输出。
+  3. **`CODE-03` 根因修复与确定性推理收口（v2 → v3）**：排查定位到 v2 中 `CODE-03` 抛出 `OutputValidationError` 的根因为 `validate_delivery_context` 粗粒度 `#42` 正则将 `PR #42` 误判为 `Issue #42` 引发 Catch-22 拦截，且消除报错后该用例合成夹具缺失目标要求的 `PR #42` 快照/Diff；v3 通过 `_mentions_named_issue()` 精准区分 PR/锚点与 Issue 引用、补齐 `PR #42` Diff 夹具与 Mock `pr_detail` 护栏消毒、在评分器纳入已收集 PR 来源接地，并将默认采样温度收敛为 `temperature=0.0` 配合 `JSONDecodeError` 转义纠错，实现 **12/12 (100%)** 全量通过（零放宽断言）。
+  4. **真实模型断点续跑收益**：v3 中 `RT-CP-01` 从 `EvidenceMerged` 恢复仅耗时 **`2.03s`（2 次调用 / 4 Spans）**，较常规 `knowledge_only` 任务（`5.07s – 5.44s` / 5 次调用）显著降低延迟与 Token 成本。
 - 同时将 `evals/runner.py` 改造为单事件循环异步批处理，消除了 Windows 下多 `asyncio.run()` 销毁循环引发的 `httpx2 AsyncClient.aclose()` 残留异常。
